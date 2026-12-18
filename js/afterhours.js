@@ -1,0 +1,869 @@
+(function () {
+  window.WokDiner = window.WokDiner || {};
+
+  class AfterHoursUI {
+    constructor(callbacks) {
+      this.callbacks = callbacks || {};
+      this.activeModal = null; // 'settlement' | 'notebook' | 'shop' | null
+      this.notebookSubTab = 'recipes';
+
+      // 房間背景粒子與主角休息動畫
+      this.roomCanvas = document.getElementById('room-canvas');
+      this.roomCtx = this.roomCanvas ? this.roomCanvas.getContext('2d') : null;
+      this.roomRaf = null;
+      this.dustMotes = Array.from({ length: 18 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.2 + Math.random() * 1.8,
+        speed: 0.015 + Math.random() * 0.025,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      // 鏡子換裝／創角控制器
+      this.mirrorMode = 'create'; // 'create' | 'wardrobe'
+      this.mirrorRole = 'protagonist'; // 'protagonist' | 'akai' | 'xiaozhen'
+      this.mirrorCat = 'hairStyle'; // 'hairStyle' | 'hairColor' | 'top' | 'bottom' | 'accessory'
+      this.mirrorDrawerCollapsed = false;
+      this.mirrorRaf = null;
+      this.onMirrorDone = null;
+
+      this._bindRoomEvents();
+      this._bindMirrorEvents();
+    }
+
+    _bindRoomEvents() {
+      document.getElementById('hotspot-mirror').addEventListener('click', () => {
+        if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+        this.openMirror('wardrobe');
+      });
+
+      document.getElementById('hotspot-desk').addEventListener('click', () => {
+        if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+        this.openModal('notebook');
+      });
+
+      document.getElementById('hotspot-model').addEventListener('click', () => {
+        if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+        this.openModal('shop');
+      });
+
+      document.getElementById('hotspot-bed').addEventListener('click', () => {
+        if (this.callbacks.onSleepNextNight) {
+          this.callbacks.onSleepNextNight();
+        }
+      });
+
+      document.getElementById('btn-room-receipt').addEventListener('click', () => {
+        if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+        this.openModal('settlement');
+      });
+
+      document.getElementById('btn-ah-modal-close').addEventListener('click', () => {
+        this.closeModal();
+      });
+
+      document.getElementById('btn-modal-ok').addEventListener('click', () => {
+        this.closeModal();
+      });
+
+      document.getElementById('ah-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'ah-modal') this.closeModal();
+      });
+    }
+
+    _bindMirrorEvents() {
+      document.getElementById('btn-mirror-toggle').addEventListener('click', () => {
+        if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+        this.mirrorDrawerCollapsed = !this.mirrorDrawerCollapsed;
+        this._syncMirrorDrawerState();
+      });
+
+      document.getElementById('btn-mirror-confirm').addEventListener('click', () => {
+        const State = window.WokDiner.State;
+        if (this.mirrorMode === 'create') {
+          State.completeCharacterCreation();
+        }
+        this.closeMirror();
+        if (this.onMirrorDone) {
+          const cb = this.onMirrorDone;
+          this.onMirrorDone = null;
+          cb();
+        }
+      });
+
+      document.querySelectorAll('[data-mrole]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.mirrorRole = btn.dataset.mrole;
+          this.renderMirror();
+        });
+      });
+    }
+
+    // ==================== 房間主循環 ====================
+    openRoom(showSettlementFirst) {
+      this.refreshRoomHud();
+      this._startRoomLoop();
+      if (showSettlementFirst) {
+        this.openModal('settlement');
+      } else {
+        this.closeModal();
+      }
+    }
+
+    closeRoom() {
+      this.closeModal();
+      if (this.roomRaf) {
+        cancelAnimationFrame(this.roomRaf);
+        this.roomRaf = null;
+      }
+    }
+
+    refreshRoomHud() {
+      const State = window.WokDiner.State;
+      document.getElementById('ah-title').textContent = `第 ${State.save.night} 晚・回房休息`;
+      document.getElementById('ah-cash').textContent = State.save.cash;
+      document.getElementById('badge-notebook').classList.toggle('hidden', !State.hasPendingHiddenFeedback());
+    }
+
+    _startRoomLoop() {
+      if (!this.roomCanvas || !this.roomCtx) return;
+      if (this.roomRaf) cancelAnimationFrame(this.roomRaf);
+
+      const draw = (t) => {
+        const rect = this.roomCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.round(rect.width));
+        const h = Math.max(360, Math.round(rect.height));
+        if (this.roomCanvas.width !== w * dpr || this.roomCanvas.height !== h * dpr) {
+          this.roomCanvas.width = w * dpr;
+          this.roomCanvas.height = h * dpr;
+        }
+        const ctx = this.roomCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        // 檯燈與模型微弱暖光呼吸
+        const pulse = 0.16 + 0.06 * Math.sin(t * 0.0025);
+        const lampGlow = ctx.createRadialGradient(w * 0.67, h * 0.34, 4, w * 0.67, h * 0.34, w * 0.25);
+        lampGlow.addColorStop(0, `rgba(255, 190, 90, ${pulse})`);
+        lampGlow.addColorStop(1, 'rgba(255, 190, 90, 0)');
+        ctx.fillStyle = lampGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // 主角放大站在房間右側前景休息（不阻擋左側與中下四個互動物件點擊）
+        const cfg = window.WokDiner.State.save.protagonist;
+        const scale = Math.min(w / 320, 1.38);
+        window.WokDiner.Characters.drawProtagonist(ctx, w * 0.83, h * 0.99, scale, cfg, t);
+
+        // 溫暖浮塵微光
+        ctx.fillStyle = 'rgba(255, 224, 160, 0.38)';
+        for (const m of this.dustMotes) {
+          const mx = (m.x + Math.sin(t * 0.0007 + m.phase) * 0.03) * w;
+          const my = ((m.y - (t * 0.00001 * m.speed * 100)) % 1 + 1) % 1 * h;
+          ctx.beginPath();
+          ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        this.roomRaf = requestAnimationFrame(draw);
+      };
+      this.roomRaf = requestAnimationFrame(draw);
+    }
+
+    // ==================== 房間彈出視窗（結算／筆記本／採買） ====================
+    openModal(kind) {
+      this.activeModal = kind;
+      this.refreshRoomHud();
+
+      const modal = document.getElementById('ah-modal');
+      const titleEl = document.getElementById('ah-modal-title');
+      const footerEl = document.getElementById('ah-modal-footer');
+      const container = document.getElementById('afterhours-content');
+
+      modal.classList.remove('hidden');
+      footerEl.classList.toggle('hidden', kind !== 'settlement');
+
+      if (kind === 'settlement') {
+        titleEl.textContent = `🧾 第 ${window.WokDiner.State.save.night} 晚營業結算`;
+        this._renderSettlement(container);
+      } else if (kind === 'notebook') {
+        titleEl.textContent = '📖 書桌・手寫筆記本';
+        this._renderNotebook(container);
+      } else if (kind === 'shop') {
+        titleEl.textContent = '🏮 小店模型・店面與採買';
+        this._renderShop(container);
+      }
+    }
+
+    closeModal() {
+      this.activeModal = null;
+      document.getElementById('ah-modal').classList.add('hidden');
+      this.refreshRoomHud();
+    }
+
+    _renderSettlement(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const ev = State.evening;
+      const total = ev.baseEarned + ev.tipsEarned;
+
+      const tierText = {
+        perfect: '油亮鍋氣・客人驚豔',
+        good: '暖胃家常・順口滿足',
+        watery: '火候偏溫・稍微出水',
+        burnt: '鍋邊微焦・下回慢點'
+      };
+
+      let dishesHtml = '';
+      if (ev.dishesCooked.length === 0) {
+        dishesHtml = '<p style="font-size:13px;color:#785337;">今晚早早歇息，爐火還沒開呢。</p>';
+      } else {
+        dishesHtml = ev.dishesCooked.map((d) => {
+          const r = Data.getRecipe(d.recipeId);
+          return `<div class="receipt-row">
+            <span>${r ? r.name : d.recipeId}（${d.customerName}）</span>
+            <span style="font-size:12px;color:#7c2d12;">${tierText[d.tier] || ''}</span>
+          </div>`;
+        }).join('');
+      }
+
+      let feedbackBanner = '';
+      if (State.hasPendingHiddenFeedback()) {
+        feedbackBanner = `
+          <div class="ah-card" style="border-color:#fbbf24;background:rgba(120,53,15,0.5);">
+            <div class="ah-card-title"><span>📖 熟客留下了口味建議！</span></div>
+            <p style="font-size:12.5px;color:#fde68a;line-height:1.5;">
+              今晚有熟客給你寫了新靈感，記得到書桌的「手寫筆記本 → 熟客日記」解鎖隱藏菜單！
+            </p>
+            <button id="btn-go-notebook" class="btn-buy">現在翻開筆記本</button>
+          </div>
+        `;
+      }
+
+      el.innerHTML = `
+        <div class="notebook-paper">
+          <div class="nb-heading">
+            <span>🏮 第 ${State.save.night} 晚營業帳本</span>
+            <span style="font-size:12px;font-weight:400;">共招待 ${ev.servedCount} 位客人</span>
+          </div>
+          <div class="receipt-row"><span>料理基本餐費</span><span>NT$ ${ev.baseEarned}</span></div>
+          <div class="receipt-row"><span>客人稱讚小費</span><span>NT$ ${ev.tipsEarned}</span></div>
+          <div class="receipt-row total"><span>今晚總收入</span><span>NT$ ${total}</span></div>
+        </div>
+        ${feedbackBanner}
+        <div class="notebook-paper">
+          <div class="nb-heading"><span>🔥 今晚炒出的每一盤菜</span></div>
+          ${dishesHtml}
+        </div>
+      `;
+
+      const goBtn = el.querySelector('#btn-go-notebook');
+      if (goBtn) {
+        goBtn.addEventListener('click', () => {
+          this.notebookSubTab = 'regulars';
+          this.openModal('notebook');
+        });
+      }
+    }
+
+    _renderNotebook(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+
+      el.innerHTML = `
+        <div class="ah-subtabs">
+          <button class="ah-subtab ${this.notebookSubTab === 'recipes' ? 'active' : ''}" data-sub="recipes">
+            手寫菜譜（${State.save.unlockedRecipes.length}/${Data.RECIPES.length}）
+          </button>
+          <button class="ah-subtab ${this.notebookSubTab === 'regulars' ? 'active' : ''}" data-sub="regulars">
+            熟客日記 ${State.hasPendingHiddenFeedback() ? '✨' : ''}
+          </button>
+        </div>
+        <div id="nb-subcontent" class="notebook-paper"></div>
+      `;
+
+      el.querySelectorAll('.ah-subtab').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this.notebookSubTab = b.dataset.sub;
+          this._renderNotebook(el);
+        });
+      });
+
+      const sub = el.querySelector('#nb-subcontent');
+      if (this.notebookSubTab === 'recipes') {
+        this._renderRecipesNotebook(sub);
+      } else {
+        this._renderRegularsNotebook(sub);
+      }
+    }
+
+    _renderRecipesNotebook(sub) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+
+      const itemsHtml = Data.RECIPES.map((r) => {
+        const unlocked = State.save.unlockedRecipes.includes(r.id);
+        if (!unlocked) {
+          const hint = r.unlockType === 'hidden'
+            ? `熟客「${Data.getCustomer(r.fromRegular).name}」常來並吃得開心後，會提供靈感解鎖`
+            : `可點擊房間右下角「小店模型」進貨解鎖（NT$ ${r.unlockCost}）`;
+          return `
+            <div class="recipe-nb-item" style="opacity:0.62;">
+              <div style="width:58px;height:58px;border-radius:10px;background:#d6c7ad;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">❓</div>
+              <div class="recipe-nb-meta">
+                <h4>尚未收錄的私房菜</h4>
+                <p>${hint}</p>
+              </div>
+            </div>
+          `;
+        }
+        const badge = r.unlockType === 'hidden' ? '<span class="tag-hidden">隱藏菜單</span>' : '';
+        const stepsTxt = r.steps.map((s) => s.name).join(' → ');
+        return `
+          <div class="recipe-nb-item">
+            <canvas class="nb-dish-thumb" data-recipe="${r.id}" width="116" height="116"></canvas>
+            <div class="recipe-nb-meta">
+              <h4>${r.name} ${badge} <span style="font-size:12px;color:#9a3412;">NT$ ${r.price}</span></h4>
+              <p style="font-weight:700;color:#78350f;">${stepsTxt}</p>
+              <p>${r.tip}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      sub.innerHTML = `<div class="nb-heading"><span>📒 掌勺備忘錄</span></div>${itemsHtml}`;
+
+      sub.querySelectorAll('.nb-dish-thumb').forEach((c) => {
+        const r = Data.getRecipe(c.dataset.recipe);
+        if (!r) return;
+        const ctx = c.getContext('2d');
+        window.WokDiner.drawPlatedDish(ctx, 58, 62, 42, r, {
+          tier: 'perfect', gloss: 0.95, char: 0.05, wateriness: 0, garnishFresh: 1, steamDensity: 0
+        });
+      });
+    }
+
+    _renderRegularsNotebook(sub) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const regulars = Data.CUSTOMERS.filter((c) => c.isRegular);
+
+      const cardsHtml = regulars.map((c) => {
+        const reg = State.save.regulars[c.id] || { visits: 0, satisfied: 0, feedbackGiven: false, hiddenClaimed: false };
+        const favNames = c.favorites
+          .filter((fid) => State.save.unlockedRecipes.includes(fid))
+          .map((fid) => Data.getRecipe(fid).name)
+          .join('、') || '店內家常菜';
+
+        let quoteHtml = '';
+        if (reg.feedbackGiven && !reg.hiddenClaimed) {
+          const hiddenR = Data.getRecipe(c.hiddenRecipeId);
+          quoteHtml = `
+            <div class="reg-quote">${c.feedbackQuote}</div>
+            <button class="btn-claim-hidden" data-claim="${c.id}">
+              ✨ 記進筆記本！解鎖隱藏菜色「${hiddenR.name}」
+            </button>
+          `;
+        } else if (reg.hiddenClaimed) {
+          const hiddenR = Data.getRecipe(c.hiddenRecipeId);
+          quoteHtml = `<div class="reg-quote">已記下私房建議 → 解鎖了「<b>${hiddenR.name}</b>」（現在所有客人都可能點這道！）</div>`;
+        } else {
+          quoteHtml = `<p style="font-size:11.5px;color:#785337;margin-top:5px;">再多讓${c.name}吃得滿意幾次，也許會分享他心中的私房口味喔。</p>`;
+        }
+
+        return `
+          <div class="regular-card" style="display:flex;gap:10px;align-items:flex-start;">
+            <img src="${c.sprite}" alt="${c.name}" style="width:52px;height:68px;object-fit:contain;border-radius:8px;background:#f7ead3;border:1px solid #c99d66;flex-shrink:0;">
+            <div style="flex:1;min-width:0;">
+              <div class="reg-head">
+                <span>${c.name}・<small style="font-weight:400;color:#6b4728;">${c.title}</small></span>
+                <span class="reg-visits">來過 ${reg.visits} 晚</span>
+              </div>
+              <p style="font-size:12px;margin-top:4px;color:#4a301c;">${c.bio}</p>
+              <p style="font-size:11.5px;margin-top:3px;color:#9a3412;">常點偏好：${favNames}</p>
+              ${quoteHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      sub.innerHTML = `<div class="nb-heading"><span>🏮 巷弄熟客記憶</span></div>${cardsHtml}`;
+
+      sub.querySelectorAll('[data-claim]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const recipe = State.claimHiddenRecipe(btn.dataset.claim);
+          if (recipe) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderRegularsNotebook(sub);
+          }
+        });
+      });
+    }
+
+    _renderShop(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const save = State.save;
+
+      const shopRecipes = Data.RECIPES.filter((r) => r.unlockType === 'shop');
+      const recipeRows = shopRecipes.map((r) => {
+        const owned = save.unlockedRecipes.includes(r.id);
+        return `
+          <div class="shop-row">
+            <div class="shop-row-info">
+              <h4>${r.name}（售價 NT$ ${r.price}）</h4>
+              <p>${r.unlockDesc}</p>
+            </div>
+            <button class="btn-buy ${owned ? 'owned' : ''}" data-buy-recipe="${r.id}" ${owned || save.cash < r.unlockCost ? 'disabled' : ''}>
+              ${owned ? '已上架' : `NT$ ${r.unlockCost}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const nextWok = Data.WOK_UPGRADES.find((w) => w.level === save.wokLevel + 1);
+      const curWok = Data.WOK_UPGRADES[save.wokLevel - 1];
+      const nextBurner = Data.BURNER_UPGRADES.find((b) => b.level === save.burnerLevel + 1);
+      const curBurner = Data.BURNER_UPGRADES[save.burnerLevel - 1];
+
+      const kitchenRows = `
+        <div class="shop-row">
+          <div class="shop-row-info">
+            <h4>炒鍋：${curWok.name}</h4>
+            <p>${nextWok ? `下一階「${nextWok.name}」：${nextWok.desc}` : '已達最高手打鍛造鐵鍋！'}</p>
+          </div>
+          ${nextWok ? `<button class="btn-buy" id="btn-up-wok" ${save.cash < nextWok.cost ? 'disabled' : ''}>NT$ ${nextWok.cost}</button>` : '<button class="btn-buy owned" disabled>已滿級</button>'}
+        </div>
+        <div class="shop-row">
+          <div class="shop-row-info">
+            <h4>爐具：${curBurner.name}</h4>
+            <p>${nextBurner ? `下一階「${nextBurner.name}」：${nextBurner.desc}` : '已達最高快速猛火爐！'}</p>
+          </div>
+          ${nextBurner ? `<button class="btn-buy" id="btn-up-burner" ${save.cash < nextBurner.cost ? 'disabled' : ''}>NT$ ${nextBurner.cost}</button>` : '<button class="btn-buy owned" disabled>已滿級</button>'}
+        </div>
+      `;
+
+      const xz = Data.HELPERS.find((h) => h.id === 'xiaozhen');
+      const xzOwned = save.unlockedHelpers.includes('xiaozhen');
+      const decorRows = Data.DECOR_ITEMS.map((d) => {
+        const owned = save.unlockedDecor.includes(d.id);
+        const active = save.activeDecor.includes(d.id);
+        return `
+          <div class="shop-row">
+            <div class="shop-row-info">
+              <h4>${d.icon} ${d.name}</h4>
+              <p>${d.desc}</p>
+            </div>
+            ${owned
+              ? `<button class="btn-buy ${active ? 'owned' : ''}" data-toggle-decor="${d.id}">${active ? '擺設中' : '已收起'}</button>`
+              : `<button class="btn-buy" data-buy-decor="${d.id}" ${save.cash < d.cost ? 'disabled' : ''}>NT$ ${d.cost}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      const sign = save.signboard;
+      const framePills = Data.SIGNBOARD_FRAMES.map((f) =>
+        `<button class="choice-pill ${sign.frame === f.id ? 'active' : ''}" data-sign-frame="${f.id}">${f.name}</button>`
+      ).join('');
+      const emblemPills = Data.SIGNBOARD_EMBLEMS.map((em) =>
+        `<button class="choice-pill ${sign.emblem === em ? 'active' : ''}" data-sign-emblem="${em}">${em}</button>`
+      ).join('');
+
+      el.innerHTML = `
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🥬 採買新食材・拓展菜單</span></div>
+          ${recipeRows}
+        </div>
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🔥 灶台與大炒鍋升級</span></div>
+          ${kitchenRows}
+        </div>
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🏮 親戚幫手與店面佈置</span></div>
+          <div class="shop-row">
+            <div class="shop-row-info">
+              <h4>👧 請表妹「${xz.name}」來幫忙</h4>
+              <p>${xz.desc}</p>
+            </div>
+            <button class="btn-buy ${xzOwned ? 'owned' : ''}" id="btn-hire-xz" ${xzOwned || save.cash < xz.unlockCost ? 'disabled' : ''}>
+              ${xzOwned ? '店內幫忙中' : `紅包 NT$ ${xz.unlockCost}`}
+            </button>
+          </div>
+          ${decorRows}
+        </div>
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🪵 自己設計小店招牌</span></div>
+          <div style="display:flex;justify-content:center;padding:4px 0;">
+            <div id="shop-sign-preview" class="signboard-plaque ${sign.frame}">
+              <span class="sign-emblem">${sign.emblem}</span>
+              <div class="sign-text-wrap">
+                <div class="sign-name">${escapeHtml(sign.name)}</div>
+                <div class="sign-tagline">${escapeHtml(sign.tagline)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="sign-editor-grid">
+            <input id="input-sign-name" class="sign-input" maxlength="10" value="${escapeHtml(sign.name)}" placeholder="店名（最多10字）">
+            <input id="input-sign-tag" class="sign-input" maxlength="16" value="${escapeHtml(sign.tagline)}" placeholder="暖心副標（最多16字）">
+            <div class="pill-choices">${framePills}</div>
+            <div class="pill-choices">${emblemPills}</div>
+          </div>
+        </div>
+      `;
+
+      el.querySelectorAll('[data-buy-recipe]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const r = Data.getRecipe(b.dataset.buyRecipe);
+          if (r && State.spendCash(r.unlockCost)) {
+            save.unlockedRecipes.push(r.id);
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderShop(el);
+          }
+        });
+      });
+
+      const upWok = el.querySelector('#btn-up-wok');
+      if (upWok && nextWok) {
+        upWok.addEventListener('click', () => {
+          if (State.spendCash(nextWok.cost)) {
+            save.wokLevel = nextWok.level;
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderShop(el);
+          }
+        });
+      }
+
+      const upBurner = el.querySelector('#btn-up-burner');
+      if (upBurner && nextBurner) {
+        upBurner.addEventListener('click', () => {
+          if (State.spendCash(nextBurner.cost)) {
+            save.burnerLevel = nextBurner.level;
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderShop(el);
+          }
+        });
+      }
+
+      const hireXz = el.querySelector('#btn-hire-xz');
+      if (hireXz && !xzOwned) {
+        hireXz.addEventListener('click', () => {
+          if (State.spendCash(xz.unlockCost)) {
+            save.unlockedHelpers.push('xiaozhen');
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderShop(el);
+          }
+        });
+      }
+
+      el.querySelectorAll('[data-buy-decor]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const d = Data.DECOR_ITEMS.find((x) => x.id === b.dataset.buyDecor);
+          if (d && State.spendCash(d.cost)) {
+            save.unlockedDecor.push(d.id);
+            save.activeDecor.push(d.id);
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderShop(el);
+          }
+        });
+      });
+
+      el.querySelectorAll('[data-toggle-decor]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const id = b.dataset.toggleDecor;
+          const idx = save.activeDecor.indexOf(id);
+          if (idx >= 0) save.activeDecor.splice(idx, 1);
+          else save.activeDecor.push(id);
+          State.persist();
+          this._renderShop(el);
+        });
+      });
+
+      const nameIn = el.querySelector('#input-sign-name');
+      const tagIn = el.querySelector('#input-sign-tag');
+      const refreshSign = () => {
+        save.signboard.name = nameIn.value.trim() || '阿暖深夜快炒';
+        save.signboard.tagline = tagIn.value.trim() || '一盞暖燈・一鍋好味';
+        State.persist();
+        if (this.callbacks.onSignboardChange) this.callbacks.onSignboardChange();
+        const prev = el.querySelector('#shop-sign-preview');
+        if (prev) {
+          prev.className = `signboard-plaque ${save.signboard.frame}`;
+          prev.querySelector('.sign-emblem').textContent = save.signboard.emblem;
+          prev.querySelector('.sign-name').textContent = save.signboard.name;
+          prev.querySelector('.sign-tagline').textContent = save.signboard.tagline;
+        }
+      };
+      nameIn.addEventListener('input', refreshSign);
+      tagIn.addEventListener('input', refreshSign);
+
+      el.querySelectorAll('[data-sign-frame]').forEach((b) => {
+        b.addEventListener('click', () => {
+          save.signboard.frame = b.dataset.signFrame;
+          State.persist();
+          if (this.callbacks.onSignboardChange) this.callbacks.onSignboardChange();
+          this._renderShop(el);
+        });
+      });
+
+      el.querySelectorAll('[data-sign-emblem]').forEach((b) => {
+        b.addEventListener('click', () => {
+          save.signboard.emblem = b.dataset.signEmblem;
+          State.persist();
+          if (this.callbacks.onSignboardChange) this.callbacks.onSignboardChange();
+          this._renderShop(el);
+        });
+      });
+    }
+
+    // ==================== 全身鏡換裝／創角介面 ====================
+    openMirror(mode, onDone) {
+      this.mirrorMode = mode || 'wardrobe';
+      this.mirrorRole = 'protagonist';
+      this.mirrorDrawerCollapsed = false;
+      this.onMirrorDone = onDone || null;
+
+      document.getElementById('mirror-overlay').classList.add('active');
+      this._syncMirrorDrawerState();
+      this.renderMirror();
+      this._startMirrorLoop();
+    }
+
+    closeMirror() {
+      document.getElementById('mirror-overlay').classList.remove('active');
+      if (this.mirrorRaf) {
+        cancelAnimationFrame(this.mirrorRaf);
+        this.mirrorRaf = null;
+      }
+    }
+
+    _syncMirrorDrawerState() {
+      const drawer = document.getElementById('mirror-drawer');
+      drawer.classList.toggle('collapsed', this.mirrorDrawerCollapsed);
+      document.getElementById('mirror-toggle-text').textContent =
+        this.mirrorDrawerCollapsed ? '展開換裝' : '收起面板';
+    }
+
+    renderMirror() {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const save = State.save;
+      const isCreate = this.mirrorMode === 'create';
+
+      document.getElementById('mirror-kicker').textContent = isCreate
+        ? '開灶前先照照鏡子'
+        : '打烊休息室・鏡前梳妝';
+      document.getElementById('mirror-title').textContent = isCreate
+        ? '選擇主角性別與穿搭'
+        : '更換外觀、性別與幫手服裝';
+      document.getElementById('btn-mirror-confirm').textContent = isCreate
+        ? '就這樣出發・點燈開灶！'
+        : '換好了・回房休息';
+
+      const roleTabs = document.getElementById('mirror-role-tabs');
+      roleTabs.classList.toggle('hidden', isCreate);
+      const xzUnlocked = save.unlockedHelpers.includes('xiaozhen');
+      document.getElementById('mrole-xz').classList.toggle('hidden', !xzUnlocked);
+      if (this.mirrorRole === 'xiaozhen' && !xzUnlocked) {
+        this.mirrorRole = 'protagonist';
+      }
+
+      document.querySelectorAll('[data-mrole]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mrole === this.mirrorRole);
+      });
+
+      const body = document.getElementById('mirror-drawer-body');
+      const labelEl = document.getElementById('mirror-char-label');
+
+      if (this.mirrorRole === 'protagonist') {
+        const p = save.protagonist;
+        const cust = Data.PROTAGONIST_CUSTOMIZATION;
+        labelEl.textContent = p.gender === 'female' ? '女老闆娘・主理人' : '男老闆・主理人';
+
+        const cats = [
+          { id: 'hairStyle', label: '髮型' },
+          { id: 'hairColor', label: '髮色' },
+          { id: 'top', label: '上衣' },
+          { id: 'bottom', label: '下衣' },
+          { id: 'accessory', label: '裝飾' }
+        ];
+
+        const catTabsHtml = cats.map((c) =>
+          `<button class="mcat-tab ${this.mirrorCat === c.id ? 'active' : ''}" data-mcat="${c.id}">${c.label}</button>`
+        ).join('');
+
+        let optsHtml = '';
+        if (this.mirrorCat === 'hairStyle') {
+          optsHtml = cust.hairStyles.map((item) =>
+            `<button class="mopt-pill ${p.hairStyle === item.id ? 'active' : ''}" data-set-p="hairStyle:${item.id}">${item.name}</button>`
+          ).join('');
+        } else if (this.mirrorCat === 'hairColor') {
+          optsHtml = cust.hairColors.map((item) =>
+            `<button class="mopt-pill ${p.hairColor === item.id ? 'active' : ''}" data-set-p="hairColor:${item.id}">
+              <span class="color-swatch" style="background:${item.id};"></span>${item.name}
+            </button>`
+          ).join('');
+        } else if (this.mirrorCat === 'top') {
+          optsHtml = cust.tops.map((item) =>
+            `<button class="mopt-pill ${p.top === item.id ? 'active' : ''}" data-set-p="top:${item.id}">${item.name}</button>`
+          ).join('');
+        } else if (this.mirrorCat === 'bottom') {
+          optsHtml = cust.bottoms.map((item) =>
+            `<button class="mopt-pill ${p.bottom === item.id ? 'active' : ''}" data-set-p="bottom:${item.id}">${item.name}</button>`
+          ).join('');
+        } else if (this.mirrorCat === 'accessory') {
+          optsHtml = cust.accessories.map((item) =>
+            `<button class="mopt-pill ${p.accessory === item.id ? 'active' : ''}" data-set-acc="${item.id}">${item.icon} ${item.name}</button>`
+          ).join('') + `<button class="mopt-pill ${p.accessory === 'none' ? 'active' : ''}" data-set-acc="none">無裝飾</button>`;
+        }
+
+        body.innerHTML = `
+          <div class="mirror-gender-row">
+            <button class="gender-btn ${p.gender === 'male' ? 'active' : ''}" data-gender="male">👨 男老闆</button>
+            <button class="gender-btn ${p.gender === 'female' ? 'active' : ''}" data-gender="female">👩 女老闆娘</button>
+          </div>
+          <div class="mirror-cat-tabs">${catTabsHtml}</div>
+          <div class="mirror-options-grid">${optsHtml}</div>
+        `;
+
+        body.querySelectorAll('[data-gender]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const nextGender = b.dataset.gender;
+            const patch = { gender: nextGender };
+            if (nextGender === 'male' && p.hairStyle === 'ponytail') patch.hairStyle = 'short_neat';
+            if (nextGender === 'female' && p.hairStyle === 'short_neat') patch.hairStyle = 'ponytail';
+            State.updateProtagonist(patch);
+            this.renderMirror();
+          });
+        });
+
+        body.querySelectorAll('[data-mcat]').forEach((b) => {
+          b.addEventListener('click', () => {
+            this.mirrorCat = b.dataset.mcat;
+            this.renderMirror();
+          });
+        });
+
+        body.querySelectorAll('[data-set-p]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const [key, val] = b.dataset.setP.split(':');
+            State.updateProtagonist({ [key]: val });
+            this.renderMirror();
+          });
+        });
+
+        body.querySelectorAll('[data-set-acc]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const val = b.dataset.setAcc;
+            State.updateProtagonist({ accessory: p.accessory === val ? 'none' : val });
+            this.renderMirror();
+          });
+        });
+      } else {
+        // 幫手阿凱 / 小蓁換裝
+        const hData = Data.HELPERS.find((h) => h.id === this.mirrorRole);
+        labelEl.textContent = `${hData.name}・${hData.relation}`;
+        const outfits = Data.OUTFITS[this.mirrorRole] || [];
+        const unlockedList = save.unlockedOutfits[this.mirrorRole] || [];
+        const equippedId = save.equippedOutfits[this.mirrorRole];
+
+        body.innerHTML = outfits.map((o) => {
+          const owned = unlockedList.includes(o.id);
+          const equipped = equippedId === o.id;
+          return `
+            <div class="shop-row">
+              <div class="shop-row-info">
+                <h4>${o.name}</h4>
+                <p>${equipped ? '目前穿著中' : owned ? '已放在衣櫃' : '全新工作服'}</p>
+              </div>
+              ${owned
+                ? `<button class="btn-buy ${equipped ? 'owned' : ''}" data-hequip="${o.id}" ${equipped ? 'disabled' : ''}>${equipped ? '穿戴中' : '換上這套'}</button>`
+                : `<button class="btn-buy" data-hbuy="${o.id}" ${save.cash < o.cost ? 'disabled' : ''}>NT$ ${o.cost}</button>`
+              }
+            </div>
+          `;
+        }).join('');
+
+        body.querySelectorAll('[data-hequip]').forEach((b) => {
+          b.addEventListener('click', () => {
+            save.equippedOutfits[this.mirrorRole] = b.dataset.hequip;
+            State.persist();
+            this.renderMirror();
+          });
+        });
+
+        body.querySelectorAll('[data-hbuy]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const item = outfits.find((o) => o.id === b.dataset.hbuy);
+            if (item && State.spendCash(item.cost)) {
+              save.unlockedOutfits[this.mirrorRole].push(item.id);
+              save.equippedOutfits[this.mirrorRole] = item.id;
+              State.persist();
+              if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+              this.refreshRoomHud();
+              this.renderMirror();
+            }
+          });
+        });
+      }
+    }
+
+    _startMirrorLoop() {
+      const canvas = document.getElementById('mirror-canvas');
+      if (!canvas) return;
+      if (this.mirrorRaf) cancelAnimationFrame(this.mirrorRaf);
+      const ctx = canvas.getContext('2d');
+
+      const draw = (t) => {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(180, Math.round(rect.width));
+        const h = Math.max(180, Math.round(rect.height));
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const State = window.WokDiner.State;
+        const Data = window.WokDiner.Data;
+        const scale = Math.min(w / 145, h / 195);
+
+        if (this.mirrorRole === 'protagonist') {
+          window.WokDiner.Characters.drawProtagonist(ctx, w * 0.5, h * 0.90, scale * 1.12, State.save.protagonist, t);
+        } else {
+          const hData = Data.HELPERS.find((x) => x.id === this.mirrorRole);
+          const outfits = Data.OUTFITS[this.mirrorRole] || [];
+          const curOutfit = outfits.find((o) => o.id === State.save.equippedOutfits[this.mirrorRole]) || outfits[0];
+          window.WokDiner.Characters.drawHelper(ctx, w * 0.5, h * 0.88, scale * 1.45, hData, curOutfit, false, t);
+        }
+
+        this.mirrorRaf = requestAnimationFrame(draw);
+      };
+      this.mirrorRaf = requestAnimationFrame(draw);
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.WokDiner.AfterHoursUI = AfterHoursUI;
+})();
