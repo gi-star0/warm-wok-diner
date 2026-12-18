@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>台味暖光快炒店</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app-backdrop">
+    <div id="game-shell">
+      <!-- 1. 標題畫面 -->
+      <section id="screen-title" class="screen active">
+        <img class="title-bg" src="./assets/title_hero.jpg" alt="深夜暖光台味快炒店">
+        <div class="title-scrim"></div>
+        <div class="title-lantern-glow"></div>
+
+        <button id="btn-title-settings" class="btn-icon floating-top-right" title="音效與音樂設定" aria-label="開啟設定">⚙️</button>
+
+        <div class="title-content">
+          <div class="title-eyebrow">日系深夜食堂風 × 暖光台味</div>
+          <div id="title-signboard" class="signboard-plaque frame-wood">
+            <span class="sign-emblem" id="title-sign-emblem">🏮</span>
+            <div class="sign-text-wrap">
+              <div class="sign-name" id="title-sign-name">阿暖深夜快炒</div>
+              <div class="sign-tagline" id="title-sign-tagline">一盞暖燈・一鍋好味</div>
+            </div>
+          </div>
+          <p class="title-desc">
+            不拉客、不趕桌，一次只好好招待一兩位客人。<br>
+            聽油花滋啦、看鍋氣翻騰，用暖光和手藝記住每個夜晚。
+          </p>
+          <div class="title-actions">
+            <button id="btn-start-game" class="btn-warm-primary">點燈開灶・今晚營業</button>
+            <button id="btn-reset-save" class="btn-ghost-subtle">重新開始（清除舊紀錄）</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 晚間營業主畫面 -->
+      <section id="screen-play" class="screen">
+        <!-- 頂部極簡暖光資訊列 -->
+        <header id="top-hud">
+          <div class="hud-left">
+            <div id="hud-signboard" class="hud-sign-pill">
+              <span id="hud-sign-emblem">🏮</span>
+              <span id="hud-sign-name">阿暖深夜快炒</span>
+            </div>
+          </div>
+          <div class="hud-center">
+            <span id="hud-night-label">第 1 晚</span>
+            <div id="hud-lanterns" class="lantern-dots" aria-label="今晚來客進度"></div>
+          </div>
+          <div class="hud-right">
+            <div class="hud-cash-pill">NT$ <span id="hud-cash">0</span></div>
+            <button id="btn-guide" class="btn-icon" title="新手教學本" aria-label="開啟新手教學本">📖</button>
+            <button id="btn-settings" class="btn-icon" title="音效與收音機設定" aria-label="開啟設定">⚙️</button>
+          </div>
+        </header>
+
+        <!-- 視角容器 -->
+        <main id="play-stage">
+          <!-- 視角 A：內場／廚師掌勺視角 -->
+          <div id="view-kitchen" class="play-view active">
+            <img class="scene-bg" src="./assets/bg_kitchen.jpg" alt="內場灶台">
+            <div class="warm-vignette"></div>
+
+            <!-- 頂部出餐口／磨砂玻璃窗 -->
+            <div id="kitchen-window-wrap">
+              <canvas id="window-canvas"></canvas>
+              <div class="window-rib-overlay"></div>
+              <div id="window-orders"></div>
+              <div id="kitchen-ready-pill" class="hidden">
+                <span>🍽️ 出餐口有 <b id="kitchen-ready-count">0</b> 道菜待端</span>
+              </div>
+            </div>
+
+            <!-- 炒鍋互動主舞台（平常清爽無文字干擾，僅在需要翻炒時特別提示） -->
+            <div id="kitchen-wok-stage">
+              <canvas id="wok-canvas"></canvas>
+              <div id="swipe-hint-pill" class="hidden">🔥 趁熱向上滑動翻鍋！</div>
+            </div>
+
+            <!-- 下方灶台控制區 -->
+            <div id="kitchen-controls">
+              <div id="kitchen-order-strip"></div>
+
+              <div id="fire-panel">
+                <span class="panel-label">爐火</span>
+                <div class="fire-buttons" role="group" aria-label="爐火大小">
+                  <button class="fire-btn active" data-fire="0">關</button>
+                  <button class="fire-btn" data-fire="1">小火</button>
+                  <button class="fire-btn" data-fire="2">中火</button>
+                  <button class="fire-btn" data-fire="3">大火</button>
+                  <button class="fire-btn" data-fire="4">猛火</button>
+                </div>
+              </div>
+
+              <div id="kitchen-bottom-deck">
+                <div id="bowl-rack"></div>
+                <div id="wok-actions">
+                  <button id="btn-toss-assist" class="action-btn toss-btn" title="也可直接在炒鍋上向上滑動翻鍋" disabled>
+                    <span class="act-icon">🍳</span>
+                    <span class="act-text">翻鍋</span>
+                  </button>
+                  <button id="btn-plate-dish" class="action-btn plate-btn" disabled>
+                    <span class="act-icon">🍽️</span>
+                    <span class="act-text">起鍋</span>
+                  </button>
+                  <button id="btn-trash-wok" class="action-btn trash-btn" title="炒焦或不滿意時可倒掉重炒" disabled>
+                    <span class="act-icon">🗑️</span>
+                    <span class="act-text">重炒</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 視角 B：外場／服務生與客人互動視角 -->
+          <div id="view-dining" class="play-view">
+            <img class="scene-bg" src="./assets/bg_dining.jpg" alt="外場吧台">
+            <div class="warm-vignette"></div>
+            <canvas id="dining-canvas"></canvas>
+
+            <div id="serving-tray-wrap">
+              <div class="serving-tray-header">
+                <span>出餐口端盤區</span>
+                <span id="serving-tray-tip">點選盤中料理，再輕點客人座位即可上菜</span>
+              </div>
+              <div id="serving-tray"></div>
+            </div>
+
+            <button id="btn-close-shop" class="btn-close-shop hidden">
+              🌙 拉下鐵門・今日打烊
+            </button>
+          </div>
+        </main>
+
+        <!-- 每日開業橫幅提示 -->
+        <div id="day-banner" class="day-banner hidden" aria-live="polite">
+          <div class="day-banner-card">
+            <div class="day-banner-sub" id="day-banner-sub">阿暖深夜快炒・點燈開灶</div>
+            <div class="day-banner-title" id="day-banner-title">🏮 第 1 天營業</div>
+            <div class="day-banner-tagline" id="day-banner-tagline">今晚也請好好對待每一道熱炒</div>
+          </div>
+        </div>
+
+        <!-- 底部平滑變色滑動開關 -->
+        <nav id="bottom-tabs" aria-label="視角切換滑動開關">
+          <div id="view-switch" class="view-switch state-kitchen" role="tablist">
+            <div id="view-switch-thumb" aria-hidden="true"></div>
+            <button id="tab-kitchen" class="switch-side active" data-view="kitchen" role="tab" aria-selected="true">
+              <span class="tab-icon">🔥</span>
+              <span class="tab-label">內場・掌勺</span>
+              <span id="badge-kitchen" class="tab-badge hidden"></span>
+            </button>
+            <button id="tab-dining" class="switch-side" data-view="dining" role="tab" aria-selected="false">
+              <span class="tab-icon">🏮</span>
+              <span class="tab-label">外場・吧台</span>
+              <span id="badge-dining" class="tab-badge hidden"></span>
+            </button>
+          </div>
+        </nav>
+      </section>
+
+      <!-- 3. 打烊後互動休息室場景（右側放大主角＋床／鏡子／書桌／模型） -->
+      <section id="screen-afterhours" class="screen">
+        <div id="room-stage">
+          <img id="room-bg-img" class="room-bg" src="./assets/bg_room.jpg" alt="打烊休息室">
+          <div class="room-vignette"></div>
+          <canvas id="room-canvas"></canvas>
+
+          <header id="room-topbar">
+            <div>
+              <div class="ah-kicker">打烊後的暖燈休息室</div>
+              <h2 id="ah-title">第 1 晚・回房休息</h2>
+            </div>
+            <div class="room-top-actions">
+              <button id="btn-room-receipt" class="btn-room-pill">🧾 帳單</button>
+              <button id="btn-room-guide" class="btn-icon" title="新手教學本" aria-label="開啟教學">📖</button>
+              <button id="btn-room-settings" class="btn-icon" title="音效設定" aria-label="開啟設定">⚙️</button>
+              <div class="ah-cash-badge">NT$ <span id="ah-cash">0</span></div>
+            </div>
+          </header>
+
+          <div class="room-guide-pill">點「鏡子・書桌・模型」整理，點「木床」開啟明天</div>
+
+          <!-- 4 個房間互動物件熱點（左側與中下配置，右側留給放大人物） -->
+          <button id="hotspot-mirror" class="room-hotspot hs-mirror" aria-label="鏡子：更換外觀和性別">
+            <span class="hs-tag">🪞 鏡子・換裝</span>
+          </button>
+
+          <button id="hotspot-desk" class="room-hotspot hs-desk" aria-label="書桌：手寫筆記本">
+            <span class="hs-tag">📖 書桌・筆記本 <span id="badge-notebook" class="mini-dot hidden"></span></span>
+          </button>
+
+          <button id="hotspot-bed" class="room-hotspot hs-bed" aria-label="木床：點擊開始新的一天">
+            <span class="hs-tag hs-tag-bed">🛏️ 木床・開始新的一天</span>
+          </button>
+
+          <button id="hotspot-model" class="room-hotspot hs-model" aria-label="模型：店面與採買">
+            <span class="hs-tag">🏮 模型・店面採買</span>
+          </button>
+        </div>
+
+        <!-- 房間物件彈出面板（今日結算／手寫筆記本／店面與採買） -->
+        <div id="ah-modal" class="ah-modal hidden" role="dialog" aria-modal="true">
+          <div class="ah-modal-card">
+            <header class="ah-modal-header">
+              <h3 id="ah-modal-title">今日結算</h3>
+              <button id="btn-ah-modal-close" class="btn-modal-close" aria-label="關閉">✕</button>
+            </header>
+            <div id="afterhours-content" class="ah-scroll"></div>
+            <footer id="ah-modal-footer" class="ah-modal-footer hidden">
+              <button id="btn-modal-ok" class="btn-warm-primary">收好帳本・回房休息</button>
+            </footer>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 全身鏡換裝與開局創角介面（附鏡子收合開關） -->
+      <section id="mirror-overlay" class="screen">
+        <header class="mirror-header">
+          <div>
+            <div class="ah-kicker" id="mirror-kicker">開灶前先照照鏡子</div>
+            <h2 id="mirror-title">打造你的快炒主理人</h2>
+          </div>
+          <div id="mirror-role-tabs" class="mirror-role-tabs hidden">
+            <button class="role-pill active" data-mrole="protagonist">主理人</button>
+            <button class="role-pill" data-mrole="akai">阿凱</button>
+            <button class="role-pill" id="mrole-xz" data-mrole="xiaozhen">小蓁</button>
+          </div>
+        </header>
+
+        <div id="mirror-stage">
+          <div class="mirror-wooden-frame">
+            <div class="mirror-glass-sheen"></div>
+            <canvas id="mirror-canvas"></canvas>
+            <div id="mirror-char-label" class="mirror-char-label">女老闆娘・主理人</div>
+          </div>
+
+          <button id="btn-mirror-toggle" class="btn-mirror-toggle" title="收納／展開換裝面板" aria-label="收納或展開換裝選單">
+            <svg class="mirror-svg-icon" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="18" cy="17" rx="11.5" ry="14" fill="#ffe9c7" stroke="#6b3e1e" stroke-width="2.6"/>
+              <ellipse cx="18" cy="17" rx="8.5" ry="11" fill="#fff7ea" stroke="#c68642" stroke-width="1.2"/>
+              <path d="M13 11L19 7M12 16L21 10" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+              <path d="M18 31V40M12 40H24" stroke="#6b3e1e" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+            <span id="mirror-toggle-text">收起面板</span>
+          </button>
+        </div>
+
+        <div id="mirror-drawer" class="mirror-drawer">
+          <div id="mirror-drawer-body" class="mirror-drawer-body"></div>
+          <div class="mirror-drawer-footer">
+            <button id="btn-mirror-confirm" class="btn-warm-primary">就這樣出發・點燈開灶！</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 新手教學本彈窗（隨時可開啟查閱） -->
+      <div id="guide-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="新手掌勺教學本">
+        <div class="ah-modal-card">
+          <header class="ah-modal-header">
+            <h3>📖 新手掌勺教學本</h3>
+            <button id="btn-guide-close" class="btn-modal-close" aria-label="關閉教學本">✕</button>
+          </header>
+          <div class="ah-scroll">
+            <div class="notebook-paper">
+              <div class="nb-heading"><span>🔥 一、內場四步掌勺</span></div>
+              <p class="guide-p">1. <b>點單與熱鍋</b>：上方的磨砂玻璃窗會出現客人人影與點單氣泡。先選下方爐火（小／中／大／猛火）把油面燒熱。</p>
+              <p class="guide-p">2. <b>依序下鍋</b>：依 <b>1（爆香）→ 2（主料）→ 3（醬汁米酒）→ 4（辛香點綴）</b> 輕點備料碗。蒜薑先爆出金黃再下主料最香！</p>
+              <p class="guide-p">3. <b>向上滑動翻鍋</b>：當鍋裡開始滋啦作響或跳出「🔥 趁熱向上滑動翻鍋！」提示時，在炒鍋上<b>向上滑動</b>（或按翻鍋鈕）翻炒出鍋氣。</p>
+              <p class="guide-p">4. <b>失誤重炒</b>：若不小心燒焦冒黑煙，隨時點「🗑️ 重炒」倒掉重來，不扣分也沒有懲罰！</p>
+            </div>
+            <div class="notebook-paper">
+              <div class="nb-heading"><span>🏮 二、外場上菜與雙層反應</span></div>
+              <p class="guide-p">・切換底部滑動開關到「<b>外場・吧台</b>」，點出餐口盤子再輕點客人座位即可上菜。</p>
+              <p class="guide-p">・客人會先露出「<b>看到菜色的第一眼表情</b>」，接著拿起筷子「<b>吃下第一口</b>」。油亮帶鍋氣的料理會讓客人驚豔給小費，熟客吃開心幾次後還會提供私房建議解鎖隱藏菜單！</p>
+              <p class="guide-p">・表弟「阿凱」與表妹「小蓁」會主動幫忙收桌與結帳。</p>
+            </div>
+            <div class="notebook-paper">
+              <div class="nb-heading"><span>🛏️ 三、打烊後的休息室</span></div>
+              <p class="guide-p">・<b>🪞 鏡子</b>：隨時更換主角性別、髮型、髮色、服裝配件與幫手工作服。</p>
+              <p class="guide-p">・<b>📖 書桌</b>：翻閱「手寫筆記本」與「熟客日記」領取隱藏菜單。</p>
+              <p class="guide-p">・<b>🏮 小店模型</b>：解鎖新菜、升級鐵鍋爐具、佈置店面與設計專屬招牌。</p>
+              <p class="guide-p">・<b>🛏️ 木床</b>：好好睡一覺，迎接下一晚的營業！</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. 設定與復古收音機彈窗 -->
+      <div id="settings-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="音樂與音效設定">
+        <div class="ah-modal-card">
+          <header class="ah-modal-header">
+            <h3>⚙️ 聲音與復古收音機設定</h3>
+            <button id="btn-settings-close" class="btn-modal-close" aria-label="關閉設定">✕</button>
+          </header>
+          <div class="ah-scroll">
+            <div class="ah-card">
+              <div class="ah-card-title">
+                <span>📻 台味復古收音機（背景音樂）</span>
+                <button id="set-bgm-toggle" class="btn-buy owned">開啟中</button>
+              </div>
+              <label class="set-slider-row">
+                <span>收音機音量</span>
+                <input id="set-bgm-vol" type="range" min="0" max="100" value="65">
+              </label>
+              <div class="pill-choices">
+                <button class="choice-pill active" data-station="fm1988">FM 1988 深夜老歌台</button>
+                <button class="choice-pill" data-station="am720">AM 720 巷口吉他台</button>
+              </div>
+            </div>
+
+            <div class="ah-card">
+              <div class="ah-card-title">
+                <span>🍳 廚房滋啦與店內音效</span>
+                <button id="set-sfx-toggle" class="btn-buy owned">開啟中</button>
+              </div>
+              <label class="set-slider-row">
+                <span>音效音量</span>
+                <input id="set-sfx-vol" type="range" min="0" max="100" value="85">
+              </label>
+              <button id="btn-test-sound" class="btn-buy" style="align-self:flex-start;">🔔 試聽風鈴與音效</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 台灣鐵門拉下／拉起過場動畫 -->
+      <div id="shutter-overlay" class="hidden" aria-hidden="true">
+        <div class="shutter-door">
+          <div class="shutter-slats"></div>
+          <div class="shutter-bottom-bar">
+            <span id="shutter-label">鐵門拉下・今日辛苦了</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 傳統依序載入，雙擊 file:// 可直接遊玩 -->
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/data.js"></script>
+  <script defer src="./js/state.js"></script>
+  <script defer src="./js/characters.js"></script>
+  <script defer src="./js/wok.js"></script>
+  <script defer src="./js/dining.js"></script>
+  <script defer src="./js/afterhours.js"></script>
+  <script defer src="./js/main.js"></script>
+</body>
+</html>
