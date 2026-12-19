@@ -1253,6 +1253,75 @@ html, body {
   animation: popIn 0.2s ease-out;
 }
 
+.hud-event-pill {
+  position: relative;
+  z-index: 16;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fef3c7;
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.92), rgba(154, 52, 18, 0.95), rgba(120, 53, 15, 0.92));
+  border-bottom: 1px solid rgba(251, 191, 36, 0.42);
+  padding: 3px 10px;
+  letter-spacing: 0.03em;
+}
+
+.ob-custom-tag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #fff7ed;
+  background: #c2410c;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+.buff-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fef3c7;
+  background: rgba(180, 83, 9, 0.85);
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  border-radius: 999px;
+  padding: 1px 7px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.shop-decor-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: rgba(42, 26, 16, 0.72);
+  border: 1px solid rgba(255, 193, 107, 0.25);
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.stamp-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(198, 134, 66, 0.14);
+  border: 1px dashed rgba(154, 52, 18, 0.35);
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+
+.stamp-dot {
+  font-size: 15px;
+  line-height: 1;
+  color: rgba(120, 83, 55, 0.42);
+}
+
+.stamp-dot.done {
+  filter: drop-shadow(0 1px 2px rgba(154, 52, 18, 0.4));
+}
+
 .tray-dish-card.selected {
   border-color: #fbbf24;
   background: rgba(154, 52, 18, 0.92);
