@@ -21,6 +21,8 @@
       this.crackleGain = null;
       this.bgmTimer = null;
       this.bgmStep = 0;
+      this.lastPopTime = 0;
+      this.lastStirTime = 0;
     }
 
     ensureContext() {
@@ -131,15 +133,41 @@
       if (!this.ctx || !this.flameGain) return;
       const now = this.ctx.currentTime;
       const factor = isKitchenActive && !this.sfxMuted ? 1 : 0.14;
-      const targetFlame = fireLevel > 0 ? (0.025 + fireLevel * 0.03) * factor : 0;
-      const targetFlameFreq = 180 + fireLevel * 115;
-      const sizzleStrength = Math.max(0, (oilTemp - 0.24)) * (0.02 + activityLevel * 0.1) * factor;
-      const targetSizzleFreq = 3200 + oilTemp * 2200 + activityLevel * 1400;
+      const targetFlame = fireLevel > 0 ? (0.03 + fireLevel * 0.036) * factor : 0;
+      const targetFlameFreq = 190 + fireLevel * 125;
+      const sizzleStrength = Math.max(0, (oilTemp - 0.18)) * (0.04 + activityLevel * 0.14) * factor;
+      const targetSizzleFreq = 3500 + oilTemp * 2600 + activityLevel * 1600;
 
       this.flameGain.gain.setTargetAtTime(targetFlame, now, 0.08);
       this.flameFilter.frequency.setTargetAtTime(targetFlameFreq, now, 0.08);
-      this.sizzleGain.gain.setTargetAtTime(Math.min(0.2, sizzleStrength), now, 0.07);
-      this.sizzleFilter.frequency.setTargetAtTime(targetSizzleFreq, now, 0.08);
+      this.sizzleGain.gain.setTargetAtTime(Math.min(0.28, sizzleStrength), now, 0.06);
+      this.sizzleFilter.frequency.setTargetAtTime(targetSizzleFreq, now, 0.07);
+
+      // 油花滋滋啪啦隨機小爆音
+      if (isKitchenActive && !this.sfxMuted && oilTemp > 0.28 && this.ctx.state === 'running') {
+        const popGap = Math.max(0.065, 0.22 - oilTemp * 0.11 - activityLevel * 0.07);
+        if (now - this.lastPopTime > popGap && Math.random() < (0.35 + activityLevel * 0.4)) {
+          this.lastPopTime = now;
+          this._oilPop(oilTemp, activityLevel);
+        }
+      }
+    }
+
+    _oilPop(oilTemp, activity) {
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'highpass';
+      bp.frequency.value = 3200 + Math.random() * 2800;
+      const g = this.ctx.createGain();
+      const vol = (0.05 + oilTemp * 0.08 + activity * 0.07) * (0.7 + Math.random() * 0.6);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045 + Math.random() * 0.04);
+      src.connect(bp).connect(g).connect(this.sfxBus);
+      src.start(now);
+      src.stop(now + 0.1);
     }
 
     setSfxMuted(muted) {
@@ -343,8 +371,32 @@
     }
 
     ignite() {
-      this._tone(140, 75, 0.08, 'square', 0.09, 0);
-      this._noiseBurst(0.24, 'lowpass', 900, 280, 0.2);
+      // 真實瓦斯爐開火：旋鈕喀噠 → 電子點火噠噠 → 氣體「轟—呼！」點燃
+      this._tone(420, 180, 0.045, 'triangle', 0.14, 0);
+      this._tone(1850, 920, 0.028, 'square', 0.09, 0.055);
+      this._tone(1750, 880, 0.028, 'square', 0.08, 0.115);
+      this._noiseBurst(0.42, 'lowpass', 1200, 260, 0.34);
+      this._tone(105, 58, 0.26, 'sine', 0.14, 0.13);
+    }
+
+    gasOff() {
+      this._tone(360, 140, 0.055, 'triangle', 0.13, 0);
+      this._noiseBurst(0.1, 'lowpass', 500, 150, 0.12);
+    }
+
+    liquidPour() {
+      // 蛋液或醬汁繞圈倒入熱鍋的連續滋啦聲
+      this._noiseBurst(1.25, 'bandpass', 3200, 5200, 0.26);
+      this._tone(260, 180, 0.22, 'sine', 0.07, 0);
+    }
+
+    stirTick() {
+      if (!this.ensureContext() || this.sfxMuted) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastStirTime < 0.14) return;
+      this.lastStirTime = now;
+      this._noiseBurst(0.11, 'bandpass', 2400, 3800, 0.12);
+      this._tone(680 + Math.random() * 140, 480, 0.045, 'triangle', 0.04, 0);
     }
 
     dropIngredient() {

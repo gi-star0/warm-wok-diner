@@ -73,13 +73,15 @@
       this.wh = wh;
     }
 
-    startNight(guestCount) {
+    startNight(guestCount, isBonusDay10) {
       this.seats = [null, null];
       this.readyTray = [];
       this.selectedTrayId = null;
       this.totalGuestsTonight = guestCount;
       this.spawnedGuests = 0;
       this.completedGuests = 0;
+      this.isBonusDay10 = Boolean(isBonusDay10);
+      this.bonusQueue = isBonusDay10 ? ['teacher', 'principal', 'star', 'president'] : [];
       this.nextSpawnTimer = 0.7;
       this.recentCustomerIds = [];
       this.doorOpen = 0;
@@ -167,28 +169,44 @@
       const State = window.WokDiner.State;
       const unlocked = State.getUnlockedRecipeObjects();
 
-      // 挑選尚未同桌且不連續重複的客人（提高熟客登場機會）
-      const occupiedIds = this.seats.filter(Boolean).map((s) => s.customer.id);
-      let pool = Data.CUSTOMERS.filter(
-        (c) => !occupiedIds.includes(c.id) && !this.recentCustomerIds.includes(c.id)
-      );
-      if (pool.length === 0) {
-        pool = Data.CUSTOMERS.filter((c) => !occupiedIds.includes(c.id));
-      }
-      const customer = pool[Math.floor(Math.random() * pool.length)];
-      this.recentCustomerIds.push(customer.id);
-      if (this.recentCustomerIds.length > 4) this.recentCustomerIds.shift();
+      let customer = null;
+      let recipe = null;
 
-      // 挑選點單菜色（60% 機會點喜歡的已解鎖菜色，或含隱藏菜單）
-      const favUnlocked = unlocked.filter((r) => customer.favorites.includes(r.id));
-      const hiddenUnlocked = unlocked.filter((r) => r.unlockType === 'hidden');
-      let recipe;
-      if (hiddenUnlocked.length > 0 && Math.random() < 0.36) {
-        recipe = hiddenUnlocked[Math.floor(Math.random() * hiddenUnlocked.length)];
-      } else if (favUnlocked.length > 0 && Math.random() < 0.65) {
-        recipe = favUnlocked[Math.floor(Math.random() * favUnlocked.length)];
+      if (this.isBonusDay10 && this.bonusQueue && this.bonusQueue.length > 0) {
+        const vipId = this.bonusQueue.shift();
+        customer = Data.getCustomer(vipId);
+        recipe = Data.getRecipe(customer.bonusRecipeId) || unlocked[0];
+        if (this.callbacks.onVipStory && customer.bonusStory) {
+          this.callbacks.onVipStory(customer);
+        }
       } else {
-        recipe = unlocked[Math.floor(Math.random() * unlocked.length)];
+        const occupiedIds = this.seats.filter(Boolean).map((s) => s.customer.id);
+        let pool = Data.CUSTOMERS.slice();
+        if (State.save.unlockedVips && State.save.unlockedVips.length > 0) {
+          State.save.unlockedVips.forEach((vid) => {
+            const vc = Data.getCustomer(vid);
+            if (vc) pool.push(vc);
+          });
+        }
+        let filtered = pool.filter(
+          (c) => !occupiedIds.includes(c.id) && !this.recentCustomerIds.includes(c.id)
+        );
+        if (filtered.length === 0) {
+          filtered = pool.filter((c) => !occupiedIds.includes(c.id));
+        }
+        customer = filtered[Math.floor(Math.random() * filtered.length)];
+        this.recentCustomerIds.push(customer.id);
+        if (this.recentCustomerIds.length > 4) this.recentCustomerIds.shift();
+
+        const favUnlocked = unlocked.filter((r) => customer.favorites.includes(r.id));
+        const hiddenUnlocked = unlocked.filter((r) => r.unlockType === 'hidden');
+        if (hiddenUnlocked.length > 0 && Math.random() < 0.36) {
+          recipe = hiddenUnlocked[Math.floor(Math.random() * hiddenUnlocked.length)];
+        } else if (favUnlocked.length > 0 && Math.random() < 0.65) {
+          recipe = favUnlocked[Math.floor(Math.random() * favUnlocked.length)];
+        } else {
+          recipe = unlocked[Math.floor(Math.random() * unlocked.length)];
+        }
       }
 
       this.seats[freeSeat] = {
@@ -217,13 +235,15 @@
     update(dt) {
       this.doorOpen = Math.max(0, this.doorOpen - dt * 0.9);
 
-      // 自然來客節奏
-      const emptyCount = (this.seats[0] === null ? 1 : 0) + (this.seats[1] === null ? 1 : 0);
-      if (emptyCount > 0 && this.spawnedGuests < this.totalGuestsTonight) {
+      // 隨天數加速來客節奏（第 10 天 Bonus 一次穩穩接待一位故事貴賓）
+      const diff = window.WokDiner.State.getDifficultyConfig();
+      const occupiedCount = (this.seats[0] ? 1 : 0) + (this.seats[1] ? 1 : 0);
+      const maxSimultaneous = this.isBonusDay10 ? 1 : 2;
+      if (occupiedCount < maxSimultaneous && this.spawnedGuests < this.totalGuestsTonight) {
         this.nextSpawnTimer -= dt;
         if (this.nextSpawnTimer <= 0) {
           this._spawnCustomer();
-          this.nextSpawnTimer = 2.8 + Math.random() * 2.0;
+          this.nextSpawnTimer = diff.spawnMin + Math.random() * (diff.spawnMax - diff.spawnMin);
         }
       }
 
@@ -336,9 +356,9 @@
 
       let tip = 0;
       if (tier === 'perfect') {
-        tip = Math.round(base * 0.28);
+        tip = Math.round(base * (0.28 + (seat.customer.vipTipBonus || 0)));
       } else if (tier === 'good') {
-        tip = Math.random() < 0.55 ? Math.round(base * 0.12) : 0;
+        tip = Math.random() < 0.6 ? Math.round(base * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4)) : 0;
       }
 
       const total = base + tip;
@@ -429,7 +449,7 @@
       // 3. 客製設計看板（掛在背景右上方木牆）
       this._drawWallSignboard(ctx, w * 0.74, h * 0.35, save.signboard);
 
-      // 4. 吧台後方的表弟／表妹幫手（站在木吧台後緣，腰部以下自然收進吧台後方）
+      // 4. 吧台後方的表弟／表妹幫手（等比放大）
       const Data = window.WokDiner.Data;
       this.helpers.forEach((hObj) => {
         if (!save.unlockedHelpers.includes(hObj.id)) return;
@@ -437,19 +457,19 @@
         const outfitId = save.equippedOutfits[hObj.id];
         const outfit = (Data.OUTFITS[hObj.id] || []).find((o) => o.id === outfitId);
         const hx = w * hObj.xNorm;
-        const hy = h * 0.565;
-        const hScale = Math.min(w / 380, 1.05);
-        Chars.drawHelper(ctx, hx, hy, hScale, hData, outfit, hObj.workingSeat !== -1, time);
+        const hy = h * 0.72;
+        const hScale = Math.min(w / 420, 1.0);
+        Chars.drawHelper(ctx, hx, hy, hScale, hData, outfit, hObj.workingSeat !== -1, time, false);
         if (hObj.bubble) {
-          this._drawSpeechBubble(ctx, hx, hy - 126 * hScale, hObj.bubble, '#fff7ed', '#7c2d12', 148);
+          this._drawSpeechBubble(ctx, hx, Math.max(12, hy - 258 * hScale), hObj.bubble, '#fff7ed', '#7c2d12', 160);
         }
       });
 
-      // 5. 兩位吧台客人與端上桌的熱菜
-      const seatXs = [w * 0.27, w * 0.73];
-      const custY = h * 0.87;
-      const plateY = h * 0.67;
-      const charScale = Math.min(w / 380, 1.05);
+      // 5. 兩位吧台客人（放大至 2.5 倍親密近景）與前景料理盤
+      const seatXs = [w * 0.23, w * 0.77];
+      const custY = h * 1.01;
+      const plateY = h * 0.89;
+      const charScale = Math.min(w / 410, 1.02);
 
       for (let i = 0; i < 2; i++) {
         const seat = this.seats[i];
@@ -457,10 +477,10 @@
 
         const sx = seatXs[i];
         const curX = seat.phase === 'entering'
-          ? w * 0.38 + (sx - w * 0.38) * seat.enterProgress
+          ? w * 0.42 + (sx - w * 0.42) * seat.enterProgress
           : sx;
         const curY = seat.phase === 'entering'
-          ? h * 0.60 + (custY - h * 0.60) * seat.enterProgress
+          ? h * 0.78 + (custY - h * 0.78) * seat.enterProgress
           : custY;
 
         let mood = 'waiting';
@@ -470,35 +490,34 @@
           mood = 'eating_' + seat.servedDish.visual.tier;
         }
 
-        // 若有選中端盤區菜色且該客人在等菜，繪製柔和可上菜光圈於吧台桌位上
-        const plateX = sx + (i === 0 ? 34 : -34);
+        const plateX = sx + (i === 0 ? 44 : -44);
         if (seat.phase === 'waiting_food' && this.readyTray.length > 0) {
           const pulse = 0.3 + 0.2 * Math.sin(time * 0.007);
           ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.ellipse(plateX, plateY, 32, 17, 0, 0, Math.PI * 2);
+          ctx.ellipse(plateX, plateY, 36, 19, 0, 0, Math.PI * 2);
           ctx.stroke();
-        }
-
-        // 吧台桌上的料理盤（Seeing / Eating 階段，擺在客人前方身側方便夾取）
-        if (seat.servedDish && (seat.phase === 'seeing' || seat.phase === 'eating' || seat.phase === 'feedback')) {
-          window.WokDiner.drawPlatedDish(ctx, plateX, plateY, 26, seat.servedDish.recipe, seat.servedDish.visual, time);
         }
 
         Chars.drawCustomer(ctx, curX, curY, charScale, seat.customer, mood, time);
 
-        // 客人名牌與對話氣泡
+        if (seat.servedDish && (seat.phase === 'seeing' || seat.phase === 'eating' || seat.phase === 'feedback')) {
+          window.WokDiner.drawPlatedDish(ctx, plateX, plateY, 32, seat.servedDish.recipe, seat.servedDish.visual, time);
+        }
+
+        // 對話氣泡固定於畫面上方清透區，避免遮住 2.5× 放大臉部
         if (seat.bubble) {
           const isFeedback = seat.phase === 'feedback';
+          const bubbleY = Math.max(46, Math.min(h * 0.22, curY - 365 * charScale));
           this._drawSpeechBubble(
             ctx,
             curX,
-            curY - 148 * charScale,
+            bubbleY,
             seat.bubble,
             isFeedback ? '#fef3c7' : '#faf0de',
             isFeedback ? '#9a3412' : '#352417',
-            168
+            182
           );
         }
       }

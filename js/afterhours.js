@@ -388,7 +388,30 @@
         `;
       }).join('');
 
-      sub.innerHTML = `<div class="nb-heading"><span>🏮 巷弄熟客記憶</span></div>${cardsHtml}`;
+      let vipSection = '';
+      if (State.save.unlockedVips && State.save.unlockedVips.length > 0) {
+        const vipCards = State.save.unlockedVips.map((vid) => {
+          const vc = Data.getCustomer(vid);
+          if (!vc) return '';
+          return `
+            <div class="regular-card" style="display:flex;gap:10px;align-items:flex-start;border-color:#d97706;background:#fff8eb;">
+              <img src="${vc.sprite}" alt="${vc.name}" style="width:52px;height:68px;object-fit:contain;border-radius:8px;background:#fde68a;border:1px solid #d97706;flex-shrink:0;">
+              <div style="flex:1;min-width:0;">
+                <div class="reg-head">
+                  <span>⭐ ${vc.name}・<small style="font-weight:400;color:#92400e;">${vc.title}</small></span>
+                  <span class="reg-visits" style="background:#f59e0b;color:#fff;">特別貴賓</span>
+                </div>
+                <p style="font-size:12px;margin-top:4px;color:#4a301c;">${vc.bio}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+        vipSection = `<div class="nb-heading" style="margin-top:12px;"><span>⭐ 第十日解鎖・特別貴賓</span></div>${vipCards}`;
+      } else {
+        vipSection = `<p style="font-size:11.5px;color:#785337;margin-top:10px;text-align:center;">💡 營業滿第 10 天將開啟「十日祭 Bonus 故事關卡」，解鎖神祕特別顧客！</p>`;
+      }
+
+      sub.innerHTML = `<div class="nb-heading"><span>🏮 巷弄熟客記憶</span></div>${cardsHtml}${vipSection}`;
 
       sub.querySelectorAll('[data-claim]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -690,15 +713,16 @@
       if (this.mirrorRole === 'protagonist') {
         const p = save.protagonist;
         const cust = Data.PROTAGONIST_CUSTOMIZATION;
-        labelEl.textContent = p.gender === 'female' ? '女老闆娘・主理人' : '男老闆・主理人';
+        const isFemale = p.gender !== 'male';
+        labelEl.textContent = isFemale ? '女老闆娘・主理人' : '男老闆・主理人';
 
         const cats = [
           { id: 'hairStyle', label: '髮型' },
           { id: 'hairColor', label: '髮色' },
           { id: 'top', label: '上衣' },
-          { id: 'bottom', label: '下衣' },
-          { id: 'accessory', label: '裝飾' }
+          { id: 'accessory', label: '配件' }
         ];
+        if (!cats.some((c) => c.id === this.mirrorCat)) this.mirrorCat = 'hairStyle';
 
         const catTabsHtml = cats.map((c) =>
           `<button class="mcat-tab ${this.mirrorCat === c.id ? 'active' : ''}" data-mcat="${c.id}">${c.label}</button>`
@@ -706,7 +730,8 @@
 
         let optsHtml = '';
         if (this.mirrorCat === 'hairStyle') {
-          optsHtml = cust.hairStyles.map((item) =>
+          const list = isFemale ? cust.femaleHairStyles : cust.maleHairStyles;
+          optsHtml = list.map((item) =>
             `<button class="mopt-pill ${p.hairStyle === item.id ? 'active' : ''}" data-set-p="hairStyle:${item.id}">${item.name}</button>`
           ).join('');
         } else if (this.mirrorCat === 'hairColor') {
@@ -719,32 +744,24 @@
           optsHtml = cust.tops.map((item) =>
             `<button class="mopt-pill ${p.top === item.id ? 'active' : ''}" data-set-p="top:${item.id}">${item.name}</button>`
           ).join('');
-        } else if (this.mirrorCat === 'bottom') {
-          optsHtml = cust.bottoms.map((item) =>
-            `<button class="mopt-pill ${p.bottom === item.id ? 'active' : ''}" data-set-p="bottom:${item.id}">${item.name}</button>`
-          ).join('');
         } else if (this.mirrorCat === 'accessory') {
           optsHtml = cust.accessories.map((item) =>
-            `<button class="mopt-pill ${p.accessory === item.id ? 'active' : ''}" data-set-acc="${item.id}">${item.icon} ${item.name}</button>`
-          ).join('') + `<button class="mopt-pill ${p.accessory === 'none' ? 'active' : ''}" data-set-acc="none">無裝飾</button>`;
+            `<button class="mopt-pill ${p.accessory === item.id ? 'active' : ''}" data-set-p="accessory:${item.id}">${item.name}</button>`
+          ).join('');
         }
 
         body.innerHTML = `
           <div class="mirror-gender-row">
-            <button class="gender-btn ${p.gender === 'male' ? 'active' : ''}" data-gender="male">👨 男老闆</button>
-            <button class="gender-btn ${p.gender === 'female' ? 'active' : ''}" data-gender="female">👩 女老闆娘</button>
+            <button class="gender-btn ${!isFemale ? 'active' : ''}" data-gender="male">👨 男老闆</button>
+            <button class="gender-btn ${isFemale ? 'active' : ''}" data-gender="female">👩 女老闆娘</button>
           </div>
-          <div class="mirror-cat-tabs">${catTabsHtml}</div>
+          <div class="mirror-cat-tabs" style="grid-template-columns:repeat(4,1fr);">${catTabsHtml}</div>
           <div class="mirror-options-grid">${optsHtml}</div>
         `;
 
         body.querySelectorAll('[data-gender]').forEach((b) => {
           b.addEventListener('click', () => {
-            const nextGender = b.dataset.gender;
-            const patch = { gender: nextGender };
-            if (nextGender === 'male' && p.hairStyle === 'ponytail') patch.hairStyle = 'short_neat';
-            if (nextGender === 'female' && p.hairStyle === 'short_neat') patch.hairStyle = 'ponytail';
-            State.updateProtagonist(patch);
+            State.updateProtagonist({ gender: b.dataset.gender, hairStyle: 'classic' });
             this.renderMirror();
           });
         });
@@ -760,14 +777,6 @@
           b.addEventListener('click', () => {
             const [key, val] = b.dataset.setP.split(':');
             State.updateProtagonist({ [key]: val });
-            this.renderMirror();
-          });
-        });
-
-        body.querySelectorAll('[data-set-acc]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const val = b.dataset.setAcc;
-            State.updateProtagonist({ accessory: p.accessory === val ? 'none' : val });
             this.renderMirror();
           });
         });
@@ -848,7 +857,7 @@
           const hData = Data.HELPERS.find((x) => x.id === this.mirrorRole);
           const outfits = Data.OUTFITS[this.mirrorRole] || [];
           const curOutfit = outfits.find((o) => o.id === State.save.equippedOutfits[this.mirrorRole]) || outfits[0];
-          window.WokDiner.Characters.drawHelper(ctx, w * 0.5, h * 0.88, scale * 1.45, hData, curOutfit, false, t);
+          window.WokDiner.Characters.drawHelper(ctx, w * 0.5, h * 0.90, scale * 1.32, hData, curOutfit, false, t, true);
         }
 
         this.mirrorRaf = requestAnimationFrame(draw);

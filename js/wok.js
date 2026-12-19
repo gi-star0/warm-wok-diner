@@ -16,6 +16,7 @@
   }
 
   [
+    './assets/wok_hero.png',
     './assets/food/ing_garlic.png', './assets/food/ing_beef.png',
     './assets/food/ing_sauce.png', './assets/food/ing_scallion.png',
     './assets/food/ing_spinach.png', './assets/food/ing_egg.png',
@@ -34,21 +35,26 @@
       this.callbacks = callbacks || {};
 
       this.fireLevel = 0; // 0:關, 1:小, 2:中, 3:大, 4:猛
-      this.oilTemp = 0.08; // 0..1
-      this.activeOrder = null; // { id, recipe, seatIndex, customerName }
-      this.stepIndex = 0; // 0..4 (0=未下鍋, 1=已下爆香, 2=已下主料, 3=已下醬汁, 4=已下點綴)
+      this.oilTemp = 0.08;
+      this.activeOrder = null;
+      this.stepIndex = 0;
 
       this.aromaTime = 0;
       this.aromaQuality = 0.5;
-      this.aromaState = 'none'; // none | raw | fragrant | burnt
+      this.aromaState = 'none';
       this.mainCookTime = 0;
+      this.cookProgress = 0; // 0..1.18 炒菜進度條
       this.heatScoreAcc = 0;
       this.heatSamples = 0;
       this.waterAcc = 0;
-      this.burnLevel = 0; // 0..1
+      this.burnLevel = 0;
       this.tossCount = 0;
+      this.stirEnergy = 0;
       this.sauceAddedAt = -1;
       this.garnishAddedAt = -1;
+
+      // 液體繞 3 圈倒下動畫
+      this.liquidPour = null; // { elapsed, duration, color, turns, trail: [], role, step }
 
       // 物理與視覺粒子
       this.particles = [];
@@ -64,15 +70,31 @@
       this.tossTilt = 0;
       this.wokShakeX = 0;
 
-      // 手勢偵測
+      // 手指／滑鼠攪拌與翻鍋手勢
       this.pointerActive = false;
       this.pointerStartY = 0;
       this.pointerStartX = 0;
+      this.pointerLastX = 0;
+      this.pointerLastY = 0;
       this.pointerStartTime = 0;
       this.lastTossTime = 0;
+      this.stirCursor = null; // { x, y } 鍋內相對座標
 
       this._bindEvents();
       this.resize();
+    }
+
+    _toWokLocal(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const cx = this.w * 0.5;
+      const cy = this.h * 0.65;
+      const scale = Math.min(this.w / 340, this.h / 250, 1.15);
+      return {
+        x: (px - cx) / scale,
+        y: (py - cy) / scale
+      };
     }
 
     _bindEvents() {
@@ -82,7 +104,10 @@
         this.pointerActive = true;
         this.pointerStartX = e.clientX;
         this.pointerStartY = e.clientY;
+        this.pointerLastX = e.clientX;
+        this.pointerLastY = e.clientY;
         this.pointerStartTime = performance.now();
+        this.stirCursor = this._toWokLocal(e.clientX, e.clientY);
         if (c.setPointerCapture) {
           try { c.setPointerCapture(e.pointerId); } catch (_) {}
         }
@@ -90,25 +115,62 @@
 
       c.addEventListener('pointermove', (e) => {
         if (!this.pointerActive) return;
-        const dy = this.pointerStartY - e.clientY;
-        const dx = Math.abs(e.clientX - this.pointerStartX);
+        const dxScreen = e.clientX - this.pointerLastX;
+        const dyScreen = e.clientY - this.pointerLastY;
+        this.pointerLastX = e.clientX;
+        this.pointerLastY = e.clientY;
+
+        const local = this._toWokLocal(e.clientX, e.clientY);
+        this.stirCursor = local;
+
+        // 順著手指／鼠標移動攪拌食材
+        const speed = Math.hypot(dxScreen, dyScreen);
+        if (this.stepIndex > 0 && speed > 2) {
+          this._stirIngredients(local.x, local.y, dxScreen * 1.35, dyScreen * 1.0);
+        }
+
+        // 快速向上猛甩觸發翻鍋
+        const totalDy = this.pointerStartY - e.clientY;
+        const totalDx = Math.abs(e.clientX - this.pointerStartX);
         const dt = performance.now() - this.pointerStartTime;
-        if (dy > 32 && dt < 450 && (dy > dx * 0.7)) {
+        if (totalDy > 58 && dt < 290 && totalDy > totalDx * 1.15) {
           this.pointerActive = false;
+          this.stirCursor = null;
           this.triggerToss();
         }
       });
 
-      const endPtr = (e) => {
-        if (!this.pointerActive) return;
-        const dy = this.pointerStartY - e.clientY;
-        if (dy > 24) {
-          this.triggerToss();
-        }
+      const endPtr = () => {
         this.pointerActive = false;
+        this.stirCursor = null;
       };
       c.addEventListener('pointerup', endPtr);
-      c.addEventListener('pointercancel', () => { this.pointerActive = false; });
+      c.addEventListener('pointercancel', endPtr);
+    }
+
+    _stirIngredients(lx, ly, vx, vy) {
+      let movedAny = false;
+      for (const p of this.particles) {
+        const dist = Math.hypot(p.x - lx, p.y - ly);
+        if (dist < 62) {
+          const factor = 1 - dist / 62;
+          p.vx += vx * 0.45 * factor;
+          p.vy += vy * 0.4 * factor;
+          p.vrot += (vx - vy) * 0.04 * factor;
+          if (this.fireLevel > 0) {
+            p.sear = Math.min(1, p.sear + 0.015 * factor);
+          }
+          movedAny = true;
+        }
+      }
+      if (movedAny) {
+        this.stirEnergy = Math.min(1.0, this.stirEnergy + 0.035);
+        this.burnLevel = Math.max(0, this.burnLevel - 0.008);
+        if (this.stepIndex >= 2 && this.fireLevel > 0) {
+          this.cookProgress = Math.min(1.18, this.cookProgress + 0.0065);
+        }
+        if (window.WokDiner.Audio) window.WokDiner.Audio.stirTick();
+      }
     }
 
     resize() {
@@ -128,21 +190,11 @@
     setFire(level) {
       const prev = this.fireLevel;
       this.fireLevel = Math.max(0, Math.min(4, level));
-      if (prev === 0 && this.fireLevel > 0 && window.WokDiner.Audio) {
-        window.WokDiner.Audio.ignite();
+      if (window.WokDiner.Audio) {
+        if (prev === 0 && this.fireLevel > 0) window.WokDiner.Audio.ignite();
+        else if (prev > 0 && this.fireLevel === 0) window.WokDiner.Audio.gasOff();
       }
       this._notifyStateChange();
-    }
-
-    startOrder(order) {
-      if (this.activeOrder && this.stepIndex > 0) {
-        // 如果正在炒別道菜，只更新目標不清空除非玩家點選重炒；若還沒下料則直接切換
-        return false;
-      }
-      this.activeOrder = order;
-      this._resetCookingMetrics();
-      this._notifyStateChange();
-      return true;
     }
 
     selectOrderWhenIdle(order) {
@@ -159,19 +211,23 @@
       this.aromaQuality = 0.5;
       this.aromaState = 'none';
       this.mainCookTime = 0;
+      this.cookProgress = 0;
       this.heatScoreAcc = 0;
       this.heatSamples = 0;
       this.waterAcc = 0;
       this.burnLevel = 0;
       this.tossCount = 0;
+      this.stirEnergy = 0;
       this.sauceAddedAt = -1;
       this.garnishAddedAt = -1;
+      this.liquidPour = null;
       this.particles = [];
       this.steam = [];
       this.sparks = [];
       this.bubbles = [];
       this.sauceSplash = 0;
       this.wokHeiFlash = 0;
+      this.stirCursor = null;
     }
 
     dumpToTrash() {
@@ -189,32 +245,35 @@
       const step = recipe.steps[idx];
       const Audio = window.WokDiner.Audio;
 
+      // 只要是液體食材（蛋液、所有醬汁／米酒），均觸發繞 3 圈撒下動畫！
+      if (step.isLiquid) {
+        this.liquidPour = {
+          elapsed: 0,
+          duration: 1.35,
+          turns: 3,
+          color: step.liquidColor || step.color || '#f59e0b',
+          trail: [],
+          role: step.role,
+          step
+        };
+        if (Audio) Audio.liquidPour();
+      }
+
       if (idx === 0) {
-        // 下爆香料：評油溫
-        if (this.oilTemp < 0.28) {
-          this.aromaQuality = 0.35; // 冷油下鍋較易不香
-        } else if (this.oilTemp <= 0.85) {
-          this.aromaQuality = 0.9;
-        } else {
-          this.aromaQuality = 0.55; // 油太滾容易焦
-        }
+        if (this.oilTemp < 0.28) this.aromaQuality = 0.35;
+        else if (this.oilTemp <= 0.86) this.aromaQuality = 0.92;
+        else this.aromaQuality = 0.58;
         this.aromaState = 'raw';
-        this._spawnIngredients(step, 14, 0.25);
-        if (Audio) Audio.dropIngredient();
+        this._spawnIngredients(step, 12, 0.28);
+        if (Audio && !step.isLiquid) Audio.dropIngredient();
       } else if (idx === 1) {
-        // 下主料：鎖住爆香狀態
-        if (this.aromaState === 'fragrant') {
-          this.aromaQuality = Math.min(1, this.aromaQuality + 0.15);
-        } else if (this.aromaState === 'raw') {
-          this.aromaQuality = Math.max(0.25, this.aromaQuality - 0.25);
-        } else if (this.aromaState === 'burnt') {
-          this.aromaQuality = 0.2;
-          this.burnLevel = Math.max(this.burnLevel, 0.22);
+        if (this.aromaState === 'fragrant') this.aromaQuality = Math.min(1, this.aromaQuality + 0.14);
+        else if (this.aromaState === 'burnt') this.burnLevel = Math.max(this.burnLevel, 0.22);
+        if (!step.isLiquid) {
+          this._spawnIngredients(step, 18, 0.38);
+          if (Audio) Audio.dropIngredient();
         }
-        this._spawnIngredients(step, 20, 0.38);
-        if (Audio) Audio.dropIngredient();
       } else if (idx === 2) {
-        // 下醬汁／米酒：滋啦冒氣
         this.sauceAddedAt = this.mainCookTime;
         this.sauceSplash = 1.0;
         for (let i = 0; i < 18; i++) {
@@ -228,12 +287,11 @@
             dark: false
           });
         }
-        if (Audio) Audio.sauceSizzle();
+        if (Audio && !step.isLiquid) Audio.sauceSizzle();
       } else if (idx === 3) {
-        // 辛香點綴
         this.garnishAddedAt = this.mainCookTime;
-        this._spawnIngredients(step, 13, 0.22);
-        if (Audio) Audio.dropIngredient();
+        this._spawnIngredients(step, 12, 0.26);
+        if (Audio && !step.isLiquid) Audio.dropIngredient();
       }
 
       this.stepIndex += 1;
@@ -273,6 +331,22 @@
       return this.tossCount < this.activeOrder.recipe.targetToss && this.mainCookTime >= 1.2;
     }
 
+    getProgressState() {
+      const diff = window.WokDiner.State.getDifficultyConfig();
+      const active = Boolean(this.activeOrder && this.stepIndex >= 2);
+      const p = Math.min(1.0, Math.max(0, this.cookProgress));
+      const inPerfect = active && p >= diff.perfectMin && p <= diff.perfectMax && this.burnLevel < 0.45;
+      const overcooked = active && (p > diff.perfectMax || this.burnLevel >= 0.45);
+      return {
+        active,
+        progress: p,
+        perfectMin: diff.perfectMin,
+        perfectMax: diff.perfectMax,
+        inPerfect,
+        overcooked
+      };
+    }
+
     triggerToss() {
       const now = performance.now();
       if (now - this.lastTossTime < 280) return false;
@@ -286,7 +360,6 @@
       const save = window.WokDiner.State.save;
       const wokData = window.WokDiner.Data.WOK_UPGRADES[save.wokLevel - 1] || window.WokDiner.Data.WOK_UPGRADES[0];
 
-      // 食材拋起、翻面受熱均勻、減少局部沾焦
       this.particles.forEach((p, idx) => {
         const side = (idx % 2 === 0 ? 1 : -1);
         p.vz = 155 + Math.random() * 75;
@@ -298,10 +371,11 @@
         }
       });
 
-      // 翻鍋降少許過熱焦化（帶氣散熱）
-      this.burnLevel = Math.max(0, this.burnLevel - 0.08 * wokData.nonstick);
+      this.burnLevel = Math.max(0, this.burnLevel - 0.09 * wokData.nonstick);
+      if (this.stepIndex >= 2 && this.fireLevel > 0) {
+        this.cookProgress = Math.min(1.18, this.cookProgress + 0.055);
+      }
 
-      // 大火／猛火翻鍋冒出鍋氣火光
       if (this.fireLevel >= 3 && this.oilTemp > 0.55) {
         this.wokHeiFlash = 1.0;
         for (let i = 0; i < 14; i++) {
@@ -325,43 +399,27 @@
       const recipe = this.activeOrder ? this.activeOrder.recipe : null;
       if (!recipe) return null;
 
-      const cookProgress = Math.min(1.3, this.mainCookTime / recipe.cookTime);
-      const avgHeatScore = this.heatSamples > 0 ? (this.heatScoreAcc / this.heatSamples) : 0.4;
-      const tossDiff = Math.abs(this.tossCount - recipe.targetToss);
-      const tossScore = Math.max(0.25, 1 - tossDiff * 0.22);
-      const garnishScore = this.garnishAddedAt >= 0 ? (this.mainCookTime - this.garnishAddedAt <= 4.5 ? 1 : 0.65) : 0.3;
-
-      const wateriness = Math.max(0, Math.min(1,
-        (this.waterAcc / Math.max(1, this.heatSamples)) * 0.85 +
-        (cookProgress < 0.48 ? 0.35 : 0)
-      ));
-
+      const prog = this.getProgressState();
       const char = Math.max(0, Math.min(1, this.burnLevel));
-      const overall =
-        this.aromaQuality * 0.24 +
-        avgHeatScore * 0.32 +
-        tossScore * 0.24 +
-        garnishScore * 0.20 -
-        char * 0.65 -
-        (cookProgress < 0.48 ? 0.22 : 0);
 
       let tier = 'good';
-      if (char >= 0.52) {
+      if (char >= 0.55 || prog.progress >= 0.96) {
         tier = 'burnt';
-      } else if (wateriness >= 0.54 || cookProgress < 0.44) {
-        tier = 'watery';
-      } else if (overall >= 0.72 && char < 0.26) {
+      } else if (prog.inPerfect) {
+        // 炒到進度條 PERFECT 區間即可判定為 perfect！
         tier = 'perfect';
+      } else if (prog.progress < prog.perfectMin * 0.78) {
+        tier = 'watery';
       } else {
         tier = 'good';
       }
 
       return {
         tier,
-        gloss: tier === 'perfect' ? 0.95 : tier === 'good' ? 0.68 : tier === 'watery' ? 0.22 : 0.3,
+        gloss: tier === 'perfect' ? 0.95 : tier === 'good' ? 0.68 : tier === 'watery' ? 0.25 : 0.3,
         char,
-        wateriness,
-        garnishFresh: garnishScore,
+        wateriness: tier === 'watery' ? 0.65 : 0.08,
+        garnishFresh: this.garnishAddedAt >= 0 ? 1 : 0.5,
         steamDensity: tier === 'perfect' ? 1.0 : tier === 'good' ? 0.72 : 0.35
       };
     }
@@ -386,56 +444,43 @@
     }
 
     getChefWhisper() {
-      if (!this.activeOrder) {
-        return '等客人上門點菜，點選上方點單即可開灶熱鍋。';
-      }
-      if (this.burnLevel >= 0.48) {
-        return '鍋邊冒出濃煙了！快轉小火翻鍋，或按「重炒」換一鍋新的。';
-      }
+      if (!this.activeOrder) return '等客人入座點單，開火熱鍋吧。';
+      if (this.liquidPour) return '液體正繞 3 圈均勻撒入熱鍋中…滋啦！';
+      if (this.burnLevel >= 0.45) return '鍋邊冒煙了！快攪拌翻鍋，或按「重炒」重來。';
       if (this.stepIndex === 0) {
-        if (this.fireLevel === 0) return '先點下方「小火」或「中火」把鍋底油溫燒熱。';
-        if (this.oilTemp < 0.35) return '油正在升溫中，稍微等油面出現細細波紋…';
-        return '油溫剛剛好！輕點第一碗「' + this.activeOrder.recipe.steps[0].name + '」下鍋爆香！';
+        if (this.fireLevel === 0) return '先點下方「中火」或「大火」開啟瓦斯熱鍋！';
+        if (this.oilTemp < 0.32) return '油鍋正在升溫，聽油滋滋作響…';
+        return '油溫差不多囉！點第 1 碗「' + this.activeOrder.recipe.steps[0].name + '」下鍋爆香！';
       }
       if (this.stepIndex === 1) {
-        if (this.aromaState === 'raw') return '爆香料正滋滋冒泡…等它轉成金黃微香！';
-        if (this.aromaState === 'fragrant') return '就是這股香氣！快放進主料「' + this.activeOrder.recipe.steps[1].name + '」！';
-        return '爆香料快焦了，趕快下主料降溫拌炒！';
+        if (this.aromaState === 'fragrant') return '香氣出來了！快放進第 2 碗「' + this.activeOrder.recipe.steps[1].name + '」！';
+        return '爆香料正在滋滋冒泡…可滑動攪拌讓受熱更均勻。';
       }
-      if (this.stepIndex === 2) {
-        if (this.mainCookTime < 2.2) return '向上滑動炒鍋翻炒！聽食材在熱油裡滋啦翻滾。';
-        return '受熱差不多了，倒入「' + this.activeOrder.recipe.steps[2].name + '」嗆出鍋氣！';
+      const prog = this.getProgressState();
+      if (prog.inPerfect && this.stepIndex >= 3) {
+        return '✨ 正好在 PERFECT 黃金出鍋區！快點「起鍋」！';
       }
-      if (this.stepIndex === 3) {
-        if (this.tossCount < 2) return '向上滑動翻鍋，讓醬汁均勻裹住每一塊食材！';
-        return '最後撒上「' + this.activeOrder.recipe.steps[3].name + '」，準備起鍋！';
-      }
-      const cookRatio = this.mainCookTime / this.activeOrder.recipe.cookTime;
-      if (cookRatio < 0.72) {
-        return '再稍微翻炒幾秒，把鍋氣與油亮光澤收進菜裡！';
-      }
-      return '油亮翠綠、鍋氣十足！點「起鍋」把熱菜端出去吧！';
+      if (this.stepIndex === 2) return '拖動滑鼠／手指畫圈攪拌，並倒入第 3 碗醬汁！';
+      if (this.stepIndex === 3) return '快好了！撒上第 4 碗辛香點綴，盯緊上方進度條！';
+      return '盯緊進度條指針，進入金色 PERFECT 區就立刻起鍋！';
     }
 
     _notifyStateChange() {
-      if (this.callbacks.onStateChange) {
-        this.callbacks.onStateChange();
-      }
+      if (this.callbacks.onStateChange) this.callbacks.onStateChange();
     }
 
     update(dt, isKitchenActive) {
-      const save = window.WokDiner.State.save;
+      const State = window.WokDiner.State;
+      const save = State.save;
+      const diff = State.getDifficultyConfig();
       const wokData = window.WokDiner.Data.WOK_UPGRADES[save.wokLevel - 1] || window.WokDiner.Data.WOK_UPGRADES[0];
       const burnerData = window.WokDiner.Data.BURNER_UPGRADES[save.burnerLevel - 1] || window.WokDiner.Data.BURNER_UPGRADES[0];
 
       const effectivePower = (this.fireLevel / 4) * burnerData.power * wokData.heatTransfer;
-
-      // 油溫升降
-      const targetTemp = this.fireLevel === 0 ? 0.08 : Math.min(1, 0.22 + effectivePower * 0.68);
-      const rate = this.fireLevel === 0 ? 0.14 : 0.24 * burnerData.power;
+      const targetTemp = this.fireLevel === 0 ? 0.08 : Math.min(1, 0.24 + effectivePower * 0.72);
+      const rate = this.fireLevel === 0 ? 0.14 : 0.28 * burnerData.power;
       this.oilTemp += (targetTemp - this.oilTemp) * Math.min(1, dt * rate);
 
-      // 翻鍋彈簧回復
       this.tossLift += this.tossVel * dt;
       this.tossVel -= 1450 * dt;
       if (this.tossLift < 0) {
@@ -445,55 +490,68 @@
       this.tossTilt += (0 - this.tossTilt) * Math.min(1, dt * 10);
       this.sauceSplash = Math.max(0, this.sauceSplash - dt * 1.4);
       this.wokHeiFlash = Math.max(0, this.wokHeiFlash - dt * 2.1);
+      this.stirEnergy = Math.max(0, this.stirEnergy - dt * 0.65);
 
-      if (this.fireLevel >= 3 && this.stepIndex > 0) {
-        this.wokShakeX = Math.sin(performance.now() * 0.045) * 0.8;
-      } else {
-        this.wokShakeX = 0;
+      this.wokShakeX = (this.fireLevel >= 3 && this.stepIndex > 0) ? Math.sin(performance.now() * 0.045) * 0.8 : 0;
+
+      // 更新液體繞 3 圈倒下動畫
+      if (this.liquidPour) {
+        const lp = this.liquidPour;
+        lp.elapsed += dt;
+        const u = Math.min(1, lp.elapsed / lp.duration);
+        const angle = u * Math.PI * 2 * lp.turns; // 嚴格繞 3 圈 (6π)
+        const rad = 22 + u * 44; // 由內向外螺旋撒開
+        const px = Math.cos(angle) * rad;
+        const py = Math.sin(angle) * rad * 0.52;
+        lp.trail.push({ x: px, y: py, alpha: 0.92, r: lp.step.shape === 'egg' ? 9 : 6 });
+        if (lp.trail.length > 75) lp.trail.shift();
+
+        // 若是蛋液，邊繞圈邊生成蛋液熟化粒子
+        if (lp.step.shape === 'egg' && Math.random() < 0.55) {
+          this.particles.push({
+            role: 'main',
+            shape: 'egg',
+            imgPath: lp.step.img,
+            baseColor: '#fbbf24',
+            cookedColor: '#f59e0b',
+            x: px,
+            y: py,
+            z: 2,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            rot: Math.random() * Math.PI * 2,
+            vrot: 0,
+            size: 11 + Math.random() * 4,
+            cook: 0.15,
+            sear: 0,
+            char: 0
+          });
+        }
+
+        if (u >= 1) {
+          this.liquidPour = null;
+        }
       }
 
-      // 烹調階段計時與質感累積
       if (this.activeOrder) {
-        const recipe = this.activeOrder.recipe;
         if (this.stepIndex === 1) {
-          this.aromaTime += dt * (0.5 + effectivePower * 0.9);
-          if (this.aromaTime < 1.8) {
-            this.aromaState = 'raw';
-          } else if (this.aromaTime < 5.6) {
-            if (this.aromaState !== 'fragrant') {
-              this.aromaState = 'fragrant';
-              this._notifyStateChange();
-            }
-          } else {
-            if (this.aromaState !== 'burnt') {
-              this.aromaState = 'burnt';
-              this._notifyStateChange();
-            }
-            this.burnLevel = Math.min(1, this.burnLevel + dt * 0.08 / wokData.nonstick);
-          }
+          this.aromaTime += dt * (0.55 + effectivePower * 0.9);
+          this.aromaState = this.aromaTime < 1.6 ? 'raw' : this.aromaTime < 5.8 ? 'fragrant' : 'burnt';
         } else if (this.stepIndex >= 2) {
-          this.mainCookTime += dt * (0.85 + effectivePower * 0.75);
-          this.heatSamples += 1;
+          const cookDt = dt * (0.5 + effectivePower * 0.65) * diff.cookSpeed;
+          this.mainCookTime += cookDt;
+          // 進度條隨爐火與操作平滑前進
+          const progRate = (0.048 + effectivePower * 0.088 + this.stirEnergy * 0.03) * diff.cookSpeed;
+          this.cookProgress = Math.min(1.05, this.cookProgress + dt * progRate);
 
-          const fireDiff = Math.abs(this.fireLevel - recipe.idealFire);
-          const sampleScore = Math.max(0, 1 - fireDiff * 0.28);
-          this.heatScoreAcc += sampleScore;
-
-          if (this.fireLevel < recipe.idealFire - 1) {
-            this.waterAcc += 1;
-          }
-
-          // 過熟焦黑判定
-          const overRatio = this.mainCookTime / recipe.cookTime;
-          if (overRatio > 1.28 || (this.fireLevel === 4 && overRatio > 0.95 && this.tossCount < 2)) {
-            const burnRate = (this.fireLevel >= 3 ? 0.14 : 0.07) / wokData.nonstick;
-            this.burnLevel = Math.min(1, this.burnLevel + dt * burnRate);
+          if (this.cookProgress > diff.perfectMax + 0.04) {
+            this.burnLevel = Math.min(1, this.burnLevel + dt * 0.18 / wokData.nonstick);
           }
         }
       }
 
-      // 粒子物理
-      const bowlRx = 74;
+      const bowlRx = 76;
       const bowlRy = 42;
       for (const p of this.particles) {
         p.x += p.vx * dt;
@@ -503,76 +561,55 @@
         p.rot += p.vrot * dt;
 
         if (p.z <= 0) {
-          p.z = 0;
-          p.vz = 0;
-          p.vx *= 0.84;
-          p.vy *= 0.84;
-          p.vrot *= 0.8;
+          p.z = 0; p.vz = 0;
+          p.vx *= 0.85; p.vy *= 0.85; p.vrot *= 0.82;
         }
-        // 限制在鍋面橢圓內
         const norm = (p.x * p.x) / (bowlRx * bowlRx) + (p.y * p.y) / (bowlRy * bowlRy);
         if (norm > 1) {
           const inv = 1 / Math.sqrt(norm);
-          p.x *= inv * 0.97;
-          p.y *= inv * 0.97;
-          p.vx *= -0.45;
-          p.vy *= -0.45;
+          p.x *= inv * 0.97; p.y *= inv * 0.97;
+          p.vx *= -0.45; p.vy *= -0.45;
         }
-
-        // 受熱變色與焦化
         if (this.fireLevel > 0 && p.z < 10) {
-          const cookRate = (0.08 + effectivePower * 0.12) * (p.role === 'garnish' ? 0.7 : 1);
-          p.cook = Math.min(1, p.cook + dt * cookRate);
-          if (this.burnLevel > 0.35) {
-            p.char = Math.min(1, this.burnLevel);
-          }
+          p.cook = Math.min(1, p.cook + dt * (0.08 + effectivePower * 0.12));
+          if (this.burnLevel > 0.35) p.char = Math.min(1, this.burnLevel);
         }
       }
 
-      // 油泡與蒸氣粒子
-      if (this.fireLevel > 0 && this.oilTemp > 0.3 && this.stepIndex > 0 && Math.random() < 0.35 * this.oilTemp) {
+      if (this.fireLevel > 0 && this.oilTemp > 0.25 && Math.random() < 0.42 * this.oilTemp) {
         this.bubbles.push({
           x: (Math.random() - 0.5) * 110,
           y: (Math.random() - 0.5) * 52,
           r: 1.5 + Math.random() * 2.5,
-          life: 0.32
+          life: 0.34
         });
       }
-      this.bubbles = this.bubbles.filter((b) => {
-        b.life -= dt;
-        b.r += dt * 7;
-        return b.life > 0;
-      });
+      this.bubbles = this.bubbles.filter((b) => { b.life -= dt; b.r += dt * 7; return b.life > 0; });
 
-      if (this.stepIndex > 0 && this.oilTemp > 0.38 && Math.random() < (0.18 + this.fireLevel * 0.08)) {
+      if (this.stepIndex > 0 && this.oilTemp > 0.35 && Math.random() < (0.2 + this.fireLevel * 0.08)) {
         this.steam.push({
           x: (Math.random() - 0.5) * 95,
           y: (Math.random() - 0.5) * 24,
           vx: (Math.random() - 0.5) * 14,
-          vy: -24 - Math.random() * 28,
+          vy: -26 - Math.random() * 30,
           r: 10 + Math.random() * 14,
-          alpha: 0.25 + this.oilTemp * 0.2,
+          alpha: 0.28 + this.oilTemp * 0.2,
           dark: this.burnLevel > 0.45
         });
       }
       this.steam = this.steam.filter((s) => {
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        s.r += dt * 11;
-        s.alpha -= dt * 0.24;
+        s.x += s.vx * dt; s.y += s.vy * dt; s.r += dt * 11; s.alpha -= dt * 0.24;
         return s.alpha > 0.02;
       });
-
       this.sparks = this.sparks.filter((sp) => {
-        sp.x += sp.vx * dt;
-        sp.y += sp.vy * dt;
-        sp.vy += 120 * dt;
-        sp.life -= dt;
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 120 * dt; sp.life -= dt;
         return sp.life > 0;
       });
 
       if (window.WokDiner.Audio) {
-        const act = this.stepIndex > 0 ? (0.35 + (this.tossLift > 2 ? 0.5 : 0) + this.sauceSplash * 0.4) : 0.05;
+        const act = this.stepIndex > 0
+          ? (0.38 + (this.tossLift > 2 ? 0.5 : 0) + this.stirEnergy * 0.4 + (this.liquidPour ? 0.55 : 0))
+          : (this.oilTemp > 0.3 ? 0.2 : 0.05);
         window.WokDiner.Audio.updateCookingLoop(this.fireLevel, this.oilTemp, act, isKitchenActive);
       }
     }
@@ -584,14 +621,14 @@
       ctx.clearRect(0, 0, w, h);
 
       const cx = w * 0.5 + this.wokShakeX;
-      const cy = h * 0.67;
+      const cy = h * 0.65;
       const scale = Math.min(w / 340, h / 250, 1.15);
 
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(scale, scale);
 
-      // 1. 瓦斯爐火光（在炒鍋底下）
+      // 1. 瓦斯爐火光
       this._drawBurnerFlames(ctx, time);
 
       // 2. 翻鍋位移動畫
@@ -600,49 +637,47 @@
       ctx.rotate(-this.tossTilt * 0.14);
 
       // 鍋底陰影
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.beginPath();
-      ctx.ellipse(0, 28 + this.tossLift * 0.25, 118, 56, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 32 + this.tossLift * 0.25, 118, 52, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 炒鍋把手（右側木柄）
-      this._drawWokHandle(ctx);
+      // 3. 使用者提供的手繪鐵鍋原圖 (wok_hero.png)
+      const wokSpr = getFoodSprite('./assets/wok_hero.png');
+      if (wokSpr) {
+        const drawW = 300;
+        const drawH = drawW * (wokSpr.naturalHeight / wokSpr.naturalWidth);
+        ctx.drawImage(wokSpr, -drawW * 0.43, -drawH * 0.56, drawW, drawH);
+      }
 
-      // 大炒鍋鍋身與內壁
-      this._drawWokBowl(ctx, time);
-
-      // 油光面與熱度波紋
+      // 4. 油光面與熱度波紋
       this._drawOilPool(ctx, time);
 
-      // 爆香香氣／鍋氣火焰光暈
-      if (this.aromaState === 'fragrant' && this.stepIndex === 1) {
-        const pulse = 0.25 + 0.15 * Math.sin(time * 0.008);
-        const grad = ctx.createRadialGradient(0, -8, 10, 0, -8, 95);
-        grad.addColorStop(0, `rgba(255, 200, 90, ${pulse})`);
-        grad.addColorStop(1, 'rgba(255, 180, 70, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(0, -8, 95, 55, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (this.wokHeiFlash > 0.05) {
-        this._drawWokHeiFlames(ctx, time);
-      }
+      if (this.wokHeiFlash > 0.05) this._drawWokHeiFlames(ctx, time);
 
       // 油泡
       for (const b of this.bubbles) {
-        ctx.strokeStyle = 'rgba(255, 232, 175, 0.55)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(255, 234, 180, 0.62)';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.ellipse(b.x, b.y + 4, b.r, b.r * 0.65, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // 食材粒子（依高度排序製造立體翻騰感）
+      // 液體繞 3 圈殘影軌跡
+      if (this.liquidPour) {
+        this._drawLiquidTrail(ctx, this.liquidPour);
+      }
+
+      // 食材粒子（依高度排序）
       const sorted = [...this.particles].sort((a, b) => (a.y + a.z * 0.1) - (b.y + b.z * 0.1));
       for (const p of sorted) {
         this._drawIngredientParticle(ctx, p);
+      }
+
+      // 液體傾倒流線＋上方碗匙
+      if (this.liquidPour) {
+        this._drawLiquidPourStream(ctx, this.liquidPour);
       }
 
       // 醬汁波紋閃光
@@ -652,6 +687,11 @@
         ctx.beginPath();
         ctx.ellipse(0, 2, 30 + (1 - this.sauceSplash) * 62, 18 + (1 - this.sauceSplash) * 34, 0, 0, Math.PI * 2);
         ctx.stroke();
+      }
+
+      // 跟著手指／滑鼠攪拌的金屬鍋鏟
+      if (this.stirCursor && this.stepIndex > 0) {
+        this._drawSpatulaCursor(ctx, this.stirCursor.x, this.stirCursor.y);
       }
 
       // 火花
@@ -683,13 +723,86 @@
       ctx.restore();
     }
 
+    _drawLiquidTrail(ctx, lp) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 1; i < lp.trail.length; i++) {
+        const prev = lp.trail[i - 1];
+        const cur = lp.trail[i];
+        ctx.strokeStyle = lp.color;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = cur.r;
+        ctx.beginPath();
+        ctx.moveTo(prev.x, prev.y + 4);
+        ctx.lineTo(cur.x, cur.y + 4);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 250, 225, 0.35)';
+        ctx.lineWidth = Math.max(1.5, cur.r * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(prev.x - 1, prev.y + 2);
+        ctx.lineTo(cur.x - 1, cur.y + 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    _drawLiquidPourStream(ctx, lp) {
+      if (lp.trail.length === 0) return;
+      const head = lp.trail[lp.trail.length - 1];
+      const bowlX = head.x + 12;
+      const bowlY = head.y - 68;
+
+      ctx.save();
+      // 流下的液柱
+      ctx.strokeStyle = lp.color;
+      ctx.lineWidth = lp.step.shape === 'egg' ? 7 : 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bowlX - 8, bowlY + 12);
+      ctx.quadraticCurveTo(head.x + 4, (bowlY + head.y) * 0.5, head.x, head.y + 4);
+      ctx.stroke();
+
+      // 傾倒中的小碗
+      ctx.translate(bowlX, bowlY);
+      ctx.rotate(-0.65);
+      ctx.fillStyle = '#f5ede0';
+      ctx.strokeStyle = '#3b2416';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawSpatulaCursor(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.55);
+      ctx.fillStyle = '#9ca3af';
+      ctx.strokeStyle = '#1f2937';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-14, -6, 22, 16, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(6, -3, 38, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     _drawBurnerFlames(ctx, time) {
       if (this.fireLevel <= 0) return;
       const tongues = 12 + this.fireLevel * 3;
       const radius = 58 + this.fireLevel * 8;
       const flameH = 12 + this.fireLevel * 9;
 
-      // 暖光倒影在灶台上
       const glow = ctx.createRadialGradient(0, 32, 10, 0, 32, 130);
       glow.addColorStop(0, this.fireLevel >= 3 ? 'rgba(255, 140, 40, 0.45)' : 'rgba(56, 189, 248, 0.28)');
       glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -724,82 +837,8 @@
       }
     }
 
-    _drawWokHandle(ctx) {
-      // 鉚接鐵柄與溫潤木把手
-      ctx.save();
-      ctx.translate(106, -4);
-      ctx.rotate(-0.18);
-      ctx.fillStyle = '#3f3f46';
-      ctx.fillRect(0, -5, 32, 10);
-      const woodGrad = ctx.createLinearGradient(28, -9, 28, 9);
-      woodGrad.addColorStop(0, '#854d27');
-      woodGrad.addColorStop(0.5, '#6b3a1b');
-      woodGrad.addColorStop(1, '#43220f');
-      ctx.fillStyle = woodGrad;
-      ctx.beginPath();
-      ctx.roundRect(28, -9, 58, 18, 8);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 200, 140, 0.25)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    _drawWokBowl(ctx, time) {
-      const save = window.WokDiner.State.save;
-      const lvl = save.wokLevel;
-
-      // 外鍋壁弧形
-      const outerGrad = ctx.createLinearGradient(-115, -20, 115, 55);
-      outerGrad.addColorStop(0, lvl >= 3 ? '#2c2927' : '#262626');
-      outerGrad.addColorStop(0.5, lvl >= 2 ? '#181512' : '#141414');
-      outerGrad.addColorStop(1, '#0c0a09');
-
-      ctx.fillStyle = outerGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, 6, 116, 62, 0, 0, Math.PI);
-      ctx.lineTo(-116, -8);
-      ctx.closePath();
-      ctx.fill();
-
-      // 鍋內底面
-      const innerGrad = ctx.createRadialGradient(-18, -14, 15, 0, 0, 120);
-      innerGrad.addColorStop(0, lvl === 3 ? '#3b332d' : lvl === 2 ? '#2e2a27' : '#292929');
-      innerGrad.addColorStop(0.65, '#191716');
-      innerGrad.addColorStop(1, '#0f0d0c');
-      ctx.fillStyle = innerGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, -6, 114, 58, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 鍛打鐵紋理（Lv3）
-      if (lvl >= 3) {
-        ctx.fillStyle = 'rgba(255, 214, 160, 0.04)';
-        for (let i = 0; i < 18; i++) {
-          const ang = i * 0.35;
-          ctx.beginPath();
-          ctx.ellipse(Math.cos(ang) * 76, -6 + Math.sin(ang) * 36, 7, 4, ang, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 鍋沿金屬暖光高光
-      ctx.strokeStyle = lvl >= 2 ? 'rgba(255, 215, 165, 0.38)' : 'rgba(200, 195, 190, 0.25)';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.ellipse(0, -6, 114, 58, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 左側小耳把
-      ctx.strokeStyle = '#3a3532';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(-116, -5, 10, Math.PI * 0.55, Math.PI * 1.45);
-      ctx.stroke();
-    }
-
     _drawOilPool(ctx, time) {
-      const shimmer = 0.12 + this.oilTemp * 0.26;
+      const shimmer = 0.14 + this.oilTemp * 0.28;
       const oilGrad = ctx.createRadialGradient(-10, -2, 8, 0, 4, 72);
       oilGrad.addColorStop(0, `rgba(255, 206, 95, ${shimmer})`);
       oilGrad.addColorStop(0.6, `rgba(217, 132, 34, ${shimmer * 0.7})`);
@@ -809,11 +848,10 @@
       ctx.ellipse(0, 4, 76, 38, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 油熱波紋
-      if (this.oilTemp > 0.34) {
+      if (this.oilTemp > 0.32) {
         const wave = Math.sin(time * 0.009) * 2.5;
-        ctx.strokeStyle = `rgba(255, 234, 175, ${0.08 + this.oilTemp * 0.15})`;
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(255, 234, 175, ${0.1 + this.oilTemp * 0.16})`;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.ellipse(wave, 3, 44, 21, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -840,14 +878,9 @@
     _drawIngredientParticle(ctx, p) {
       const drawY = p.y + 4 - p.z * 0.85;
       const scale = 1 + p.z * 0.0045;
-      const col = lerpHexColor(
-        p.baseColor,
-        p.cookedColor,
-        Math.min(1, p.cook * 0.85 + p.sear * 0.35)
-      );
+      const col = lerpHexColor(p.baseColor, p.cookedColor, Math.min(1, p.cook * 0.85 + p.sear * 0.35));
       const finalCol = p.char > 0.25 ? lerpHexColor(col, '#1c1613', (p.char - 0.25) * 1.15) : col;
 
-      // 空中陰影
       if (p.z > 3) {
         ctx.fillStyle = 'rgba(0,0,0,0.28)';
         ctx.beginPath();
@@ -883,11 +916,10 @@
         ctx.fill();
       }
 
-      // 油亮高光（熱油炒出油光）
       if (p.char < 0.45 && this.oilTemp > 0.35) {
-        ctx.fillStyle = `rgba(255, 248, 220, ${0.22 + p.sear * 0.35})`;
+        ctx.fillStyle = `rgba(255, 248, 220, ${0.24 + p.sear * 0.35})`;
         ctx.beginPath();
-        ctx.ellipse(-p.size * 0.25, -p.size * 0.2, p.size * 0.35, p.size * 0.16, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(-p.size * 0.25, -p.size * 0.2, p.size * 0.38, p.size * 0.18, -0.3, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -895,7 +927,6 @@
     }
   }
 
-  // 共用盤中料理繪製函式（日系水彩料理圖＋即時油光／出水／焦黑視覺）
   function drawPlatedDish(ctx, x, y, radius, recipe, visual, time) {
     const v = visual || { tier: 'perfect', gloss: 0.9, char: 0.08, wateriness: 0.05, garnishFresh: 1, steamDensity: 0.9 };
     ctx.save();
@@ -954,98 +985,18 @@
     }
 
     ctx.restore();
-    return; // 結束新繪製，下方保留輔助函式
-  }
-
-  function _unusedLegacyStart() {
-
-    // 主菜堆疊顆粒
-    const mainStep = recipe.steps[1];
-    const garnishStep = recipe.steps[3];
-    const baseCol = mainStep.cookedColor || mainStep.color;
-    const foodCol = v.tier === 'burnt'
-      ? lerpHexColor(baseCol, '#1c1512', 0.72)
-      : v.tier === 'watery'
-        ? lerpHexColor(baseCol, '#9c9b88', 0.38)
-        : baseCol;
-
-    const count = mainStep.shape === 'egg' ? 7 : 12;
-    for (let i = 0; i < count; i++) {
-      const a = i * 2.39996;
-      const dist = Math.sqrt(i / count) * radius * 0.52;
-      const px = Math.cos(a) * dist;
-      const py = Math.sin(a) * dist * 0.55 - 2;
-      const sz = mainStep.shape === 'egg' ? radius * 0.32 : radius * 0.22;
-
-      ctx.fillStyle = foodCol;
-      ctx.beginPath();
-      if (mainStep.shape === 'leaf') {
-        ctx.ellipse(px, py, sz * 1.15, sz * 0.45, a, 0, Math.PI * 2);
-      } else {
-        ctx.ellipse(px, py, sz, sz * 0.68, a * 0.5, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      // 完美邊緣微焦＋油亮光澤
-      if (v.gloss > 0.45) {
-        ctx.fillStyle = `rgba(255, 245, 210, ${v.gloss * 0.42})`;
-        ctx.beginPath();
-        ctx.ellipse(px - sz * 0.25, py - sz * 0.2, sz * 0.36, sz * 0.16, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      if (v.tier === 'perfect' && i % 3 === 0) {
-        ctx.strokeStyle = 'rgba(72, 28, 10, 0.55)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-    }
-
-    // 翠綠蔥花 / 九層塔 / 蒜酥點綴
-    const gCol = v.tier === 'burnt' ? '#3a3428' : v.tier === 'watery' ? '#586e4c' : garnishStep.color;
-    for (let i = 0; i < 6; i++) {
-      const gx = Math.cos(i * 1.2 + 0.4) * radius * 0.34;
-      const gy = Math.sin(i * 1.4) * radius * 0.2 - 3;
-      ctx.fillStyle = gCol;
-      ctx.beginPath();
-      ctx.ellipse(gx, gy, radius * 0.11, radius * 0.06, i, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 動態上升鍋氣蒸氣
-    if (time !== undefined && v.steamDensity > 0.2) {
-      const wisps = v.tier === 'perfect' ? 3 : 2;
-      for (let i = 0; i < wisps; i++) {
-        const phase = ((time * 0.0011 + i * 0.35) % 1);
-        const sx = (i - 1) * radius * 0.32 + Math.sin(phase * 6 + i) * 4;
-        const sy = -6 - phase * radius * 0.95;
-        const alpha = (1 - phase) * 0.38 * v.steamDensity;
-        ctx.fillStyle = v.tier === 'burnt'
-          ? `rgba(80, 75, 72, ${alpha})`
-          : `rgba(255, 245, 230, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, 4 + phase * 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    ctx.restore();
   }
 
   function lerpHexColor(hexA, hexB, t) {
     const a = parseHex(hexA);
     const b = parseHex(hexB);
     const k = Math.max(0, Math.min(1, t));
-    const r = Math.round(a.r + (b.r - a.r) * k);
-    const g = Math.round(a.g + (b.g - a.g) * k);
-    const bl = Math.round(a.b + (b.b - a.b) * k);
-    return `rgb(${r}, ${g}, ${bl})`;
+    return `rgb(${Math.round(a.r + (b.r - a.r) * k)}, ${Math.round(a.g + (b.g - a.g) * k)}, ${Math.round(a.b + (b.b - a.b) * k)})`;
   }
 
   function parseHex(hex) {
     const clean = (hex || '#ffffff').replace('#', '');
-    const n = parseInt(clean.length === 3
-      ? clean.split('').map((c) => c + c).join('')
-      : clean, 16);
+    const n = parseInt(clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean, 16);
     return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   }
 

@@ -17,7 +17,7 @@
       steps: [
         { role: 'aroma', name: '蒜末蔥白', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
         { role: 'main', name: '醃牛肉片', img: './assets/food/ing_beef.png', icon: '🥩', color: '#8f3026', cookedColor: '#5c2c1d', shape: 'slice' },
-        { role: 'sauce', name: '醬油米酒', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#5b2814', shape: 'sauce' },
+        { role: 'sauce', name: '醬油米酒', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#5b2814', shape: 'sauce', isLiquid: true, liquidColor: '#7a3316' },
         { role: 'garnish', name: '翠綠蔥段', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#3ea34b', shape: 'scallion' }
       ]
     },
@@ -35,7 +35,7 @@
       steps: [
         { role: 'aroma', name: '拍碎蒜頭', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f7ead2', shape: 'minced' },
         { role: 'main', name: '青脆空心菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', cookedColor: '#1f7a34', shape: 'leaf' },
-        { role: 'sauce', name: '牛頭沙茶', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#7a3f1d', shape: 'sauce' },
+        { role: 'sauce', name: '牛頭沙茶', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#7a3f1d', shape: 'sauce', isLiquid: true, liquidColor: '#8d4820' },
         { role: 'garnish', name: '紅椒提色', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#e03e2d', shape: 'chili' }
       ]
     },
@@ -52,8 +52,8 @@
       dishImg: './assets/food/dish_caipu_egg.png',
       steps: [
         { role: 'aroma', name: '老菜脯碎', img: './assets/food/ing_garlic.png', icon: '🫚', color: '#8d5b32', shape: 'diced' },
-        { role: 'main', name: '金黃蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg' },
-        { role: 'sauce', name: '白胡椒醬油', img: './assets/food/ing_sauce.png', icon: '🧂', color: '#713f12', shape: 'sauce' },
+        { role: 'main', name: '金黃蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg', isLiquid: true, liquidColor: '#fbbf24' },
+        { role: 'sauce', name: '白胡椒醬油', img: './assets/food/ing_sauce.png', icon: '🧂', color: '#713f12', shape: 'sauce', isLiquid: true, liquidColor: '#854d1b' },
         { role: 'garnish', name: '細蔥花', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#4ade80', shape: 'scallion' }
       ]
     },
@@ -73,7 +73,7 @@
       steps: [
         { role: 'aroma', name: '老薑蒜瓣', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#e9c46a', shape: 'ginger' },
         { role: 'main', name: '切塊雞腿', img: './assets/food/ing_chicken.png', icon: '🍗', color: '#e07a5f', cookedColor: '#9b4222', shape: 'chunk' },
-        { role: 'sauce', name: '三杯醬汁', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#4a1d0b', shape: 'sauce' },
+        { role: 'sauce', name: '三杯醬汁', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#4a1d0b', shape: 'sauce', isLiquid: true, liquidColor: '#692a10' },
         { role: 'garnish', name: '九層塔葉', img: './assets/food/ing_basil.png', icon: '🌿', color: '#2b7a3d', shape: 'basil' }
       ]
     },
@@ -93,7 +93,7 @@
       steps: [
         { role: 'aroma', name: '乾椒花椒', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#b91c1c', shape: 'chili' },
         { role: 'main', name: '嫩雞胸丁', img: './assets/food/ing_chicken.png', icon: '🍗', color: '#eab08a', cookedColor: '#b45309', shape: 'chunk' },
-        { role: 'sauce', name: '香醋醬汁', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#6b2310', shape: 'sauce' },
+        { role: 'sauce', name: '香醋醬汁', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#6b2310', shape: 'sauce', isLiquid: true, liquidColor: '#852f18' },
         { role: 'garnish', name: '酥炸花生', img: './assets/food/ing_peanut.png', icon: '🥜', color: '#d4a373', shape: 'peanut' }
       ]
     },
@@ -113,7 +113,7 @@
       steps: [
         { role: 'aroma', name: '嫩薑蒜絲', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#f3dca2', shape: 'ginger' },
         { role: 'main', name: '鮮活蛤蜊', img: './assets/food/ing_clams.png', icon: '🦪', color: '#9ca3af', cookedColor: '#cbd5e1', shape: 'clam' },
-        { role: 'sauce', name: '米酒鮮露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#fde68a', shape: 'sauce' },
+        { role: 'sauce', name: '米酒鮮露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#fde68a', shape: 'sauce', isLiquid: true, liquidColor: '#f3e5b5' },
         { role: 'garnish', name: '九層塔辣椒', img: './assets/food/ing_basil.png', icon: '🌿', color: '#38a169', shape: 'basil' }
       ]
     },
@@ -131,7 +131,7 @@
       steps: [
         { role: 'aroma', name: '蒜末紅椒', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5deb3', shape: 'minced' },
         { role: 'main', name: '牛肉與酸菜', img: './assets/food/ing_beef.png', icon: '🥩', color: '#9f3b2c', cookedColor: '#6b321d', shape: 'slice' },
-        { role: 'sauce', name: '烏醋醬露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#3f1d0b', shape: 'sauce' },
+        { role: 'sauce', name: '烏醋醬露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#3f1d0b', shape: 'sauce', isLiquid: true, liquidColor: '#5c2c13' },
         { role: 'garnish', name: '青蔥香菜', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#45a049', shape: 'scallion' }
       ],
       idealFire: 3,
@@ -150,7 +150,7 @@
       steps: [
         { role: 'aroma', name: '辣豆瓣蒜頭', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#d9480f', shape: 'chili' },
         { role: 'main', name: '青脆空心菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2b9348', cookedColor: '#1b6b31', shape: 'leaf' },
-        { role: 'sauce', name: '米酒薄鹽', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#a16207', shape: 'sauce' },
+        { role: 'sauce', name: '米酒薄鹽', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#a16207', shape: 'sauce', isLiquid: true, liquidColor: '#f5e6c0' },
         { role: 'garnish', name: '金黃蒜酥', img: './assets/food/ing_garlic.png', icon: '✨', color: '#eab308', shape: 'minced' }
       ],
       idealFire: 4,
@@ -168,8 +168,8 @@
       dishImg: './assets/food/dish_caipu_egg.png',
       steps: [
         { role: 'aroma', name: '老菜脯蒜酥', img: './assets/food/ing_garlic.png', icon: '🫚', color: '#8d5b32', shape: 'diced' },
-        { role: 'main', name: '厚煎蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#fbbf24', cookedColor: '#d97706', shape: 'egg' },
-        { role: 'sauce', name: '古早甜辣醬', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#b91c1c', shape: 'sauce' },
+        { role: 'main', name: '厚煎蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#fbbf24', cookedColor: '#d97706', shape: 'egg', isLiquid: true, liquidColor: '#f59e0b' },
+        { role: 'sauce', name: '古早甜辣醬', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#b91c1c', shape: 'sauce', isLiquid: true, liquidColor: '#c2410c' },
         { role: 'garnish', name: '鮮九層塔', img: './assets/food/ing_basil.png', icon: '🌿', color: '#2d8a4e', shape: 'basil' }
       ],
       idealFire: 3,
@@ -188,7 +188,7 @@
       steps: [
         { role: 'aroma', name: '麻油老薑片', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#d4a34f', shape: 'ginger' },
         { role: 'main', name: '帶骨雞腿肉', img: './assets/food/ing_chicken.png', icon: '🍗', color: '#dc6b4a', cookedColor: '#8c3519', shape: 'chunk' },
-        { role: 'sauce', name: '黑麻油米酒', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#3b180a', shape: 'sauce' },
+        { role: 'sauce', name: '黑麻油米酒', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#3b180a', shape: 'sauce', isLiquid: true, liquidColor: '#522411' },
         { role: 'garnish', name: '雙倍九層塔', img: './assets/food/ing_basil.png', icon: '🌿', color: '#247536', shape: 'basil' }
       ],
       idealFire: 3,
@@ -446,23 +446,157 @@
     { id: 'retro_fan', name: '復古桌角小電扇', cost: 290, desc: '阿嬤家同款復古綠電扇，夏天看火也不悶熱。', icon: '🌀' }
   ];
 
-  // 角色換裝（主理人 + 1~2 位親戚小孩）
-  const OUTFITS = {
-    chef: [
-      { id: 'chef_classic', name: '素面棉布圍裙', cost: 0, shirt: '#f5efe6', apron: '#374151', headband: '#c2410c', badge: '🧑‍🍳' },
-      { id: 'chef_indigo', name: '藍染日式作務衣', cost: 240, shirt: '#1e3a5f', apron: '#172554', headband: '#f59e0b', badge: '👘' },
-      { id: 'chef_taiwan', name: '台味花布圍裙組', cost: 320, shirt: '#fef3c7', apron: '#b91c1c', headband: '#fbbf24', badge: '🌺' },
-      { id: 'chef_master', name: '墨黑主廚職人口罩巾', cost: 480, shirt: '#18181b', apron: '#78350f', headband: '#facc15', badge: '🔥' }
+  // 4 位第 10 天 Bonus 故事解鎖的特別 VIP 顧客（老師、校長、明星、總統）
+  const VIP_CUSTOMERS = [
+    {
+      id: 'teacher',
+      name: '陳老師',
+      title: '鄰近小學溫柔班導',
+      sprite: './assets/char_vip_teacher.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.4,
+      bio: '改完一整疊聯絡簿已經深夜，聽表妹小蓁說巷口快炒特別暖胃，特地來嚐嚐。',
+      favorites: ['shacha_spinach', 'garlic_spicy_spinach', 'caipu_egg'],
+      bonusRecipeId: 'shacha_spinach',
+      bonusStory: [
+        { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '晚上好呀！剛剛改完班上的國語習作，遠遠就聞到這條巷子好香的蒜頭鍋氣～' },
+        { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '聽說今晚是小店開業滿十天的紀念日！能幫我炒一盤爽脆的「沙茶空心菜」慰勞一下嗎？' }
+      ],
+      lines: {
+        arrive: ['剛改完考卷，來吃盤熱呼呼的現炒最療癒了！', '老闆晚安，今天也麻煩你掌勺囉～'],
+        seeing: {
+          perfect: ['天哪，這色澤翠綠油亮，滿分！要給老闆蓋一個好寶寶章！'],
+          good: ['看起來溫潤又下飯，好用心呢！'],
+          watery: ['嗯，湯汁比較多一點，我先嚐嚐看喔。'],
+          burnt: ['哎呀，今天鍋火特別旺呢，辛苦老闆了。']
+        },
+        eating: {
+          perfect: ['太美味了！脆嫩又噴香，明天上課又有滿滿活力了！'],
+          good: ['吃起來很暖心，謝謝老闆的深夜好手藝！'],
+          watery: ['稍微淡了一些，不過熱熱吃還是很窩心。'],
+          burnt: ['有點微苦呢，老闆別太緊張，慢慢炒就好喔。']
+        }
+      }
+    },
+    {
+      id: 'principal',
+      name: '林校長',
+      title: '資深微笑老校長',
+      sprite: './assets/char_vip_principal.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.45,
+      bio: '巡完晚自習校園總愛來碗家常菜，特別懷念古早味菜脯蛋的香氣。',
+      favorites: ['caipu_egg', 'basil_caipu_egg', 'ginger_clams'],
+      bonusRecipeId: 'caipu_egg',
+      bonusStory: [
+        { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '哈哈，陳老師果然沒騙我！這盞暖橘燈籠和店裡的香味，真讓人想起年輕時的味道。' },
+        { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '老闆，能不能幫我煎一份「古早味菜脯蛋」？記得蛋液繞圈下鍋、邊緣微焦最迷人喔！' }
+      ],
+      lines: {
+        arrive: ['巡完校園過來歇口氣，老闆今晚手藝如何呀？', '十日名店，果然名不虛傳！'],
+        seeing: {
+          perfect: ['不得了！這金黃油亮的賣相，簡直是教科書級別的佳作！'],
+          good: ['嗯，古早味十足，光看就食指大動！'],
+          watery: ['火候稍微含蓄了些，老夫先品嚐看看。'],
+          burnt: ['喔呵呵，這焦香似乎稍微過頭了點呀。']
+        },
+        eating: {
+          perfect: ['太棒了！外酥內嫩、菜脯鹹香四溢，記大功一支！'],
+          good: ['踏實溫暖的好味道，吃完精神百倍！'],
+          watery: ['少了一分鍋氣焦香，下回多翻炒幾下一定更好！'],
+          burnt: ['略帶焦苦，不過料理就是不斷精進的學問，繼續加油！']
+        }
+      }
+    },
+    {
+      id: 'star',
+      name: '安安',
+      title: '人氣歌姬（微服宵夜）',
+      sprite: './assets/char_vip_star.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.55,
+      bio: '剛跑完演唱會慶功偷偷溜出門，戴著墨鏡只想安安靜靜吃一盤正港台味熱炒。',
+      favorites: ['scallion_beef', 'pickled_beef', 'kungpao_chicken'],
+      bonusRecipeId: 'scallion_beef',
+      bonusStory: [
+        { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '噓～小聲一點喔！我剛唱完安可偷溜出來，經紀人說這家巷口快炒超低調又超好吃！' },
+        { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '老闆，請給我一盤熱騰騰、鍋氣十足的「蔥爆牛肉」，吃飽我才有體力寫新歌啦♪' }
+      ],
+      lines: {
+        arrive: ['噓～今晚就當我是普通鄰居喔！好想吃熱炒！', '一推門這香味就讓我破防了，老闆救命我超餓！'],
+        seeing: {
+          perfect: ['哇！！這光澤跟蒸氣太犯規了，比攝影棚打光還閃耀！'],
+          good: ['好香好可愛的擺盤，我要開動囉♪'],
+          watery: ['咦，感覺湯汁比較多一點？先吃一口看看！'],
+          burnt: ['哇嗚，這色澤有點走搖滾暗黑風耶哈哈！']
+        },
+        eating: {
+          perfect: ['OMG 好好吃！！牛肉嫩到爆汁，我要寫進下一張專輯的感謝名單！'],
+          good: ['超級療癒～深夜能這樣安心吃飯真的太幸福了！'],
+          watery: ['如果火再開大一點鎖住肉汁，一定會直接封神！'],
+          burnt: ['嗚有點苦苦的啦～下次我再來挑戰你的完美鍋氣喔！']
+        }
+      }
+    },
+    {
+      id: 'president',
+      name: '總統',
+      title: '神秘深夜訪客',
+      sprite: './assets/char_vip_president.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.7,
+      bio: '結束滿檔國政行程後微服走進巷口，只想品嚐最接地氣的台灣庶民鍋氣。',
+      favorites: ['scallion_beef', 'sanbei_chicken', 'caipu_egg'],
+      bonusRecipeId: 'scallion_beef',
+      bonusStory: [
+        { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '老闆辛苦了！忙了一整天公務，隨扈說巷子裡有間營業十天、氣氛最溫暖的台味快炒店。' },
+        { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '別拘束，就當我是老街坊！幫我來一盤招牌「蔥爆牛肉」，讓我嚐嚐最道地的台灣熱炒魂！' }
+      ],
+      lines: {
+        arrive: ['晚上好，今天也特別想念這股道地的台灣鍋氣。', '巷口這盞暖燈，真是深夜最讓人安心的風景。'],
+        seeing: {
+          perfect: ['色澤油亮、蔥花翠綠，光看就知道老闆把每道菜都當藝術在炒！'],
+          good: ['樸實又有溫度，這就是台灣人最驕傲的家常菜。'],
+          watery: ['看起來清爽了些，我先動筷品嚐看看。'],
+          burnt: ['火候稍微急了點，別緊張，慢慢來就好。']
+        },
+        eating: {
+          perfect: ['太精彩了！這就是代表台灣的溫暖好滋味，這間小店值得大家記住！'],
+          good: ['非常順口暖胃，謝謝老闆在深夜守護這份好味道。'],
+          watery: ['味道溫和，下次猛火再催出鍋氣一定更驚豔！'],
+          burnt: ['雖然邊緣微焦，但這份用心我完全感受到了，繼續加油！']
+        }
+      }
+    }
+  ];
+
+  // 第 10 天 Bonus 關卡故事腳本
+  const BONUS_DAY10_STORY = {
+    intro: [
+      { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今天是我們開店滿【第 10 天】耶！！聽說巷口飄出的鍋氣已經在整座城市傳開了！' },
+      { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '剛才好像看到幾位超級大人物在巷口張望…今晚是【十日祭 Bonus 特別夜】，拿出最棒的炒功招待他們吧！' }
     ],
+    outro: [
+      { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '今晚每一道熱炒都讓人難忘！陳老師、林校長還有安安都說以後一定會常回來光顧。' },
+      { speaker: '🎉 特別解鎖通知', sprite: './assets/char_vip_star.png', text: '恭喜完成第 10 天 Bonus 故事關卡！獲得十日祭慶祝紅包 NT$ 1,200，並永久解鎖【陳老師、林校長、人氣明星安安、總統】四位特別顧客，今後都會自然來店光顧喔！' }
+    ]
+  };
+
+  // 小幫手工作服（精簡為 3 款：經典款、卡其圍裙、學校深藍色制服）
+  const OUTFITS = {
     akai: [
-      { id: 'akai_tee', name: '條紋休閒 T 恤', cost: 0, shirt: '#2563eb', apron: '#e5e7eb', cap: null },
-      { id: 'akai_apron', name: '小幫手卡其圍裙', cost: 180, shirt: '#fef3c7', apron: '#92400e', cap: '#d97706' },
-      { id: 'akai_fest', name: '暖橘廟會背心', cost: 280, shirt: '#ea580c', apron: '#1e293b', cap: '#f59e0b' }
+      { id: 'akai_classic', name: '經典款', cost: 0, sprite: './assets/char_helper_akai.png' },
+      { id: 'akai_khaki', name: '卡其圍裙', cost: 180, sprite: './assets/char_helper_akai_khaki.png' },
+      { id: 'akai_school', name: '學校深藍色制服', cost: 260, sprite: './assets/char_helper_akai_school.png' }
     ],
     xiaozhen: [
-      { id: 'xz_uniform', name: '米白針織小圍裙', cost: 0, shirt: '#fce7f3', apron: '#831843', ribbon: '#f43f5e' },
-      { id: 'xz_denim', name: '丹寧工作帆布裙', cost: 210, shirt: '#fef9c3', apron: '#1e40af', ribbon: '#fbbf24' },
-      { id: 'xz_retro', name: '格紋復古小洋裝', cost: 310, shirt: '#d97706', apron: '#fffbeb', ribbon: '#b91c1c' }
+      { id: 'xz_classic', name: '經典款', cost: 0, sprite: './assets/char_helper_xiaozhen.png' },
+      { id: 'xz_khaki', name: '卡其圍裙', cost: 200, sprite: './assets/char_helper_xiaozhen_khaki.png' },
+      { id: 'xz_school', name: '學校深藍色制服', cost: 280, sprite: './assets/char_helper_xiaozhen_school.png' }
     ]
   };
 
@@ -475,52 +609,44 @@
 
   const SIGNBOARD_EMBLEMS = ['🏮', '🍳', '🔥', '🍲', '🌙', '🐱'];
 
-  // 主角客製化選項（男／女＋基礎 5 套髮型、髮色、上衣、下衣、裝飾）
+  // 主角客製化選項（精簡為各 3 種，移除下衣）
   const PROTAGONIST_CUSTOMIZATION = {
     genders: [
-      { id: 'male', name: '男老闆' },
-      { id: 'female', name: '女老闆娘' }
+      { id: 'female', name: '女老闆娘' },
+      { id: 'male', name: '男老闆' }
     ],
-    hairStyles: [
-      { id: 'short_neat', name: '俐落短髮' },
-      { id: 'wavy_part', name: '日系微捲' },
-      { id: 'ponytail', name: '元氣馬尾' },
-      { id: 'retro_curl', name: '台味蓬鬆捲' },
-      { id: 'spiky_layer', name: '率性微翹' }
+    maleHairStyles: [
+      { id: 'classic', name: '經典髮型', sprite: './assets/char_protag_male.png', hairMask: './assets/char_protag_male_hair.png' },
+      { id: 'wave', name: '日式波浪', sprite: './assets/char_protag_male_wave.png', hairMask: './assets/char_protag_male_wave_hair.png' },
+      { id: 'buzz', name: '台味平頭', sprite: './assets/char_protag_male_buzz.png', hairMask: './assets/char_protag_male_buzz_hair.png' }
+    ],
+    femaleHairStyles: [
+      { id: 'classic', name: '經典髮型', sprite: './assets/char_protag_female.png', hairMask: './assets/char_protag_female_hair.png' },
+      { id: 'short', name: '俐落短髮', sprite: './assets/char_protag_female_short.png', hairMask: './assets/char_protag_female_short_hair.png' },
+      { id: 'curl', name: '台味蓬鬆捲', sprite: './assets/char_protag_female_curl.png', hairMask: './assets/char_protag_female_curl_hair.png' }
     ],
     hairColors: [
       { id: '#543522', name: '經典深棕' },
       { id: '#1c1917', name: '炭墨黑' },
-      { id: '#9a3412', name: '暖紅楓棕' },
-      { id: '#c9a66b', name: '亞麻奶茶' },
-      { id: '#2d456b', name: '靛青藍黑' }
+      { id: '#9a3412', name: '暖紅楓棕' }
     ],
     tops: [
-      { id: 'top_undershirt', name: '經典主廚圍裙', tint: null, style: 'classic' },
-      { id: 'top_indigo', name: '藍染日式作務衣', tint: '#1e3a8a', style: 'samue' },
-      { id: 'top_stripe', name: '暖棕工裝圍裙', tint: '#78350f', style: 'stripe' },
-      { id: 'top_work', name: '暖橘快炒工裝衫', tint: '#c2410c', style: 'work' },
-      { id: 'top_floral', name: '台味紅花布圍裙', tint: '#9f1239', style: 'floral' }
-    ],
-    bottoms: [
-      { id: 'bot_denim', name: '深藍牛仔工作褲', color: '#2b4566', style: 'pants' },
-      { id: 'bot_shorts', name: '卡其五分短褲', color: '#9c7c54', style: 'shorts' },
-      { id: 'bot_wide', name: '燈芯絨寬褲', color: '#4a3b31', style: 'wide' },
-      { id: 'bot_skirt', name: '復古百褶長裙', color: '#5c4338', style: 'skirt' },
-      { id: 'bot_plaid', name: '格紋九分工作褲', color: '#3b4d3e', style: 'plaid' }
+      { id: 'classic', name: '經典款', overlay: null },
+      { id: 'floral', name: '紅花布圍裙', overlay: './assets/overlay_apron_floral.png' },
+      { id: 'craft', name: '職人專業風', overlay: './assets/overlay_apron_craft.png' }
     ],
     accessories: [
-      { id: 'acc_headband', name: '主廚白頭巾', icon: '🎗️' },
-      { id: 'acc_towel', name: '台味掛肩毛巾', icon: '🧣' },
-      { id: 'acc_fannypack', name: '復古零錢腰包', icon: '👝' },
-      { id: 'acc_glasses', name: '圓框眼鏡', icon: '👓' },
-      { id: 'acc_pencil', name: '耳後木鉛筆', icon: '✏️' }
+      { id: 'classic', name: '經典款', overlay: null },
+      { id: 'cap', name: '黑色棒球帽', overlay: './assets/overlay_acc_cap.png' },
+      { id: 'towel', name: '掛肩毛巾', overlay: './assets/overlay_acc_towel.png' }
     ]
   };
 
   window.WokDiner.Data = {
     RECIPES,
     CUSTOMERS,
+    VIP_CUSTOMERS,
+    BONUS_DAY10_STORY,
     HELPERS,
     WOK_UPGRADES,
     BURNER_UPGRADES,
@@ -533,7 +659,7 @@
       return RECIPES.find((r) => r.id === id);
     },
     getCustomer(id) {
-      return CUSTOMERS.find((c) => c.id === id);
+      return CUSTOMERS.find((c) => c.id === id) || VIP_CUSTOMERS.find((c) => c.id === id);
     }
   };
 })();

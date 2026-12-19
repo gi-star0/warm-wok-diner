@@ -14,14 +14,12 @@
       activeDecor: [],
       unlockedHelpers: ['akai'],
       unlockedOutfits: {
-        chef: ['chef_classic'],
-        akai: ['akai_tee'],
-        xiaozhen: ['xz_uniform']
+        akai: ['akai_classic'],
+        xiaozhen: ['xz_classic']
       },
       equippedOutfits: {
-        chef: 'chef_classic',
-        akai: 'akai_tee',
-        xiaozhen: 'xz_uniform'
+        akai: 'akai_classic',
+        xiaozhen: 'xz_classic'
       },
       signboard: {
         name: '阿暖深夜快炒',
@@ -35,15 +33,16 @@
         zhiming: { visits: 0, satisfied: 0, feedbackGiven: false, hiddenClaimed: false },
         meifeng: { visits: 0, satisfied: 0, feedbackGiven: false, hiddenClaimed: false }
       },
+      bonusDay10Completed: false,
+      unlockedVips: [],
       tutorialDone: false,
       characterCreated: false,
       protagonist: {
         gender: 'female',
-        hairStyle: 'ponytail',
+        hairStyle: 'classic',
         hairColor: '#543522',
-        top: 'top_undershirt',
-        bottom: 'bot_denim',
-        accessory: 'acc_headband'
+        top: 'classic',
+        accessory: 'classic'
       },
       audio: {
         sfxMuted: false,
@@ -53,6 +52,42 @@
         station: 'fm1988'
       }
     };
+  }
+
+  function sanitizeSave(parsed) {
+    const def = createDefaultSave();
+    const merged = {
+      ...def,
+      ...parsed,
+      unlockedOutfits: { ...def.unlockedOutfits, ...(parsed.unlockedOutfits || {}) },
+      equippedOutfits: { ...def.equippedOutfits, ...(parsed.equippedOutfits || {}) },
+      signboard: { ...def.signboard, ...(parsed.signboard || {}) },
+      regulars: { ...def.regulars, ...(parsed.regulars || {}) },
+      protagonist: { ...def.protagonist, ...(parsed.protagonist || {}) },
+      audio: { ...def.audio, ...(parsed.audio || {}) }
+    };
+
+    const p = merged.protagonist;
+    if (p.gender === 'male') {
+      if (!['classic', 'wave', 'buzz'].includes(p.hairStyle)) p.hairStyle = 'classic';
+    } else {
+      p.gender = 'female';
+      if (!['classic', 'short', 'curl'].includes(p.hairStyle)) p.hairStyle = 'classic';
+    }
+    if (!['#543522', '#1c1917', '#9a3412'].includes(p.hairColor)) p.hairColor = '#543522';
+    if (!['classic', 'floral', 'craft'].includes(p.top)) p.top = 'classic';
+    if (!['classic', 'cap', 'towel'].includes(p.accessory)) p.accessory = 'classic';
+
+    if (!['akai_classic', 'akai_khaki', 'akai_school'].includes(merged.equippedOutfits.akai)) {
+      merged.equippedOutfits.akai = 'akai_classic';
+    }
+    if (!['xz_classic', 'xz_khaki', 'xz_school'].includes(merged.equippedOutfits.xiaozhen)) {
+      merged.equippedOutfits.xiaozhen = 'xz_classic';
+    }
+    if (!merged.unlockedOutfits.akai.includes('akai_classic')) merged.unlockedOutfits.akai.unshift('akai_classic');
+    if (!merged.unlockedOutfits.xiaozhen.includes('xz_classic')) merged.unlockedOutfits.xiaozhen.unshift('xz_classic');
+
+    return merged;
   }
 
   class GameStateManager {
@@ -66,8 +101,8 @@
         servedCount: 0,
         baseEarned: 0,
         tipsEarned: 0,
-        dishesCooked: [], // { recipeId, tier, customerName }
-        newFeedbacks: []  // regularId list triggered tonight
+        dishesCooked: [],
+        newFeedbacks: []
       };
     }
 
@@ -79,18 +114,7 @@
       try {
         const raw = window.localStorage.getItem(SAVE_KEY);
         if (!raw) return createDefaultSave();
-        const parsed = JSON.parse(raw);
-        const def = createDefaultSave();
-        return {
-          ...def,
-          ...parsed,
-          unlockedOutfits: { ...def.unlockedOutfits, ...(parsed.unlockedOutfits || {}) },
-          equippedOutfits: { ...def.equippedOutfits, ...(parsed.equippedOutfits || {}) },
-          signboard: { ...def.signboard, ...(parsed.signboard || {}) },
-          regulars: { ...def.regulars, ...(parsed.regulars || {}) },
-          protagonist: { ...def.protagonist, ...(parsed.protagonist || {}) },
-          audio: { ...def.audio, ...(parsed.audio || {}) }
-        };
+        return sanitizeSave(JSON.parse(raw));
       } catch (e) {
         return createDefaultSave();
       }
@@ -99,9 +123,7 @@
     persist() {
       try {
         window.localStorage.setItem(SAVE_KEY, JSON.stringify(this.save));
-      } catch (e) {
-        // 忽略無痕模式儲存限制
-      }
+      } catch (e) {}
     }
 
     resetAll() {
@@ -110,11 +132,34 @@
       this.persist();
     }
 
+    isBonusDay10() {
+      return this.save.night === 10 && !this.save.bonusDay10Completed;
+    }
+
+    getDifficultyConfig(nightOpt) {
+      const n = nightOpt || this.save.night;
+      if (n === 10 && !this.save.bonusDay10Completed) {
+        return {
+          guests: 4,
+          spawnMin: 1.4,
+          spawnMax: 2.1,
+          perfectMin: 0.56,
+          perfectMax: 0.84,
+          cookSpeed: 1.15,
+          isBonus: true
+        };
+      }
+      const guests = n === 1 ? 3 : n === 2 ? 4 : n <= 4 ? 5 : n <= 6 ? 6 : n <= 8 ? 7 : n <= 10 ? 8 : 9;
+      const spawnMin = Math.max(0.85, 3.3 - (n - 1) * 0.30);
+      const spawnMax = Math.max(1.45, 4.7 - (n - 1) * 0.38);
+      const perfectMin = Math.min(0.62, 0.54 + (n - 1) * 0.01);
+      const perfectMax = Math.max(0.78, 0.86 - (n - 1) * 0.009);
+      const cookSpeed = Math.min(1.45, 1.0 + (n - 1) * 0.045);
+      return { guests, spawnMin, spawnMax, perfectMin, perfectMax, cookSpeed, isBonus: false };
+    }
+
     getGuestsPerNight() {
-      // 節奏忙中有序：第一晚 4 位、第二晚 5 位、第三晚起每晚 6 位
-      if (this.save.night === 1) return 4;
-      if (this.save.night === 2) return 5;
-      return 6;
+      return this.getDifficultyConfig().guests;
     }
 
     getUnlockedRecipeObjects() {
@@ -164,6 +209,15 @@
       }
       this.persist();
       return Data.getRecipe(cust.hiddenRecipeId);
+    }
+
+    completeBonusDay10() {
+      if (this.save.bonusDay10Completed) return false;
+      this.save.bonusDay10Completed = true;
+      this.save.unlockedVips = ['teacher', 'principal', 'star', 'president'];
+      this.addCash(1200);
+      this.persist();
+      return true;
     }
 
     spendCash(amount) {
