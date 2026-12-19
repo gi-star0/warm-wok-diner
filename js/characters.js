@@ -140,13 +140,13 @@
         if (accObj.id === 'cap') {
           const isShortF = isFemale && hairObj.id === 'short';
           const isClassicF = isFemale && hairObj.id === 'classic';
-          const capW = drawW * (isFemale ? 0.382 : 0.376);
-          const capH = capW * (isFemale ? 0.74 : 0.75);
-          const capX = isFemale ? dx + drawW * 0.335 : dx + drawW * 0.320;
+          const capW = drawW * (isFemale ? 0.39 : 0.38);
+          const capH = capW * (isFemale ? 0.65 : 0.64);
+          const capX = isFemale ? dx + drawW * 0.328 : dx + drawW * 0.318;
           const capY = isFemale
-            ? (isClassicF ? dy + drawH * 0.036 : (isShortF ? dy + drawH * 0.052 : dy + drawH * 0.049))
-            : dy + drawH * 0.046;
-          const rotRad = (isFemale ? -5.8 : -2.0) * (Math.PI / 180);
+            ? (isClassicF ? dy + drawH * 0.032 : (isShortF ? dy + drawH * 0.044 : dy + drawH * 0.042))
+            : dy + drawH * 0.040;
+          const rotRad = (isFemale ? -6.5 : -2.0) * (Math.PI / 180);
           ctx.save();
           ctx.translate(capX + capW * 0.5, capY + capH * 0.5);
           ctx.rotate(rotRad);

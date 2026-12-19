@@ -151,13 +151,25 @@
           isBonus: true
         };
       }
-      const guests = n === 1 ? 3 : n === 2 ? 4 : n <= 4 ? 5 : n <= 6 ? 6 : n <= 8 ? 7 : n <= 10 ? 8 : 9;
-      const spawnMin = Math.max(0.85, 3.3 - (n - 1) * 0.30);
-      const spawnMax = Math.max(1.45, 4.7 - (n - 1) * 0.38);
-      const perfectMin = Math.min(0.62, 0.54 + (n - 1) * 0.01);
-      const perfectMax = Math.max(0.78, 0.86 - (n - 1) * 0.009);
-      const cookSpeed = Math.min(1.45, 1.0 + (n - 1) * 0.045);
-      const patienceSeconds = n === 1 ? 58 : n === 2 ? 50 : n <= 4 ? 44 : n <= 6 ? 38 : n <= 8 ? 34 : 30;
+      if (n === 1) {
+        return {
+          guests: 3,
+          spawnMin: 7.2,
+          spawnMax: 9.2,
+          perfectMin: 0.52,
+          perfectMax: 0.86,
+          cookSpeed: 1.0,
+          patienceSeconds: 68,
+          isBonus: false
+        };
+      }
+      const guests = n === 2 ? 4 : n <= 4 ? 5 : n <= 6 ? 6 : n <= 8 ? 7 : n <= 10 ? 8 : 9;
+      const spawnMin = Math.max(0.85, 3.0 - (n - 2) * 0.30);
+      const spawnMax = Math.max(1.45, 4.4 - (n - 2) * 0.38);
+      const perfectMin = Math.min(0.60, 0.54 + (n - 1) * 0.008);
+      const perfectMax = Math.max(0.79, 0.86 - (n - 1) * 0.008);
+      const cookSpeed = Math.min(1.32, 1.0 + (n - 1) * 0.032);
+      const patienceSeconds = n === 2 ? 50 : n <= 4 ? 44 : n <= 6 ? 38 : n <= 8 ? 34 : 30;
       return { guests, spawnMin, spawnMax, perfectMin, perfectMax, cookSpeed, patienceSeconds, isBonus: false };
     }
 

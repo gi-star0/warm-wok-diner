@@ -424,17 +424,17 @@
     }
   ];
 
-  // 廚具升級
+  // 廚具升級（正回饋：鐵鍋加寬 PERFECT 區＋防燒焦，爐具加速熱鍋＋提升鍋氣小費）
   const WOK_UPGRADES = [
-    { level: 1, name: '家傳黑鐵圓底鍋', cost: 0, desc: '樸實耐用的台灣老黑鐵鍋，聚熱還算穩定。', heatTransfer: 1.0, nonstick: 1.0 },
-    { level: 2, name: '師傅手打養油鐵鍋', cost: 350, desc: '開鍋養出烏亮油膜，導熱更均勻、翻鍋更不易沾焦。', heatTransfer: 1.15, nonstick: 1.28 },
-    { level: 3, name: '夜市名攤鍛打大炒鍋', cost: 720, desc: '輕巧卻蓄熱驚人！輕鬆翻出餐廳級焦香與濃郁鍋氣。', heatTransfer: 1.3, nonstick: 1.55 }
+    { level: 1, name: '家傳黑鐵圓底鍋', cost: 0, desc: '樸實耐用的台灣老黑鐵鍋，聚熱還算穩定。', heatTransfer: 1.0, nonstick: 1.0, perfectExpand: 0 },
+    { level: 2, name: '師傅手打養油鐵鍋', cost: 350, desc: '開鍋養出烏亮油膜，PERFECT 區間加寬、更不易沾鍋燒焦。', heatTransfer: 1.08, nonstick: 1.38, perfectExpand: 0.045 },
+    { level: 3, name: '夜市名攤鍛打大炒鍋', cost: 720, desc: '輕巧蓄熱極佳！大幅加寬 PERFECT 黃金區並大幅降低燒焦速度。', heatTransfer: 1.14, nonstick: 1.80, perfectExpand: 0.09 }
   ];
 
   const BURNER_UPGRADES = [
-    { level: 1, name: '傳統單環瓦斯爐', cost: 0, desc: '穩定親切的家常火力，小火慢煎與中火炒都順手。', power: 1.0 },
-    { level: 2, name: '雙環銅芯快炒爐', cost: 400, desc: '熱鍋速度快一倍，大火爆香與青菜鎖水更有感！', power: 1.22 },
-    { level: 3, name: '高壓噴射猛火快速爐', cost: 820, desc: '真正快炒攤的靈魂火力，瞬間衝出「滋啦」鍋氣！', power: 1.42 }
+    { level: 1, name: '傳統單環瓦斯爐', cost: 0, desc: '穩定親切的家常火力，小火慢煎與中火炒都順手。', power: 1.0, preheatMult: 1.0, tipBonus: 0 },
+    { level: 2, name: '雙環銅芯快炒爐', cost: 400, desc: '熱鍋速度提升 45%，炒出美味料理額外 +8% 鍋氣小費！', power: 1.08, preheatMult: 1.45, tipBonus: 0.08 },
+    { level: 3, name: '高壓噴射猛火快速爐', cost: 820, desc: '瞬間升溫免久等，完美出鍋額外 +16% 鍋氣小費！', power: 1.15, preheatMult: 1.90, tipBonus: 0.16 }
   ];
 
   // 店面暖光裝飾（買後真實出現在外場畫面中）

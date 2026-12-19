@@ -7,6 +7,7 @@
       this.activeView = 'kitchen';
       this.lastTime = performance.now();
       this.bannerTimer = null;
+      this.toastTimer = null;
       this.storyQueue = [];
       this.storyOnDone = null;
 
@@ -19,6 +20,17 @@
         document.getElementById('window-canvas'),
         {
           onChange: () => this.syncAllPlayUI(),
+          onSeatAbandoned: (seat) => {
+            if (this.wok.activeOrder && this.wok.activeOrder.id === seat.orderId) {
+              if (this.wok.stepIndex === 0) {
+                this.wok.activeOrder = null;
+              } else {
+                this.wok.activeOrder.abandoned = true;
+                this.showToast(`⚠️ ${seat.customer.name}已離座，可按「🗑️ 重炒」清空或留給下位客人`);
+              }
+              this.syncKitchenUI();
+            }
+          },
           onVipStory: (vip) => {
             if (vip && vip.bonusStory) {
               this.playStorySequence(vip.bonusStory);
@@ -49,9 +61,15 @@
       const Audio = window.WokDiner.Audio;
 
       const startBtn = document.getElementById('btn-start-game');
+      const resetBtn = document.getElementById('btn-reset-save');
+      const syncResetBtn = () => {
+        const isFresh = State.save.night === 1 && !State.save.characterCreated && State.save.cash === 150 && State.save.unlockedRecipes.length === 3;
+        resetBtn.classList.toggle('hidden', isFresh);
+      };
       if (State.save.night > 1 || State.save.characterCreated) {
         startBtn.textContent = `點燈開灶・第 ${State.save.night} 天營業`;
       }
+      syncResetBtn();
       startBtn.addEventListener('click', () => {
         Audio.ensureContext();
         if (!State.save.characterCreated) {
@@ -65,11 +83,12 @@
         }
       });
 
-      document.getElementById('btn-reset-save').addEventListener('click', () => {
+      resetBtn.addEventListener('click', () => {
         if (window.confirm('確定要清除所有營業進度、主角外觀、菜譜與熟客紀錄，從第 1 天重新開始嗎？')) {
           State.resetAll();
           this.syncSignboards();
           startBtn.textContent = '點燈開灶・今晚營業';
+          syncResetBtn();
         }
       });
 
@@ -307,6 +326,17 @@
       document.getElementById(`screen-${name}`).classList.add('active');
     }
 
+    showToast(msg) {
+      const el = document.getElementById('game-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (this.toastTimer) clearTimeout(this.toastTimer);
+      this.toastTimer = window.setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
     _showDayBanner(isBonus) {
       const State = window.WokDiner.State;
       const sign = State.save.signboard;
@@ -509,8 +539,12 @@
       winOrdersEl.querySelectorAll('[data-pick-order]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const found = pendingOrders.find((o) => o.id === btn.dataset.pickOrder);
-          if (found) {
-            this.wok.selectOrderWhenIdle(found);
+          if (!found) return;
+          if (this.wok.stepIndex > 0 && this.wok.activeOrder && this.wok.activeOrder.id !== found.id) {
+            this.showToast('🍳 鍋裡還在炒菜喔！請先起鍋或按「重炒」再換單');
+            return;
+          }
+          if (this.wok.selectOrderWhenIdle(found)) {
             this.syncKitchenUI();
           }
         });
@@ -526,9 +560,10 @@
         }
         stripEl.innerHTML = list.map((ord) => {
           const isSel = this.wok.activeOrder && this.wok.activeOrder.id === ord.id;
+          const isAbandoned = Boolean(ord.abandoned);
           return `
             <button class="cook-pick-chip ${isSel ? 'active' : ''}" data-chip-order="${ord.id}">
-              <span class="chip-seat">${ord.customerName}</span>
+              <span class="chip-seat">${ord.customerName}${isAbandoned ? '·已離座' : ''}</span>
               <span>${ord.recipe.name}</span>
             </button>
           `;
@@ -536,8 +571,11 @@
         stripEl.querySelectorAll('[data-chip-order]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const found = pendingOrders.find((o) => o.id === btn.dataset.chipOrder);
-            if (found) {
-              this.wok.selectOrderWhenIdle(found);
+            if (this.wok.stepIndex > 0 && this.wok.activeOrder && this.wok.activeOrder.id !== btn.dataset.chipOrder) {
+              this.showToast('🍳 鍋裡還在炒菜喔！請先起鍋或按「重炒」再換單');
+              return;
+            }
+            if (found && this.wok.selectOrderWhenIdle(found)) {
               this.syncKitchenUI();
             }
           });
@@ -652,14 +690,16 @@
       } else {
         trayEl.innerHTML = tray.map((d) => {
           const sel = this.dining.selectedTrayId === d.id;
+          const orphan = this.dining.isDishOrphaned(d);
           return `
-            <button class="tray-dish-card ${sel ? 'selected' : ''}" data-tray-id="${d.id}">
+            <div class="tray-dish-card ${sel ? 'selected' : ''} ${orphan ? 'orphaned' : ''}" data-tray-id="${d.id}" role="button" tabindex="0">
               <canvas class="tray-thumb" data-dish-id="${d.id}" width="84" height="84"></canvas>
               <div class="tray-dish-info">
                 <span class="tray-dish-name">${d.recipe.name}</span>
-                <span class="tray-dish-hint">給 ${d.customerName}（點座位上菜）</span>
+                <span class="tray-dish-hint">${orphan ? '客人已離座・可倒掉' : `給 ${d.customerName}（點座位上菜）`}</span>
               </div>
-            </button>
+              <button type="button" class="tray-discard-btn" data-discard-dish="${d.id}" title="倒掉這盤料理" aria-label="倒掉${d.recipe.name}">🗑️</button>
+            </div>
           `;
         }).join('');
 
@@ -670,9 +710,16 @@
           window.WokDiner.drawPlatedDish(ctx, 42, 46, 30, dish.recipe, dish.visual);
         });
 
-        trayEl.querySelectorAll('[data-tray-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            this.dining.selectTrayDish(btn.dataset.trayId);
+        trayEl.querySelectorAll('[data-tray-id]').forEach((card) => {
+          card.addEventListener('click', () => {
+            this.dining.selectTrayDish(card.dataset.trayId);
+          });
+        });
+
+        trayEl.querySelectorAll('[data-discard-dish]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.dining.discardTrayDish(btn.dataset.discardDish);
           });
         });
       }

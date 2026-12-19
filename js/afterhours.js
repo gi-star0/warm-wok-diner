@@ -211,7 +211,7 @@
         perfect: '油亮鍋氣・客人驚豔',
         good: '暖胃家常・順口滿足',
         watery: '火候偏溫・稍微出水',
-        burnt: '鍋邊微焦・下回慢點'
+        burnt: '燒焦半價・下回慢點'
       };
 
       let dishesHtml = '';
@@ -308,7 +308,7 @@
         if (!unlocked) {
           const hint = r.unlockType === 'hidden'
             ? `熟客「${Data.getCustomer(r.fromRegular).name}」常來並吃得開心後，會提供靈感解鎖`
-            : `可點擊房間右下角「小店模型」進貨解鎖（NT$ ${r.unlockCost}）`;
+            : `可點擊房間右下角「模型・店面採買」進貨解鎖（NT$ ${r.unlockCost}）`;
           return `
             <div class="recipe-nb-item" style="opacity:0.62;">
               <div style="width:58px;height:58px;border-radius:10px;background:#d6c7ad;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">❓</div>

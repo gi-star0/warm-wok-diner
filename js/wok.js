@@ -50,6 +50,8 @@
       this.burnLevel = 0;
       this.tossCount = 0;
       this.stirEnergy = 0;
+      this.totalStir = 0;
+      this.tossAlertCooldown = 0;
       this.sauceAddedAt = -1;
       this.garnishAddedAt = -1;
 
@@ -165,6 +167,7 @@
       }
       if (movedAny) {
         this.stirEnergy = Math.min(1.0, this.stirEnergy + 0.035);
+        this.totalStir += 0.045;
         this.burnLevel = Math.max(0, this.burnLevel - 0.008);
         if (this.stepIndex >= 2 && this.fireLevel > 0) {
           this.cookProgress = Math.min(1.18, this.cookProgress + 0.0065);
@@ -218,6 +221,8 @@
       this.burnLevel = 0;
       this.tossCount = 0;
       this.stirEnergy = 0;
+      this.totalStir = 0;
+      this.tossAlertCooldown = 0;
       this.sauceAddedAt = -1;
       this.garnishAddedAt = -1;
       this.liquidPour = null;
@@ -327,21 +332,28 @@
 
     needsTossAlert() {
       if (!this.activeOrder || this.stepIndex < 2) return false;
-      if (this.burnLevel >= 0.32) return true;
-      return this.tossCount < this.activeOrder.recipe.targetToss && this.mainCookTime >= 1.2;
+      if (this.burnLevel >= 0.34) return true;
+      if (this.tossAlertCooldown > 0) return false;
+      return this.fireLevel > 0 && this.tossCount < 1 && this.mainCookTime >= 1.6;
     }
 
     getProgressState() {
-      const diff = window.WokDiner.State.getDifficultyConfig();
+      const State = window.WokDiner.State;
+      const diff = State.getDifficultyConfig();
+      const wokData = window.WokDiner.Data.WOK_UPGRADES[State.save.wokLevel - 1] || window.WokDiner.Data.WOK_UPGRADES[0];
+      const expand = wokData.perfectExpand || 0;
+      const perfectMin = Math.max(0.42, diff.perfectMin - expand * 0.5);
+      const perfectMax = Math.min(0.92, diff.perfectMax + expand * 0.5);
+
       const active = Boolean(this.activeOrder && this.stepIndex >= 2);
       const p = Math.min(1.0, Math.max(0, this.cookProgress));
-      const inPerfect = active && p >= diff.perfectMin && p <= diff.perfectMax && this.burnLevel < 0.45;
-      const overcooked = active && (p > diff.perfectMax || this.burnLevel >= 0.45);
+      const inPerfect = active && p >= perfectMin && p <= perfectMax && this.burnLevel < 0.45;
+      const overcooked = active && (p > perfectMax || this.burnLevel >= 0.45);
       return {
         active,
         progress: p,
-        perfectMin: diff.perfectMin,
-        perfectMax: diff.perfectMax,
+        perfectMin,
+        perfectMax,
         inPerfect,
         overcooked
       };
@@ -356,6 +368,7 @@
       this.tossVel = 360;
       this.tossTilt = 0.24;
       this.tossCount += 1;
+      this.tossAlertCooldown = 2.8;
 
       const save = window.WokDiner.State.save;
       const wokData = window.WokDiner.Data.WOK_UPGRADES[save.wokLevel - 1] || window.WokDiner.Data.WOK_UPGRADES[0];
@@ -401,25 +414,40 @@
 
       const prog = this.getProgressState();
       const char = Math.max(0, Math.min(1, this.burnLevel));
+      const avgHeat = this.heatSamples > 0 ? this.heatScoreAcc / this.heatSamples : 0.6;
+      const hasGarnish = this.stepIndex >= 4;
+      const hasAction = this.tossCount >= 1 || this.totalStir >= 0.35;
+      const aromaOk = this.aromaQuality >= 0.45;
+      const fireMatched = avgHeat >= 0.60;
 
       let tier = 'good';
-      if (char >= 0.55 || prog.progress >= 0.96) {
+      let missReason = '';
+      if (char >= 0.52 || prog.progress >= 0.96) {
         tier = 'burnt';
-      } else if (prog.inPerfect) {
-        // 炒到進度條 PERFECT 區間即可判定為 perfect！
-        tier = 'perfect';
-      } else if (prog.progress < prog.perfectMin * 0.78) {
+        missReason = '火候過頭燒焦了';
+      } else if (prog.progress < prog.perfectMin * 0.78 || (this.fireLevel === 1 && recipe.idealFire >= 3 && avgHeat < 0.55)) {
         tier = 'watery';
+        missReason = '火力不足、稍微出水';
+      } else if (prog.inPerfect && hasGarnish && hasAction && aromaOk && fireMatched) {
+        tier = 'perfect';
       } else {
         tier = 'good';
+        if (!hasGarnish) missReason = '未放辛香點綴';
+        else if (!hasAction) missReason = '記得攪拌或翻鍋';
+        else if (!fireMatched) missReason = '火候偏離理想火力';
+        else if (!aromaOk) missReason = '爆香油溫差一點';
       }
+
+      const wokHeiBonus = tier === 'perfect' && this.tossCount >= Math.min(2, recipe.targetToss) && avgHeat >= 0.78;
 
       return {
         tier,
+        wokHeiBonus,
+        missReason,
         gloss: tier === 'perfect' ? 0.95 : tier === 'good' ? 0.68 : tier === 'watery' ? 0.25 : 0.3,
         char,
         wateriness: tier === 'watery' ? 0.65 : 0.08,
-        garnishFresh: this.garnishAddedAt >= 0 ? 1 : 0.5,
+        garnishFresh: hasGarnish ? 1 : 0.5,
         steamDensity: tier === 'perfect' ? 1.0 : tier === 'good' ? 0.72 : 0.35
       };
     }
@@ -453,11 +481,18 @@
         return '油溫差不多囉！點第 1 碗「' + this.activeOrder.recipe.steps[0].name + '」下鍋爆香！';
       }
       if (this.stepIndex === 1) {
+        if (this.fireLevel === 0) return '爐火關著喔！打開爐火才能把爆香料爆出香氣。';
         if (this.aromaState === 'fragrant') return '香氣出來了！快放進第 2 碗「' + this.activeOrder.recipe.steps[1].name + '」！';
         return '爆香料正在滋滋冒泡…可滑動攪拌讓受熱更均勻。';
       }
       const prog = this.getProgressState();
+      if (this.stepIndex >= 2 && this.fireLevel === 0) {
+        return '爐火關著喔！打開爐火才能繼續加熱拌炒。';
+      }
       if (prog.inPerfect && this.stepIndex >= 3) {
+        if (this.stepIndex === 3) {
+          return '先撒上第 4 碗辛香點綴，再趁熱起鍋就能拿 PERFECT！';
+        }
         return '✨ 正好在 PERFECT 黃金出鍋區！快點「起鍋」！';
       }
       if (this.stepIndex === 2) return '拖動滑鼠／手指畫圈攪拌，並倒入第 3 碗醬汁！';
@@ -478,8 +513,9 @@
 
       const effectivePower = (this.fireLevel / 4) * burnerData.power * wokData.heatTransfer;
       const targetTemp = this.fireLevel === 0 ? 0.08 : Math.min(1, 0.24 + effectivePower * 0.72);
-      const rate = this.fireLevel === 0 ? 0.14 : 0.28 * burnerData.power;
+      const rate = this.fireLevel === 0 ? 0.14 : 0.28 * (burnerData.preheatMult || burnerData.power);
       this.oilTemp += (targetTemp - this.oilTemp) * Math.min(1, dt * rate);
+      this.tossAlertCooldown = Math.max(0, this.tossAlertCooldown - dt);
 
       this.tossLift += this.tossVel * dt;
       this.tossVel -= 1450 * dt;
@@ -536,17 +572,30 @@
 
       if (this.activeOrder) {
         if (this.stepIndex === 1) {
-          this.aromaTime += dt * (0.55 + effectivePower * 0.9);
-          this.aromaState = this.aromaTime < 1.6 ? 'raw' : this.aromaTime < 5.8 ? 'fragrant' : 'burnt';
+          if (this.fireLevel > 0) {
+            this.aromaTime += dt * (0.55 + effectivePower * 0.9);
+            this.aromaState = this.aromaTime < 1.6 ? 'raw' : this.aromaTime < 5.8 ? 'fragrant' : 'burnt';
+          }
         } else if (this.stepIndex >= 2) {
-          const cookDt = dt * (0.5 + effectivePower * 0.65) * diff.cookSpeed;
-          this.mainCookTime += cookDt;
-          // 進度條隨爐火與操作平滑前進
-          const progRate = (0.048 + effectivePower * 0.088 + this.stirEnergy * 0.03) * diff.cookSpeed;
-          this.cookProgress = Math.min(1.05, this.cookProgress + dt * progRate);
+          // 關火時不再免費偷跑進度條！
+          if (this.fireLevel > 0) {
+            const cookDt = dt * (0.5 + effectivePower * 0.65) * diff.cookSpeed;
+            this.mainCookTime += cookDt;
 
-          if (this.cookProgress > diff.perfectMax + 0.04) {
-            this.burnLevel = Math.min(1, this.burnLevel + dt * 0.18 / wokData.nonstick);
+            const idealDiff = Math.abs(this.fireLevel - this.activeOrder.recipe.idealFire);
+            const heatSample = idealDiff === 0 ? 1.0 : idealDiff === 1 ? 0.85 : idealDiff === 2 ? 0.55 : 0.30;
+            this.heatScoreAcc += heatSample * dt;
+            this.heatSamples += dt;
+
+            // 升級爐具微幅順暢化節奏，不讓指針失控衝焦
+            const speedFactor = 1 + (save.burnerLevel - 1) * 0.06;
+            const progRate = (0.042 + (this.fireLevel / 4) * 0.082 * speedFactor + this.stirEnergy * 0.032) * diff.cookSpeed;
+            this.cookProgress = Math.min(1.05, this.cookProgress + dt * progRate);
+
+            const progState = this.getProgressState();
+            if (this.cookProgress > progState.perfectMax + 0.04) {
+              this.burnLevel = Math.min(1, this.burnLevel + dt * 0.18 / wokData.nonstick);
+            }
           }
         }
       }

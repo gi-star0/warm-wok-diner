@@ -130,6 +130,24 @@
       this._emitChange();
     }
 
+    discardTrayDish(dishId) {
+      const idx = this.readyTray.findIndex((d) => d.id === dishId);
+      if (idx === -1) return false;
+      this.readyTray.splice(idx, 1);
+      if (this.selectedTrayId === dishId) {
+        this.selectedTrayId = this.readyTray.length ? this.readyTray[0].id : null;
+      }
+      if (window.WokDiner.Audio) window.WokDiner.Audio.dumpTrash();
+      this._emitChange();
+      return true;
+    }
+
+    isDishOrphaned(dish) {
+      return !this.seats.some(
+        (s) => s && s.phase === 'waiting_food' && s.recipe.id === dish.recipe.id
+      );
+    }
+
     getPendingOrders() {
       const orders = [];
       this.seats.forEach((s, idx) => {
@@ -203,13 +221,19 @@
       }
 
       const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
+      const cov = this._getCoverRect(this.bgImg, this.w, this.h);
+      const custY = Math.min(this.h * 0.96, cov.offY + 1118 * cov.scale);
+      const charScale = Math.min(this.w / 410, 1.0);
       this.floatingTexts.push({
         x: sx,
-        y: Math.max(78, this.h * 0.27),
+        y: Math.min(this.h * 0.74, custY - 96 * charScale),
         text: reason === 'wrong_dish' ? '💢 送錯餐・生氣離開' : '⏰ 等太久・離開了',
         color: '#fca5a5',
         life: 1.9
       });
+      if (this.callbacks.onSeatAbandoned) {
+        this.callbacks.onSeatAbandoned(seat, reason);
+      }
       this._emitChange();
     }
 
@@ -422,15 +446,21 @@
 
     _completeCheckout(helper, seat) {
       const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
       const dish = seat.servedDish;
       const tier = dish.visual.tier;
-      const base = dish.recipe.price;
+      const burnerData = Data.BURNER_UPGRADES[State.save.burnerLevel - 1] || Data.BURNER_UPGRADES[0];
+      const burnerTip = burnerData.tipBonus || 0;
+      const wokHeiExtra = dish.visual.wokHeiBonus ? 0.08 : 0;
+
+      // 燒焦菜僅收半價基本餐費（不給小費），拉開廚藝風險回饋
+      const base = tier === 'burnt' ? Math.round(dish.recipe.price * 0.5) : dish.recipe.price;
 
       let tip = 0;
       if (tier === 'perfect') {
-        tip = Math.round(base * (0.28 + (seat.customer.vipTipBonus || 0)));
+        tip = Math.round(dish.recipe.price * (0.28 + (seat.customer.vipTipBonus || 0) + burnerTip + wokHeiExtra));
       } else if (tier === 'good') {
-        tip = Math.random() < 0.6 ? Math.round(base * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4)) : 0;
+        tip = Math.random() < 0.65 ? Math.round(dish.recipe.price * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4 + burnerTip * 0.5)) : 0;
       }
 
       const total = base + tip;
@@ -441,15 +471,18 @@
       State.evening.dishesCooked.push({
         recipeId: dish.recipe.id,
         tier,
-        customerName: seat.customer.name
+        customerName: seat.customer.name,
+        missReason: dish.visual.missReason || ''
       });
 
       const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
       this.floatingTexts.push({
         x: sx,
         y: this.h * 0.58,
-        text: tip > 0 ? `+NT$${base} (+小費 ${tip})` : `+NT$${base}`,
-        color: tip > 0 ? '#fde047' : '#a7f3d0',
+        text: tier === 'burnt'
+          ? `+NT$${base} (燒焦半價)`
+          : (tip > 0 ? `+NT$${base} (+小費 ${tip})` : `+NT$${base}`),
+        color: tier === 'burnt' ? '#fca5a5' : (tip > 0 ? '#fde047' : '#a7f3d0'),
         life: 1.8
       });
 
@@ -613,21 +646,22 @@
           this._drawPatienceBar(ctx, curX, headTopY - 8, ratio, Math.ceil(seat.patience), time);
         }
 
-        // 對話氣泡
+        // 對話氣泡略微朝左右外側錯開，留出中央給表弟／表妹阿凱
         if (seat.bubble) {
           const isFeedback = seat.phase === 'feedback';
           const isAngry = seat.phase === 'leaving_angry';
+          const bubbleX = curX + (i === 0 ? -14 : 14);
           const bubbleY = seat.phase === 'waiting_food'
             ? Math.max(52, headTopY - 26)
             : Math.max(52, headTopY - 10);
           this._drawSpeechBubble(
             ctx,
-            curX,
+            bubbleX,
             bubbleY,
             seat.bubble,
             isAngry ? '#fee2e2' : (isFeedback ? '#fef3c7' : '#faf0de'),
             isAngry ? '#991b1b' : (isFeedback ? '#9a3412' : '#352417'),
-            168
+            154
           );
         }
       }
