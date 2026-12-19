@@ -22,15 +22,37 @@
       // 門口木拉門動畫
       this.doorOpen = 0; // 0..1
 
-      // 親戚小孩幫手外場動態（站在吧台中央後方，不與左右座位重疊）
+      // 背景與吧台前緣遮罩（統一由 canvas 同座標系繪製，確保表弟／表妹確實站在吧台裡面）
+      this.bgImg = new Image();
+      this.bgReady = false;
+      this.bgImg.onload = () => { this.bgReady = true; };
+      this.bgImg.src = './assets/bg_dining.jpg';
+
+      this.counterImg = new Image();
+      this.counterReady = false;
+      this.counterImg.onload = () => { this.counterReady = true; };
+      this.counterImg.src = './assets/bg_dining_counter.png';
+
+      // 親戚小孩幫手外場動態（站在吧台中央後方，活動範圍限制在吧台內側）
       this.helpers = [
-        { id: 'akai', xNorm: 0.48, targetXNorm: 0.48, bubble: '', bubbleTimer: 0, workingSeat: -1 },
+        { id: 'akai', xNorm: 0.49, targetXNorm: 0.49, bubble: '', bubbleTimer: 0, workingSeat: -1 },
         { id: 'xiaozhen', xNorm: 0.58, targetXNorm: 0.58, bubble: '', bubbleTimer: 0, workingSeat: -1 }
       ];
 
       this.floatingTexts = [];
       this._bindEvents();
       this.resize();
+    }
+
+    _getCoverRect(img, w, h) {
+      const iw = img.naturalWidth || 756;
+      const ih = img.naturalHeight || 1344;
+      const scale = Math.max(w / iw, h / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const offX = (w - dw) * 0.5;
+      const offY = (h - dh) * 0.5;
+      return { offX, offY, dw, dh, scale, iw, ih };
     }
 
     _bindEvents() {
@@ -40,8 +62,8 @@
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
 
-        const seatXs = [this.w * 0.28, this.w * 0.72];
-        const hitSeat = seatXs.findIndex((sx) => Math.abs(px - sx) < this.w * 0.23 && py > this.h * 0.34);
+        const seatXs = [this.w * 0.27, this.w * 0.73];
+        const hitSeat = seatXs.findIndex((sx) => Math.abs(px - sx) < this.w * 0.22 && py > this.h * 0.30);
         if (hitSeat !== -1) {
           this.tryServeSeat(hitSeat);
         }
@@ -86,8 +108,8 @@
       this.recentCustomerIds = [];
       this.doorOpen = 0;
       this.floatingTexts = [];
-      this.helpers[0].xNorm = 0.48;
-      this.helpers[0].targetXNorm = 0.48;
+      this.helpers[0].xNorm = 0.49;
+      this.helpers[0].targetXNorm = 0.49;
       this.helpers[0].workingSeat = -1;
       this.helpers[0].bubble = '';
       this.helpers[1].xNorm = 0.58;
@@ -112,7 +134,9 @@
       const orders = [];
       this.seats.forEach((s, idx) => {
         if (s && s.phase === 'waiting_food') {
-          const alreadyPlated = this.readyTray.some((d) => d.seatIndex === idx);
+          const alreadyPlated = this.readyTray.some(
+            (d) => d.seatIndex === idx && d.recipe.id === s.recipe.id
+          );
           if (!alreadyPlated) {
             orders.push({
               id: s.orderId,
@@ -120,7 +144,9 @@
               customerId: s.customer.id,
               customerName: s.customer.name,
               isRegular: s.customer.isRegular,
-              recipe: s.recipe
+              recipe: s.recipe,
+              patienceRatio: s.maxPatience > 0 ? Math.max(0, s.patience / s.maxPatience) : 1,
+              patienceSec: Math.ceil(s.patience)
             });
           }
         }
@@ -141,15 +167,17 @@
       if (!seat || seat.phase !== 'waiting_food') return false;
       if (this.readyTray.length === 0) return false;
 
-      // 優先配對選中菜色；若未選或選別道，貼心優先抓對應客人那道，若沒有也不罰款，直接溫暖端上！
+      // 確實端出玩家所選的盤子（若未選中才取第一盤），送錯餐會讓客人直接生氣離開！
       let dishIdx = this.readyTray.findIndex((d) => d.id === this.selectedTrayId);
-      if (dishIdx === -1) {
-        dishIdx = this.readyTray.findIndex((d) => d.seatIndex === seatIndex);
-      }
       if (dishIdx === -1) dishIdx = 0;
 
       const dish = this.readyTray.splice(dishIdx, 1)[0];
       this.selectedTrayId = this.readyTray.length ? this.readyTray[0].id : null;
+
+      if (dish.recipe.id !== seat.recipe.id) {
+        this._triggerAngryDeparture(seat, 'wrong_dish');
+        return true;
+      }
 
       seat.servedDish = dish;
       seat.phase = 'seeing';
@@ -159,6 +187,30 @@
       if (window.WokDiner.Audio) window.WokDiner.Audio.plateServe();
       this._emitChange();
       return true;
+    }
+
+    _triggerAngryDeparture(seat, reason) {
+      seat.phase = 'leaving_angry';
+      seat.leaveReason = reason;
+      seat.phaseTimer = 1.45;
+      seat.servedDish = null;
+      seat.bubble = reason === 'wrong_dish'
+        ? '咦？我點的不是這道耶…不吃了！'
+        : '等太久了，我先走了！';
+
+      if (window.WokDiner.Audio && window.WokDiner.Audio.angryLeave) {
+        window.WokDiner.Audio.angryLeave();
+      }
+
+      const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
+      this.floatingTexts.push({
+        x: sx,
+        y: Math.max(78, this.h * 0.27),
+        text: reason === 'wrong_dish' ? '💢 送錯餐・生氣離開' : '⏰ 等太久・離開了',
+        color: '#fca5a5',
+        life: 1.9
+      });
+      this._emitChange();
     }
 
     _spawnCustomer() {
@@ -209,14 +261,20 @@
         }
       }
 
+      const diff = window.WokDiner.State.getDifficultyConfig();
+      const maxPatience = diff.patienceSeconds || 45;
+
       this.seats[freeSeat] = {
         seatIndex: freeSeat,
         orderId: 'ord_' + Date.now() + '_' + freeSeat,
         customer,
         recipe,
-        phase: 'entering', // entering -> waiting_food -> seeing -> eating -> feedback -> waiting_cleanup
+        phase: 'entering', // entering -> waiting_food -> seeing -> eating -> feedback -> waiting_cleanup | leaving_angry
         phaseTimer: 1.05,
         enterProgress: 0,
+        maxPatience,
+        patience: maxPatience,
+        leaveReason: null,
         bubble: this._pickLine(customer.lines.arrive),
         servedDish: null
       };
@@ -258,6 +316,20 @@
           if (seat.phaseTimer <= 0) {
             seat.phase = 'waiting_food';
             seat.bubble = `老闆，一份「${seat.recipe.name}」！`;
+            this._emitChange();
+          }
+        } else if (seat.phase === 'waiting_food') {
+          seat.patience = Math.max(0, seat.patience - dt);
+          if (seat.patience <= 0) {
+            this._triggerAngryDeparture(seat, 'timeout');
+          }
+        } else if (seat.phase === 'leaving_angry') {
+          seat.phaseTimer -= dt;
+          if (seat.phaseTimer <= 0) {
+            this.seats[i] = null;
+            this.completedGuests += 1;
+            const State = window.WokDiner.State;
+            State.evening.lostCount = (State.evening.lostCount || 0) + 1;
             this._emitChange();
           }
         } else if (seat.phase === 'seeing') {
@@ -302,7 +374,7 @@
             this._completeCheckout(h, seat, hIdx);
           }
           h.workingSeat = -1;
-          h.targetXNorm = hIdx === 0 ? 0.48 : 0.58;
+          h.targetXNorm = hIdx === 0 ? 0.49 : 0.58;
         }
         if (h.bubbleTimer > 0) {
           h.bubbleTimer -= dt;
@@ -341,7 +413,7 @@
       const candidates = this.helpers.filter((h) => unlocked.includes(h.id) && h.workingSeat === -1);
       const chosen = candidates[0] || this.helpers[0];
       chosen.workingSeat = seatIndex;
-      chosen.targetXNorm = seatIndex === 0 ? 0.30 : 0.70;
+      chosen.targetXNorm = seatIndex === 0 ? 0.30 : 0.58;
       chosen.bubble = chosen.id === 'akai' ? '我來收盤子囉！' : '辛苦老闆，這桌我來整理～';
       chosen.bubbleTimer = 1.6;
       seat.bubble = '吃得好滿足，慢走再見～';
@@ -372,7 +444,7 @@
         customerName: seat.customer.name
       });
 
-      const sx = seat.seatIndex === 0 ? this.w * 0.28 : this.w * 0.72;
+      const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
       this.floatingTexts.push({
         x: sx,
         y: this.h * 0.58,
@@ -436,40 +508,64 @@
 
       const save = window.WokDiner.State.save;
       const Chars = window.WokDiner.Characters;
+      const cov = this._getCoverRect(this.bgImg, w, h);
+
+      // 0. 繪製外場背景（與前景吧台共用相同 cover 座標，保證 100% 像素對齊）
+      if (this.bgReady) {
+        ctx.drawImage(this.bgImg, cov.offX, cov.offY, cov.dw, cov.dh);
+      } else {
+        ctx.fillStyle = '#1d1109';
+        ctx.fillRect(0, 0, w, h);
+      }
 
       // 1. 門拉開時的暖流光影（對應 bg_dining 門位置）
       if (this.doorOpen > 0.04) {
         ctx.fillStyle = `rgba(147, 197, 253, ${this.doorOpen * 0.16})`;
-        ctx.fillRect(w * 0.28, h * 0.27, w * 0.14 * this.doorOpen, h * 0.28);
+        ctx.fillRect(cov.offX + 165 * cov.scale, cov.offY + 380 * cov.scale, 130 * cov.scale * this.doorOpen, 320 * cov.scale);
       }
 
-      // 2. 已購買並啟用的店面裝飾
-      this._drawActiveDecor(ctx, w, h, save.activeDecor, time);
+      // 2. 背景牆面裝飾與客製看板
+      this._drawActiveDecor(ctx, w, h, save.activeDecor, time, 'back');
+      this._drawWallSignboard(ctx, cov.offX + 560 * cov.scale, cov.offY + 470 * cov.scale, save.signboard);
 
-      // 3. 客製設計看板（掛在背景右上方木牆）
-      this._drawWallSignboard(ctx, w * 0.74, h * 0.35, save.signboard);
-
-      // 4. 吧台後方的表弟／表妹幫手（等比放大）
+      // 3. 吧台裡面的表弟／表妹幫手（圖層在背景之上、前景吧台之下）
       const Data = window.WokDiner.Data;
+      const counterTopY = cov.offY + 716 * cov.scale;
+      const hScale = Math.min(w / 420, 1.0);
+      const helperBubbles = [];
+
       this.helpers.forEach((hObj) => {
         if (!save.unlockedHelpers.includes(hObj.id)) return;
         const hData = Data.HELPERS.find((x) => x.id === hObj.id);
         const outfitId = save.equippedOutfits[hObj.id];
         const outfit = (Data.OUTFITS[hObj.id] || []).find((o) => o.id === outfitId);
-        const hx = w * hObj.xNorm;
-        const hy = h * 0.72;
-        const hScale = Math.min(w / 420, 1.0);
+        const clampedX = Math.max(0.24, Math.min(0.62, hObj.xNorm));
+        const hx = cov.offX + cov.dw * clampedX;
+        // 腳底稍微落於吧台緣下方，讓腰身以下自然被前景吧台遮住
+        const hy = counterTopY + 78 * hScale;
         Chars.drawHelper(ctx, hx, hy, hScale, hData, outfit, hObj.workingSeat !== -1, time, false);
         if (hObj.bubble) {
-          this._drawSpeechBubble(ctx, hx, Math.max(12, hy - 258 * hScale), hObj.bubble, '#fff7ed', '#7c2d12', 160);
+          helperBubbles.push({
+            x: hx,
+            y: Math.max(46, hy - 166 * hScale),
+            text: hObj.bubble
+          });
         }
       });
 
-      // 5. 兩位吧台客人（放大至 2.5 倍親密近景）與前景料理盤
-      const seatXs = [w * 0.23, w * 0.77];
-      const custY = h * 1.01;
-      const plateY = h * 0.89;
-      const charScale = Math.min(w / 410, 1.02);
+      // 4. 前景吧台層（遮住幫手下半身，讓表弟／表妹真正站在櫃檯裡面）
+      if (this.counterReady) {
+        ctx.drawImage(this.counterImg, cov.offX, cov.offY, cov.dw, cov.dh);
+      }
+
+      // 4.5 吧台桌面裝飾（招財貓／小盆栽）
+      this._drawActiveDecor(ctx, w, h, save.activeDecor, time, 'front');
+
+      // 5. 兩位吧台客人（已縮小約 1 倍）與前景料理盤、耐心倒數條
+      const seatXs = [w * 0.27, w * 0.73];
+      const custY = Math.min(h * 0.96, cov.offY + 1118 * cov.scale);
+      const plateY = Math.min(h * 0.80, cov.offY + 838 * cov.scale);
+      const charScale = Math.min(w / 410, 1.0);
 
       for (let i = 0; i < 2; i++) {
         const seat = this.seats[i];
@@ -477,52 +573,71 @@
 
         const sx = seatXs[i];
         const curX = seat.phase === 'entering'
-          ? w * 0.42 + (sx - w * 0.42) * seat.enterProgress
+          ? w * 0.44 + (sx - w * 0.44) * seat.enterProgress
           : sx;
         const curY = seat.phase === 'entering'
-          ? h * 0.78 + (custY - h * 0.78) * seat.enterProgress
+          ? h * 0.76 + (custY - h * 0.76) * seat.enterProgress
           : custY;
 
         let mood = 'waiting';
-        if (seat.phase === 'seeing' && seat.servedDish) {
+        if (seat.phase === 'leaving_angry') {
+          mood = 'angry';
+        } else if (seat.phase === 'waiting_food' && seat.maxPatience > 0 && seat.patience / seat.maxPatience < 0.28) {
+          mood = 'impatient';
+        } else if (seat.phase === 'seeing' && seat.servedDish) {
           mood = 'seeing_' + seat.servedDish.visual.tier;
         } else if ((seat.phase === 'eating' || seat.phase === 'feedback') && seat.servedDish) {
           mood = 'eating_' + seat.servedDish.visual.tier;
         }
 
-        const plateX = sx + (i === 0 ? 44 : -44);
+        const plateX = sx + (i === 0 ? 48 : -48);
         if (seat.phase === 'waiting_food' && this.readyTray.length > 0) {
-          const pulse = 0.3 + 0.2 * Math.sin(time * 0.007);
+          const pulse = 0.35 + 0.22 * Math.sin(time * 0.007);
           ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.ellipse(plateX, plateY, 36, 19, 0, 0, Math.PI * 2);
+          ctx.ellipse(plateX, plateY, 32, 16, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
         Chars.drawCustomer(ctx, curX, curY, charScale, seat.customer, mood, time);
 
         if (seat.servedDish && (seat.phase === 'seeing' || seat.phase === 'eating' || seat.phase === 'feedback')) {
-          window.WokDiner.drawPlatedDish(ctx, plateX, plateY, 32, seat.servedDish.recipe, seat.servedDish.visual, time);
+          window.WokDiner.drawPlatedDish(ctx, plateX, plateY, 28, seat.servedDish.recipe, seat.servedDish.visual, time);
         }
 
-        // 對話氣泡固定於畫面上方清透區，避免遮住 2.5× 放大臉部
+        // 等候耐心倒數條
+        const headTopY = curY - 215 * charScale;
+        if (seat.phase === 'waiting_food' && seat.maxPatience > 0) {
+          const ratio = Math.max(0, Math.min(1, seat.patience / seat.maxPatience));
+          this._drawPatienceBar(ctx, curX, headTopY - 8, ratio, Math.ceil(seat.patience), time);
+        }
+
+        // 對話氣泡
         if (seat.bubble) {
           const isFeedback = seat.phase === 'feedback';
-          const bubbleY = Math.max(46, Math.min(h * 0.22, curY - 365 * charScale));
+          const isAngry = seat.phase === 'leaving_angry';
+          const bubbleY = seat.phase === 'waiting_food'
+            ? Math.max(52, headTopY - 26)
+            : Math.max(52, headTopY - 10);
           this._drawSpeechBubble(
             ctx,
             curX,
             bubbleY,
             seat.bubble,
-            isFeedback ? '#fef3c7' : '#faf0de',
-            isFeedback ? '#9a3412' : '#352417',
-            182
+            isAngry ? '#fee2e2' : (isFeedback ? '#fef3c7' : '#faf0de'),
+            isAngry ? '#991b1b' : (isFeedback ? '#9a3412' : '#352417'),
+            168
           );
         }
       }
 
-      // 6. 飄浮入帳金額
+      // 5.5 幫手氣泡置頂於吧台之上避免被遮擋
+      helperBubbles.forEach((hb) => {
+        this._drawSpeechBubble(ctx, hb.x, hb.y, hb.text, '#fff7ed', '#7c2d12', 152);
+      });
+
+      // 6. 飄浮入帳金額／離開提示
       for (const ft of this.floatingTexts) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, ft.life);
@@ -534,6 +649,42 @@
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
       }
+    }
+
+    _drawPatienceBar(ctx, cx, y, ratio, secLeft, time) {
+      const bw = 88;
+      const bh = 13;
+      const bx = cx - bw / 2;
+      const by = y - bh;
+      const urgent = ratio < 0.28;
+      const warn = ratio < 0.55 && !urgent;
+
+      ctx.save();
+      if (urgent) {
+        ctx.globalAlpha = 0.76 + 0.24 * Math.sin(time * 0.015);
+      }
+      ctx.fillStyle = 'rgba(20, 12, 8, 0.88)';
+      ctx.strokeStyle = urgent ? '#fca5a5' : 'rgba(255, 224, 178, 0.6)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 6.5);
+      ctx.fill();
+      ctx.stroke();
+
+      const fillW = Math.max(3, (bw - 3) * ratio);
+      ctx.fillStyle = urgent ? '#ef4444' : (warn ? '#f59e0b' : '#22c55e');
+      ctx.beginPath();
+      ctx.roundRect(bx + 1.5, by + 1.5, fillW, bh - 3, 5);
+      ctx.fill();
+
+      ctx.font = 'bold 9.5px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      ctx.fillText(`${secLeft}s`, cx + 0.6, by + bh * 0.5 + 0.8);
+      ctx.fillStyle = '#fffef0';
+      ctx.fillText(`${secLeft}s`, cx, by + bh * 0.5);
+      ctx.restore();
     }
 
     _drawWallSignboard(ctx, cx, cy, sign) {
@@ -582,10 +733,10 @@
       ctx.restore();
     }
 
-    _drawActiveDecor(ctx, w, h, activeDecor, time) {
+    _drawActiveDecor(ctx, w, h, activeDecor, time, layer) {
       if (!activeDecor || activeDecor.length === 0) return;
 
-      if (activeDecor.includes('wood_menu')) {
+      if (layer !== 'front' && activeDecor.includes('wood_menu')) {
         // 牆上毛筆木牌菜單
         const labels = ['牛肉', '菜脯', '三杯'];
         labels.forEach((lbl, i) => {
@@ -606,7 +757,7 @@
         });
       }
 
-      if (activeDecor.includes('maneki')) {
+      if (layer !== 'back' && activeDecor.includes('maneki')) {
         // 吧台角落招財貓
         const mx = w * 0.14;
         const my = h * 0.59;
@@ -629,7 +780,7 @@
         ctx.restore();
       }
 
-      if (activeDecor.includes('lanterns')) {
+      if (layer !== 'front' && activeDecor.includes('lanterns')) {
         // 額外兩盞低垂暖燈籠
         [w * 0.22, w * 0.80].forEach((lx, idx) => {
           const ly = h * 0.23 + Math.sin(time * 0.002 + idx) * 2;
@@ -647,7 +798,7 @@
         });
       }
 
-      if (activeDecor.includes('plant')) {
+      if (layer !== 'back' && activeDecor.includes('plant')) {
         const px = w * 0.88;
         const py = h * 0.54;
         ctx.fillStyle = '#9a3412';
@@ -662,7 +813,7 @@
         });
       }
 
-      if (activeDecor.includes('retro_fan')) {
+      if (layer !== 'front' && activeDecor.includes('retro_fan')) {
         const fx = w * 0.90;
         const fy = h * 0.42;
         ctx.strokeStyle = '#34d399';

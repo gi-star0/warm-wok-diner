@@ -248,6 +248,7 @@
           </div>
           <div class="receipt-row"><span>料理基本餐費</span><span>NT$ ${ev.baseEarned}</span></div>
           <div class="receipt-row"><span>客人稱讚小費</span><span>NT$ ${ev.tipsEarned}</span></div>
+          ${ev.lostCount > 0 ? `<div class="receipt-row" style="color:#b91c1c;"><span>超時／送錯餐離開</span><span>${ev.lostCount} 位</span></div>` : ''}
           <div class="receipt-row total"><span>今晚總收入</span><span>NT$ ${total}</span></div>
         </div>
         ${feedbackBanner}

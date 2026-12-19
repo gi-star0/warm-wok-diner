@@ -489,12 +489,18 @@
       const winOrdersEl = document.getElementById('window-orders');
       winOrdersEl.innerHTML = pendingOrders.map((ord) => {
         const isSel = this.wok.activeOrder && this.wok.activeOrder.id === ord.id;
+        const pct = Math.max(0, Math.min(100, (ord.patienceRatio || 1) * 100));
+        const pCls = ord.patienceRatio < 0.28 ? 'urgent' : (ord.patienceRatio < 0.55 ? 'warn' : '');
         return `
           <button class="order-bubble ${isSel ? 'selected' : ''}" data-pick-order="${ord.id}">
             <div class="ob-top">
               <span>${ord.seatIndex === 0 ? '左座' : '右座'}・${ord.customerName}</span>
+              <span class="ob-timer ${pCls}" data-order-sec="${ord.id}">${ord.patienceSec}s</span>
             </div>
             <div class="ob-dish">${ord.recipe.name}</div>
+            <div class="ob-patience-track">
+              <div class="ob-patience-fill ${pCls}" data-order-patience="${ord.id}" style="width:${pct}%"></div>
+            </div>
             ${ord.recipe.unlockType === 'hidden' ? '<span class="ob-tag">隱藏菜單</span>' : ''}
           </button>
         `;
@@ -675,6 +681,25 @@
       closeBtn.classList.toggle('hidden', !this.dining.isNightFinished());
     }
 
+    _syncOrderPatienceBars() {
+      const pending = this.dining.getPendingOrders();
+      pending.forEach((ord) => {
+        const fill = document.querySelector(`[data-order-patience="${ord.id}"]`);
+        const sec = document.querySelector(`[data-order-sec="${ord.id}"]`);
+        const ratio = ord.patienceRatio != null ? ord.patienceRatio : 1;
+        const pct = Math.max(0, Math.min(100, ratio * 100));
+        const pCls = ratio < 0.28 ? 'urgent' : (ratio < 0.55 ? 'warn' : '');
+        if (fill) {
+          fill.style.width = `${pct}%`;
+          fill.className = `ob-patience-fill ${pCls}`;
+        }
+        if (sec) {
+          sec.textContent = `${ord.patienceSec}s`;
+          sec.className = `ob-timer ${pCls}`;
+        }
+      });
+    }
+
     _loop(now) {
       const dt = Math.min(0.05, (now - this.lastTime) / 1000);
       this.lastTime = now;
@@ -690,6 +715,7 @@
           this.wok.render(now);
           this._syncCookProgress();
           this._syncTossPrompt();
+          this._syncOrderPatienceBars();
           if (window.WokDiner.State.save.night === 1) {
             document.getElementById('chef-whisper').textContent = this.wok.getChefWhisper();
           }

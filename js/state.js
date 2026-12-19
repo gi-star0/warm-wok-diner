@@ -99,6 +99,7 @@
     createEveningStats() {
       return {
         servedCount: 0,
+        lostCount: 0,
         baseEarned: 0,
         tipsEarned: 0,
         dishesCooked: [],
@@ -146,6 +147,7 @@
           perfectMin: 0.56,
           perfectMax: 0.84,
           cookSpeed: 1.15,
+          patienceSeconds: 55,
           isBonus: true
         };
       }
@@ -155,7 +157,8 @@
       const perfectMin = Math.min(0.62, 0.54 + (n - 1) * 0.01);
       const perfectMax = Math.max(0.78, 0.86 - (n - 1) * 0.009);
       const cookSpeed = Math.min(1.45, 1.0 + (n - 1) * 0.045);
-      return { guests, spawnMin, spawnMax, perfectMin, perfectMax, cookSpeed, isBonus: false };
+      const patienceSeconds = n === 1 ? 58 : n === 2 ? 50 : n <= 4 ? 44 : n <= 6 ? 38 : n <= 8 ? 34 : 30;
+      return { guests, spawnMin, spawnMax, perfectMin, perfectMax, cookSpeed, patienceSeconds, isBonus: false };
     }
 
     getGuestsPerNight() {

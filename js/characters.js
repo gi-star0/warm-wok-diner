@@ -122,22 +122,47 @@
       }
 
       if (apronOverlay) {
-        ctx.drawImage(apronOverlay, dx, dy, drawW, drawH);
+        if (isFemale) {
+          ctx.drawImage(apronOverlay, dx, dy, drawW, drawH);
+        } else {
+          // 男版主角肩寬微幅調整，確保圍裙與肩帶服貼身形
+          ctx.drawImage(
+            apronOverlay,
+            dx - drawW * 0.009,
+            dy - drawH * 0.003,
+            drawW * 1.018,
+            drawH * 1.005
+          );
+        }
       }
 
       if (accOverlay) {
         if (accObj.id === 'cap') {
-          const capW = drawW * (isFemale ? 0.35 : 0.36);
-          const capH = capW * (accOverlay.naturalHeight / accOverlay.naturalWidth);
-          const capX = isFemale ? dx + drawW * 0.345 : dx + drawW * 0.315;
-          const capY = isFemale ? dy + drawH * 0.032 : dy + drawH * 0.022;
-          ctx.drawImage(accOverlay, capX, capY, capW, capH);
+          const isShortF = isFemale && hairObj.id === 'short';
+          const isClassicF = isFemale && hairObj.id === 'classic';
+          const capW = drawW * (isFemale ? 0.382 : 0.376);
+          const capH = capW * (isFemale ? 0.74 : 0.75);
+          const capX = isFemale ? dx + drawW * 0.335 : dx + drawW * 0.320;
+          const capY = isFemale
+            ? (isClassicF ? dy + drawH * 0.036 : (isShortF ? dy + drawH * 0.052 : dy + drawH * 0.049))
+            : dy + drawH * 0.046;
+          const rotRad = (isFemale ? -5.8 : -2.0) * (Math.PI / 180);
+          ctx.save();
+          ctx.translate(capX + capW * 0.5, capY + capH * 0.5);
+          ctx.rotate(rotRad);
+          ctx.drawImage(accOverlay, -capW * 0.5, -capH * 0.5, capW, capH);
+          ctx.restore();
         } else if (accObj.id === 'towel') {
-          const towW = drawW * 0.27;
-          const towH = towW * (accOverlay.naturalHeight / accOverlay.naturalWidth);
-          const towX = isFemale ? dx + drawW * 0.27 : dx + drawW * 0.26;
-          const towY = isFemale ? dy + drawH * 0.39 : dy + drawH * 0.38;
-          ctx.drawImage(accOverlay, towX, towY, towW, towH);
+          const towW = drawW * 0.142;
+          const towH = towW * (accOverlay.naturalHeight / accOverlay.naturalWidth) * 0.88;
+          const towX = isFemale ? dx + drawW * 0.300 : dx + drawW * 0.270;
+          const towY = isFemale ? dy + drawH * 0.422 : dy + drawH * 0.408;
+          const rotRad = (isFemale ? 18 : 15) * (Math.PI / 180);
+          ctx.save();
+          ctx.translate(towX + towW * 0.5, towY + towH * 0.5);
+          ctx.rotate(rotRad);
+          ctx.drawImage(accOverlay, -towW * 0.5, -towH * 0.5, towW, towH);
+          ctx.restore();
         }
       }
     }
@@ -145,43 +170,56 @@
     ctx.restore();
   }
 
-  // ==================== 外場客人繪製（放大至 2.5 倍親密近景） ====================
+  // ==================== 外場客人繪製（縮小約 1 倍，吧台比例自然舒服） ====================
   function drawCustomer(ctx, x, y, scale, customer, mood, time) {
     const img = getSprite(customer.sprite);
-    const breathe = Math.sin(time * 0.0024 + customer.id.length) * 2.0;
+    const breathe = Math.sin(time * 0.0024 + customer.id.length) * 1.4;
 
+    let poseDx = 0;
     let poseDy = 0;
     let poseRot = 0;
     let poseScale = 1;
     if (mood === 'seeing_perfect') {
-      poseDy = -6;
+      poseDy = -5;
       poseRot = -0.02;
       poseScale = 1.03;
     } else if (mood === 'eating_perfect') {
-      poseDy = Math.sin(time * 0.011) * 3.5 - 3;
+      poseDy = Math.sin(time * 0.011) * 2.8 - 2.5;
       poseRot = Math.sin(time * 0.0055) * 0.025;
     } else if (mood === 'eating_good') {
-      poseDy = Math.sin(time * 0.007) * 2.0;
+      poseDy = Math.sin(time * 0.007) * 1.6;
     } else if (mood === 'seeing_burnt' || mood === 'eating_burnt') {
-      poseDy = 3;
+      poseDy = 2.5;
       poseRot = 0.03;
+    } else if (mood === 'angry') {
+      poseDx = Math.sin(time * 0.055) * 3.8;
+      poseDy = -2;
+      poseRot = Math.sin(time * 0.032) * 0.035;
+      poseScale = 1.02;
+    } else if (mood === 'impatient') {
+      poseDx = Math.sin(time * 0.022) * 1.2;
     }
 
-    // 依使用者需求放大至 2.5 倍（原 148 -> 355）
-    const baseH = 355 * scale * poseScale;
+    // 依使用者需求從 2.5× (355) 縮小約 1 倍 → 215
+    const baseH = 215 * scale * poseScale;
 
     ctx.save();
-    ctx.translate(x, y + breathe + poseDy);
+    ctx.translate(x + poseDx, y + breathe + poseDy);
     ctx.rotate(poseRot);
 
-    const rim = ctx.createRadialGradient(0, -baseH * 0.56, 16, 0, -baseH * 0.56, baseH * 0.55);
-    rim.addColorStop(0, mood === 'eating_perfect' || mood === 'seeing_perfect'
-      ? 'rgba(255, 204, 102, 0.36)'
-      : 'rgba(255, 178, 88, 0.20)');
-    rim.addColorStop(1, 'rgba(255, 178, 88, 0)');
+    const rim = ctx.createRadialGradient(0, -baseH * 0.56, 10, 0, -baseH * 0.56, baseH * 0.56);
+    if (mood === 'angry') {
+      rim.addColorStop(0, 'rgba(239, 68, 68, 0.34)');
+      rim.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    } else {
+      rim.addColorStop(0, mood === 'eating_perfect' || mood === 'seeing_perfect'
+        ? 'rgba(255, 204, 102, 0.34)'
+        : 'rgba(255, 178, 88, 0.18)');
+      rim.addColorStop(1, 'rgba(255, 178, 88, 0)');
+    }
     ctx.fillStyle = rim;
     ctx.beginPath();
-    ctx.arc(0, -baseH * 0.56, baseH * 0.55, 0, Math.PI * 2);
+    ctx.arc(0, -baseH * 0.56, baseH * 0.56, 0, Math.PI * 2);
     ctx.fill();
 
     if (img) {
@@ -202,30 +240,31 @@
     const lift = (Math.sin(time * 0.009) + 1) * 0.5;
     const tipX = w * 0.02;
     const tipY = -h * 0.44 - lift * (h * 0.08);
+    const len = h * 0.125;
 
     ctx.save();
     ctx.strokeStyle = '#2a1c14';
-    ctx.lineWidth = 4.6;
+    ctx.lineWidth = 3.8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(tipX + 42, tipY + 22);
+    ctx.moveTo(tipX + len, tipY + len * 0.52);
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
     ctx.strokeStyle = '#eab364';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.moveTo(tipX + 42, tipY + 22);
+    ctx.moveTo(tipX + len, tipY + len * 0.52);
     ctx.lineTo(tipX, tipY);
-    ctx.moveTo(tipX + 46, tipY + 14);
-    ctx.lineTo(tipX + 2, tipY - 3);
+    ctx.moveTo(tipX + len + 3, tipY + len * 0.34);
+    ctx.lineTo(tipX + 2, tipY - 2);
     ctx.stroke();
 
     ctx.fillStyle = mood === 'eating_burnt' ? '#362c27' : '#d97706';
     ctx.strokeStyle = '#2a1c14';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
+    ctx.arc(tipX, tipY, 4.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
@@ -238,51 +277,77 @@
     if (mood === 'seeing_perfect' || mood === 'eating_perfect') {
       const pulse = 0.72 + 0.28 * Math.sin(time * 0.009);
       ctx.fillStyle = `rgba(253, 224, 71, ${pulse})`;
-      _drawSparkle(ctx, -w * 0.28, -h * 0.84, 11);
-      _drawSparkle(ctx, w * 0.28, -h * 0.87, 9);
+      _drawSparkle(ctx, -w * 0.28, -h * 0.84, 8);
+      _drawSparkle(ctx, w * 0.28, -h * 0.87, 7);
       if (mood === 'eating_perfect') {
         ctx.fillStyle = `rgba(251, 113, 133, ${0.32 * pulse})`;
         ctx.beginPath();
-        ctx.arc(-w * 0.09, -h * 0.65, 11, 0, Math.PI * 2);
-        ctx.arc(w * 0.09, -h * 0.65, 11, 0, Math.PI * 2);
+        ctx.arc(-w * 0.09, -h * 0.65, 7, 0, Math.PI * 2);
+        ctx.arc(w * 0.09, -h * 0.65, 7, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (mood === 'seeing_good' || mood === 'eating_good') {
-      const bob = Math.sin(time * 0.007) * 4;
+      const bob = Math.sin(time * 0.007) * 3;
       ctx.fillStyle = '#fde68a';
-      ctx.font = 'bold 20px sans-serif';
+      ctx.font = 'bold 16px sans-serif';
       ctx.fillText('♪', w * 0.24, -h * 0.82 + bob);
-    } else if (mood === 'seeing_watery' || mood === 'eating_watery') {
-      const dropY = -h * 0.78 + ((time * 0.015) % 10);
+    } else if (mood === 'seeing_watery' || mood === 'eating_watery' || mood === 'impatient') {
+      const dropY = -h * 0.79 + ((time * 0.015) % 8);
       ctx.fillStyle = '#93c5fd';
       ctx.strokeStyle = '#1e3a8a';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(w * 0.20, dropY - 9);
-      ctx.quadraticCurveTo(w * 0.25, dropY + 3, w * 0.20, dropY + 6);
-      ctx.quadraticCurveTo(w * 0.15, dropY + 3, w * 0.20, dropY - 9);
+      ctx.moveTo(w * 0.22, dropY - 7);
+      ctx.quadraticCurveTo(w * 0.27, dropY + 2, w * 0.22, dropY + 5);
+      ctx.quadraticCurveTo(w * 0.17, dropY + 2, w * 0.22, dropY - 7);
       ctx.fill();
       ctx.stroke();
     } else if (mood === 'seeing_burnt' || mood === 'eating_burnt') {
       ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.2;
       [-w * 0.22, -w * 0.18, -w * 0.14].forEach((lx) => {
         ctx.beginPath();
         ctx.moveTo(lx, -h * 0.88);
         ctx.lineTo(lx, -h * 0.77);
         ctx.stroke();
       });
+    } else if (mood === 'angry') {
+      const pulse = 1 + 0.14 * Math.sin(time * 0.03);
+      const ax = w * 0.25;
+      const ay = -h * 0.84;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.scale(pulse, pulse);
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      _drawAngerVein(ctx);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.4;
+      _drawAngerVein(ctx);
+      ctx.restore();
     }
 
     ctx.restore();
   }
 
-  // ==================== 表弟／表妹幫手繪製（直接切換對應三套原圖） ====================
+  function _drawAngerVein(ctx) {
+    const r = 8;
+    const g = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-r, -g); ctx.quadraticCurveTo(-g, -g, -g, -r);
+    ctx.moveTo(g, -r);  ctx.quadraticCurveTo(g, -g, r, -g);
+    ctx.moveTo(r, g);   ctx.quadraticCurveTo(g, g, g, r);
+    ctx.moveTo(-g, r);  ctx.quadraticCurveTo(-g, g, -r, g);
+    ctx.stroke();
+  }
+
+  // ==================== 表弟／表妹幫手繪製（站在吧台內側） ====================
   function drawHelper(ctx, x, y, scale, helper, outfit, isWorking, time, isMirror) {
     const sprPath = (outfit && outfit.sprite) ? outfit.sprite : helper.sprite;
     const img = getSprite(sprPath);
-    const bob = isWorking ? Math.abs(Math.sin(time * 0.012)) * 4 : Math.sin(time * 0.003) * 1.4;
-    const baseH = (isMirror ? 150 : 255) * scale;
+    const bob = isWorking ? Math.abs(Math.sin(time * 0.012)) * 3.5 : Math.sin(time * 0.003) * 1.2;
+    const baseH = (isMirror ? 150 : 160) * scale;
 
     ctx.save();
     ctx.translate(x, y - bob);

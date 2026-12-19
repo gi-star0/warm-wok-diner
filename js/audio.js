@@ -459,6 +459,13 @@
       this._tone(220, 110, 0.14, 'triangle', 0.16, 0);
       this._tone(587.33, 880, 0.32, 'sine', 0.11, 0.09);
     }
+
+    angryLeave() {
+      // 不滿／送錯餐／久候離開的雙低音警示＋嘆氣氣音
+      this._tone(260, 145, 0.18, 'sawtooth', 0.13, 0);
+      this._tone(195, 110, 0.24, 'sawtooth', 0.12, 0.14);
+      this._noiseBurst(0.28, 'lowpass', 950, 240, 0.14);
+    }
   }
 
   window.WokDiner.Audio = new SoundEngine();
