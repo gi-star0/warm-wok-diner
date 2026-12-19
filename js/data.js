@@ -31,7 +31,7 @@
       cookTime: 8.5,
       tip: '空心菜最怕火小出水！先小中火爆香蒜頭，轉猛火下空心菜與沙茶醬快速翻鍋三次馬上起鍋。',
       plateColor: '#eae3d3',
-      dishImg: './assets/food/dish_shacha_spinach.png',
+      dishImg: './assets/food/dish_garlic_spicy_spinach.png',
       steps: [
         { role: 'aroma', name: '拍碎蒜頭', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f7ead2', shape: 'minced' },
         { role: 'main', name: '青脆空心菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', cookedColor: '#1f7a34', shape: 'leaf' },
@@ -49,7 +49,7 @@
       cookTime: 10.5,
       tip: '中火把老菜脯爆出鹹香，蛋液下鍋邊緣煎到金黃蓬鬆，輕巧翻兩下最古早味！',
       plateColor: '#f6ede0',
-      dishImg: './assets/food/dish_caipu_egg.png',
+      dishImg: './assets/food/dish_basil_caipu_egg.png',
       steps: [
         { role: 'aroma', name: '老菜脯碎', img: './assets/food/ing_garlic.png', icon: '🫚', color: '#8d5b32', shape: 'diced' },
         { role: 'main', name: '金黃蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg', isLiquid: true, liquidColor: '#fbbf24' },
@@ -127,7 +127,7 @@
       fromRegular: 'lin',
       tip: '林師傅的私房靈感！客家酸菜和蒜白一起爆香，微酸帶勁特別解膩下飯。',
       plateColor: '#f5efe6',
-      dishImg: './assets/food/dish_scallion_beef.png',
+      dishImg: './assets/food/dish_pickled_beef.png',
       steps: [
         { role: 'aroma', name: '蒜末紅椒', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5deb3', shape: 'minced' },
         { role: 'main', name: '牛肉與酸菜', img: './assets/food/ing_beef.png', icon: '🥩', color: '#9f3b2c', cookedColor: '#6b321d', shape: 'slice' },
@@ -146,7 +146,7 @@
       fromRegular: 'yun',
       tip: '小芸下班最愛的解壓菜！猛火逼出豆瓣辣香，起鍋撒滿酥脆蒜酥。',
       plateColor: '#eae3d3',
-      dishImg: './assets/food/dish_shacha_spinach.png',
+      dishImg: './assets/food/dish_garlic_spicy_spinach.png',
       steps: [
         { role: 'aroma', name: '辣豆瓣蒜頭', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#d9480f', shape: 'chili' },
         { role: 'main', name: '青脆空心菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2b9348', cookedColor: '#1b6b31', shape: 'leaf' },
@@ -165,7 +165,7 @@
       fromRegular: 'zhiming',
       tip: '志明的宵夜指定版！菜脯蛋多煎出微焦金邊，配九層塔與一點甜辣醬香到犯規。',
       plateColor: '#f6ede0',
-      dishImg: './assets/food/dish_caipu_egg.png',
+      dishImg: './assets/food/dish_basil_caipu_egg.png',
       steps: [
         { role: 'aroma', name: '老菜脯蒜酥', img: './assets/food/ing_garlic.png', icon: '🫚', color: '#8d5b32', shape: 'diced' },
         { role: 'main', name: '厚煎蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#fbbf24', cookedColor: '#d97706', shape: 'egg', isLiquid: true, liquidColor: '#f59e0b' },
@@ -184,7 +184,7 @@
       fromRegular: 'meifeng',
       tip: '美鳳姊說夜冷吃這道最暖胃！黑麻油小火先把老薑片煸捲，再轉大火把雞肉燒得油亮。',
       plateColor: '#261e1b',
-      dishImg: './assets/food/dish_sanbei_chicken.png',
+      dishImg: './assets/food/dish_sesame_sanbei.png',
       steps: [
         { role: 'aroma', name: '麻油老薑片', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#d4a34f', shape: 'ginger' },
         { role: 'main', name: '帶骨雞腿肉', img: './assets/food/ing_chicken.png', icon: '🍗', color: '#dc6b4a', cookedColor: '#8c3519', shape: 'chunk' },
@@ -416,7 +416,8 @@
       name: '小蓁',
       relation: '表妹（高中生）',
       sprite: './assets/char_helper_xiaozhen.png',
-      desc: '週末與晚間來幫忙招待擦桌、補茶水，讓外場更快整理完迎接下一位客人。',
+      desc: '客人耐心低於 45% 時主動奉上熱麥茶補回 +12 秒耐心，並協助收桌結帳！',
+      buffLabel: '🍵 奉茶 +12s 耐心',
       unlockedByDefault: false,
       unlockCost: 450,
       skin: '#f4ccb3',
@@ -437,14 +438,96 @@
     { level: 3, name: '高壓噴射猛火快速爐', cost: 820, desc: '瞬間升溫免久等，完美出鍋額外 +16% 鍋氣小費！', power: 1.15, preheatMult: 1.90, tipBonus: 0.16 }
   ];
 
-  // 店面暖光裝飾（買後真實出現在外場畫面中）
+  // 店面暖光裝飾（手繪水彩原圖＋真實經營增益 Buff）
   const DECOR_ITEMS = [
-    { id: 'maneki', name: '吧台招財貓', cost: 160, desc: '擺在吧台轉角的笑臉招財貓，陪客人一起等菜。', icon: '🐱' },
-    { id: 'lanterns', name: '暖光手繪燈籠串', cost: 260, desc: '吧台上方多掛兩盞暖橘紙燈籠，深夜氣氛更濃。', icon: '🏮' },
-    { id: 'wood_menu', name: '手寫木牌牆面菜單', cost: 220, desc: '掛在木牆上的毛筆字木牌，滿滿老派台灣人情味。', icon: '🪵' },
-    { id: 'plant', name: '窗邊小盆栽', cost: 140, desc: '在門邊擺上翠綠虎尾蘭小盆栽，給小店添點生氣。', icon: '🪴' },
-    { id: 'retro_fan', name: '復古桌角小電扇', cost: 290, desc: '阿嬤家同款復古綠電扇，夏天看火也不悶熱。', icon: '🌀' }
+    { id: 'maneki', name: '吧台招財貓', cost: 160, desc: '擺在吧台轉角的笑臉招財貓，陪客人一起等菜。', icon: '🐱', img: './assets/decor_maneki.png', buffLabel: '小費 +10%', buff: { tipBonus: 0.10 } },
+    { id: 'lanterns', name: '暖光手繪燈籠串', cost: 260, desc: '吧台上方多掛兩盞暖橘紙燈籠，深夜氣氛更濃。', icon: '🏮', img: './assets/decor_lanterns.png', buffLabel: '全體耐心 +5s', buff: { patienceBonus: 5 } },
+    { id: 'wood_menu', name: '手寫木牌牆面菜單', cost: 220, desc: '掛在木牆上的毛筆字木牌，滿滿老派台灣人情味。', icon: '🪵', img: './assets/decor_wood_menu.png', buffLabel: '高價菜點單 +25%', buff: { highPriceBias: 0.25 } },
+    { id: 'plant', name: '窗邊小盆栽', cost: 140, desc: '在門邊擺上翠綠虎尾蘭小盆栽，給小店添點生氣。', icon: '🪴', img: './assets/decor_plant.png', buffLabel: '全體耐心 +4s', buff: { patienceBonus: 4 } },
+    { id: 'retro_fan', name: '復古桌角小電扇', cost: 290, desc: '阿嬤家同款復古綠電扇，夏天看火也不悶熱。', icon: '🌀', img: './assets/decor_retro_fan.png', buffLabel: '燒焦速度 -22%', buff: { burnSlow: 0.22 } }
   ];
+
+  // 特殊夜晚事件（第 3、5、7、9 天觸發，第 10 天 Bonus 後循環出現）
+  const SPECIAL_EVENTS = [
+    {
+      id: 'rainy_night',
+      name: '🌧️ 梅雨深夜',
+      bannerSub: '窗外下起陣雨・暖胃熱炒特別受歡迎',
+      bannerTag: '今晚全體耐心 +6 秒、小費額外 +20%！',
+      hudTag: '🌧️ 梅雨夜・耐心+6s 小費+20%',
+      patienceBonus: 6,
+      tipBonus: 0.20,
+      extraGuests: 0,
+      perfectFlatBonus: 0,
+      visual: 'rain'
+    },
+    {
+      id: 'midnight_rush',
+      name: '🔥 巷口宵夜尖峰',
+      bannerSub: '週五夜人潮湧現・鍋氣全開！',
+      bannerTag: '今晚來客 +1 位，每道 PERFECT 額外 +NT$45 獎金！',
+      hudTag: '🔥 宵夜尖峰・完美+NT$45',
+      patienceBonus: -2,
+      tipBonus: 0,
+      extraGuests: 1,
+      perfectFlatBonus: 45,
+      visual: 'rush'
+    },
+    {
+      id: 'blogger_night',
+      name: '📸 美食部落客暗訪',
+      bannerSub: '聽說今晚有美食達人微服拍片！',
+      bannerTag: '完美料理小費 +35%，炒滿 3 道完美再領 NT$300 口碑獎！',
+      hudTag: '📸 部落客夜・完美小費+35%',
+      patienceBonus: 0,
+      tipBonus: 0.35,
+      extraGuests: 0,
+      perfectFlatBonus: 0,
+      bloggerGoal: 3,
+      bloggerBonus: 300,
+      visual: 'flash'
+    },
+    {
+      id: 'festival_eve',
+      name: '🏮 十日祭前夜',
+      bannerSub: '明天就是開店滿十天紀念日！',
+      bannerTag: '街坊熟客熱情力挺：小費 +25%、熟客好感度加速累積！',
+      hudTag: '🏮 十日祭前夜・小費+25%',
+      patienceBonus: 3,
+      tipBonus: 0.25,
+      extraGuests: 0,
+      perfectFlatBonus: 0,
+      regularDouble: true,
+      visual: 'festive'
+    }
+  ];
+
+  // 客製化微調點單（第 3 天起隨機出現，達成額外領賞金）
+  const CUSTOM_REQUESTS = [
+    {
+      id: 'extra_wokhei',
+      label: '🔥 加重鍋氣（翻鍋 2 次）',
+      bonus: 35,
+      check: (dish) => dish.visual.tier === 'perfect' && (dish.visual.tossCount || 0) >= 2
+    },
+    {
+      id: 'extra_stir',
+      label: '🥄 均勻拌炒（多攪拌）',
+      bonus: 30,
+      check: (dish) => (dish.visual.tier === 'perfect' || dish.visual.tier === 'good') && (dish.visual.totalStir || 0) >= 0.75
+    }
+  ];
+
+  function getNightEvent(night) {
+    if (night === 3) return SPECIAL_EVENTS[0];
+    if (night === 5) return SPECIAL_EVENTS[1];
+    if (night === 7) return SPECIAL_EVENTS[2];
+    if (night === 9) return SPECIAL_EVENTS[3];
+    if (night > 10 && night % 2 === 1) {
+      return SPECIAL_EVENTS[((night - 11) / 2) % SPECIAL_EVENTS.length];
+    }
+    return null;
+  }
 
   // 4 位第 10 天 Bonus 故事解鎖的特別 VIP 顧客（老師、校長、明星、總統）
   const VIP_CUSTOMERS = [
@@ -651,10 +734,13 @@
     WOK_UPGRADES,
     BURNER_UPGRADES,
     DECOR_ITEMS,
+    SPECIAL_EVENTS,
+    CUSTOM_REQUESTS,
     OUTFITS,
     SIGNBOARD_FRAMES,
     SIGNBOARD_EMBLEMS,
     PROTAGONIST_CUSTOMIZATION,
+    getNightEvent,
     getRecipe(id) {
       return RECIPES.find((r) => r.id === id);
     },

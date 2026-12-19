@@ -35,9 +35,18 @@
 
       // 親戚小孩幫手外場動態（站在吧台中央後方，活動範圍限制在吧台內側）
       this.helpers = [
-        { id: 'akai', xNorm: 0.49, targetXNorm: 0.49, bubble: '', bubbleTimer: 0, workingSeat: -1 },
-        { id: 'xiaozhen', xNorm: 0.58, targetXNorm: 0.58, bubble: '', bubbleTimer: 0, workingSeat: -1 }
+        { id: 'akai', xNorm: 0.37, targetXNorm: 0.37, bubble: '', bubbleTimer: 0, workingSeat: -1, teaTargetSeat: -1 },
+        { id: 'xiaozhen', xNorm: 0.56, targetXNorm: 0.56, bubble: '', bubbleTimer: 0, workingSeat: -1, teaTargetSeat: -1 }
       ];
+
+      this.spotlight = null; // 第一口 PERFECT 驚豔特寫演出
+      this.cameraFlash = 0;  // 部落客暗訪夜閃光燈
+      this.rainDrops = Array.from({ length: 28 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        len: 10 + Math.random() * 14,
+        speed: 0.75 + Math.random() * 0.55
+      }));
 
       this.floatingTexts = [];
       this._bindEvents();
@@ -108,14 +117,18 @@
       this.recentCustomerIds = [];
       this.doorOpen = 0;
       this.floatingTexts = [];
-      this.helpers[0].xNorm = 0.49;
-      this.helpers[0].targetXNorm = 0.49;
+      this.helpers[0].xNorm = 0.37;
+      this.helpers[0].targetXNorm = 0.37;
       this.helpers[0].workingSeat = -1;
+      this.helpers[0].teaTargetSeat = -1;
       this.helpers[0].bubble = '';
-      this.helpers[1].xNorm = 0.58;
-      this.helpers[1].targetXNorm = 0.58;
+      this.helpers[1].xNorm = 0.56;
+      this.helpers[1].targetXNorm = 0.56;
       this.helpers[1].workingSeat = -1;
+      this.helpers[1].teaTargetSeat = -1;
       this.helpers[1].bubble = '';
+      this.spotlight = null;
+      this.cameraFlash = 0;
       this._emitChange();
     }
 
@@ -163,6 +176,7 @@
               customerName: s.customer.name,
               isRegular: s.customer.isRegular,
               recipe: s.recipe,
+              customRequest: s.customRequest || null,
               patienceRatio: s.maxPatience > 0 ? Math.max(0, s.patience / s.maxPatience) : 1,
               patienceSec: Math.ceil(s.patience)
             });
@@ -276,7 +290,12 @@
 
         const favUnlocked = unlocked.filter((r) => customer.favorites.includes(r.id));
         const hiddenUnlocked = unlocked.filter((r) => r.unlockType === 'hidden');
-        if (hiddenUnlocked.length > 0 && Math.random() < 0.36) {
+        const highPriceUnlocked = unlocked.filter((r) => r.price >= 180);
+        const decorBuffs = State.getActiveDecorBuffs();
+
+        if (decorBuffs.highPriceBias > 0 && highPriceUnlocked.length > 0 && Math.random() < decorBuffs.highPriceBias) {
+          recipe = highPriceUnlocked[Math.floor(Math.random() * highPriceUnlocked.length)];
+        } else if (hiddenUnlocked.length > 0 && Math.random() < 0.36) {
           recipe = hiddenUnlocked[Math.floor(Math.random() * hiddenUnlocked.length)];
         } else if (favUnlocked.length > 0 && Math.random() < 0.65) {
           recipe = favUnlocked[Math.floor(Math.random() * favUnlocked.length)];
@@ -288,11 +307,19 @@
       const diff = window.WokDiner.State.getDifficultyConfig();
       const maxPatience = diff.patienceSeconds || 45;
 
+      // 第 3 天起偶爾會有客製化微調要求，達成額外領賞金
+      let customRequest = null;
+      if (!this.isBonusDay10 && State.save.night >= 3 && Data.CUSTOM_REQUESTS && Math.random() < 0.30) {
+        customRequest = Data.CUSTOM_REQUESTS[Math.floor(Math.random() * Data.CUSTOM_REQUESTS.length)];
+      }
+
       this.seats[freeSeat] = {
         seatIndex: freeSeat,
         orderId: 'ord_' + Date.now() + '_' + freeSeat,
         customer,
         recipe,
+        customRequest,
+        teaServed: false,
         phase: 'entering', // entering -> waiting_food -> seeing -> eating -> feedback -> waiting_cleanup | leaving_angry
         phaseTimer: 1.05,
         enterProgress: 0,
@@ -316,6 +343,25 @@
 
     update(dt) {
       this.doorOpen = Math.max(0, this.doorOpen - dt * 0.9);
+      this.cameraFlash = Math.max(0, this.cameraFlash - dt * 2.2);
+
+      // 更新第一口 PERFECT 驚豔特寫
+      if (this.spotlight) {
+        this.spotlight.elapsed += dt;
+        if (this.spotlight.elapsed >= this.spotlight.duration) {
+          this.spotlight = null;
+        }
+      }
+
+      // 更新雨夜窗外雨滴
+      this.rainDrops.forEach((d) => {
+        d.y += d.speed * dt;
+        d.x -= d.speed * 0.14 * dt;
+        if (d.y > 1.05 || d.x < -0.05) {
+          d.y = -0.06;
+          d.x = Math.random() * 1.1;
+        }
+      });
 
       // 隨天數加速來客節奏（第 10 天 Bonus 一次穩穩接待一位故事貴賓）
       const diff = window.WokDiner.State.getDifficultyConfig();
@@ -339,7 +385,9 @@
           seat.phaseTimer -= dt;
           if (seat.phaseTimer <= 0) {
             seat.phase = 'waiting_food';
-            seat.bubble = `老闆，一份「${seat.recipe.name}」！`;
+            seat.bubble = seat.customRequest
+              ? `老闆，「${seat.recipe.name}」！${seat.customRequest.label}`
+              : `老闆，一份「${seat.recipe.name}」！`;
             this._emitChange();
           }
         } else if (seat.phase === 'waiting_food') {
@@ -366,7 +414,19 @@
             if (window.WokDiner.Audio) {
               window.WokDiner.Audio.chopsticks();
               if (tier === 'perfect') {
-                window.setTimeout(() => window.WokDiner.Audio.delighted(), 240);
+                const ev = window.WokDiner.State.getTonightEvent();
+                if (ev && ev.visual === 'flash') this.cameraFlash = 1.0;
+                this.spotlight = {
+                  customer: seat.customer,
+                  recipe: seat.recipe,
+                  text: seat.servedDish.visual.wokHeiBonus ? '🔥 鍋氣爆棚・神級第一口！' : '✨ 喔喔喔！就是這個台味！',
+                  elapsed: 0,
+                  duration: 1.45
+                };
+                window.setTimeout(() => {
+                  if (window.WokDiner.Audio.perfectFanfare) window.WokDiner.Audio.perfectFanfare();
+                  else window.WokDiner.Audio.delighted();
+                }, 180);
               }
             }
             this._emitChange();
@@ -385,20 +445,56 @@
         }
       }
 
-      // 更新親戚小孩幫手收桌動作
+      // 更新親戚小孩幫手收桌＋表妹小蓁主動奉熱茶補耐心動作
       const unlockedHelpers = window.WokDiner.State.save.unlockedHelpers;
+
+      // 小蓁偵測耐心低於 45% 的等待客人，主動端熱麥茶補回 +12 秒！
+      const xz = this.helpers[1];
+      if (unlockedHelpers.includes('xiaozhen') && xz.workingSeat === -1 && xz.teaTargetSeat === -1) {
+        const needy = this.seats.find(
+          (s) => s && s.phase === 'waiting_food' && !s.teaServed && s.maxPatience > 0 && (s.patience / s.maxPatience) < 0.45 && s.patience > 2.0
+        );
+        if (needy) {
+          xz.teaTargetSeat = needy.seatIndex;
+          xz.targetXNorm = needy.seatIndex === 0 ? 0.34 : 0.58;
+          xz.bubble = '先喝杯熱麥茶暖暖胃喔🍵';
+          xz.bubbleTimer = 2.0;
+        }
+      }
+
       this.helpers.forEach((h, hIdx) => {
         if (!unlockedHelpers.includes(h.id)) return;
         const step = dt * 0.55;
         if (Math.abs(h.xNorm - h.targetXNorm) > 0.01) {
           h.xNorm += Math.sign(h.targetXNorm - h.xNorm) * Math.min(step, Math.abs(h.targetXNorm - h.xNorm));
+        } else if (h.teaTargetSeat !== -1) {
+          const seat = this.seats[h.teaTargetSeat];
+          if (seat && seat.phase === 'waiting_food' && !seat.teaServed) {
+            seat.teaServed = true;
+            seat.patience = Math.min(seat.maxPatience, seat.patience + 12);
+            seat.bubble = '謝謝小蓁的熱茶～我不急啦！';
+            if (window.WokDiner.Audio && window.WokDiner.Audio.teaPour) {
+              window.WokDiner.Audio.teaPour();
+            }
+            const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
+            this.floatingTexts.push({
+              x: sx,
+              y: this.h * 0.50,
+              text: '🍵 熱茶奉上 +12s',
+              color: '#86efac',
+              life: 1.9
+            });
+            this._emitChange();
+          }
+          h.teaTargetSeat = -1;
+          h.targetXNorm = hIdx === 0 ? 0.37 : 0.56;
         } else if (h.workingSeat !== -1) {
           const seat = this.seats[h.workingSeat];
           if (seat && seat.phase === 'waiting_cleanup') {
             this._completeCheckout(h, seat, hIdx);
           }
           h.workingSeat = -1;
-          h.targetXNorm = hIdx === 0 ? 0.49 : 0.58;
+          h.targetXNorm = hIdx === 0 ? 0.37 : 0.56;
         }
         if (h.bubbleTimer > 0) {
           h.bubbleTimer -= dt;
@@ -450,7 +546,11 @@
       const dish = seat.servedDish;
       const tier = dish.visual.tier;
       const burnerData = Data.BURNER_UPGRADES[State.save.burnerLevel - 1] || Data.BURNER_UPGRADES[0];
+      const decorBuffs = State.getActiveDecorBuffs();
+      const ev = State.getTonightEvent();
       const burnerTip = burnerData.tipBonus || 0;
+      const decorTip = decorBuffs.tipBonus || 0;
+      const evTip = ev ? (ev.tipBonus || 0) : 0;
       const wokHeiExtra = dish.visual.wokHeiBonus ? 0.08 : 0;
 
       // 燒焦菜僅收半價基本餐費（不給小費），拉開廚藝風險回饋
@@ -458,9 +558,39 @@
 
       let tip = 0;
       if (tier === 'perfect') {
-        tip = Math.round(dish.recipe.price * (0.28 + (seat.customer.vipTipBonus || 0) + burnerTip + wokHeiExtra));
+        tip = Math.round(dish.recipe.price * (0.28 + (seat.customer.vipTipBonus || 0) + burnerTip + decorTip + evTip + wokHeiExtra));
+        if (ev && ev.perfectFlatBonus) tip += ev.perfectFlatBonus;
+        State.evening.perfectCount = (State.evening.perfectCount || 0) + 1;
       } else if (tier === 'good') {
-        tip = Math.random() < 0.65 ? Math.round(dish.recipe.price * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4 + burnerTip * 0.5)) : 0;
+        tip = Math.random() < 0.65 ? Math.round(dish.recipe.price * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4 + burnerTip * 0.5 + decorTip + evTip * 0.5)) : 0;
+      }
+
+      const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
+
+      // 客製化微調額外賞金
+      if (seat.customRequest && seat.customRequest.check(dish)) {
+        tip += seat.customRequest.bonus;
+        this.floatingTexts.push({
+          x: sx,
+          y: this.h * 0.50,
+          text: `🔥 客製好評 +NT$${seat.customRequest.bonus}`,
+          color: '#fdba74',
+          life: 2.0
+        });
+      }
+
+      // 美食部落客暗訪夜目標達成獎金
+      if (ev && ev.bloggerGoal && State.evening.perfectCount === ev.bloggerGoal && State.evening.eventBonusEarned === 0) {
+        State.addCash(ev.bloggerBonus);
+        State.evening.eventBonusEarned = ev.bloggerBonus;
+        State.evening.eventName = ev.name;
+        this.floatingTexts.push({
+          x: this.w * 0.5,
+          y: this.h * 0.28,
+          text: `📸 部落客好評賞 +NT$${ev.bloggerBonus}！`,
+          color: '#fef08a',
+          life: 2.6
+        });
       }
 
       const total = base + tip;
@@ -475,7 +605,6 @@
         missReason: dish.visual.missReason || ''
       });
 
-      const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
       this.floatingTexts.push({
         x: sx,
         y: this.h * 0.58,
@@ -512,11 +641,30 @@
       ctx.clearRect(0, 0, w, h);
 
       // 暖光氛圍透入磨砂玻璃
+      const ev = window.WokDiner.State.getTonightEvent();
       const glow = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.5, w * 0.65);
-      glow.addColorStop(0, `rgba(255, 175, 80, ${0.22 + this.doorOpen * 0.14})`);
-      glow.addColorStop(1, 'rgba(30, 14, 6, 0.12)');
+      if (ev && ev.visual === 'rain') {
+        glow.addColorStop(0, `rgba(125, 185, 255, ${0.24 + this.doorOpen * 0.14})`);
+        glow.addColorStop(1, 'rgba(15, 24, 42, 0.26)');
+      } else {
+        glow.addColorStop(0, `rgba(255, 175, 80, ${0.22 + this.doorOpen * 0.14})`);
+        glow.addColorStop(1, 'rgba(30, 14, 6, 0.12)');
+      }
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
+
+      if (ev && ev.visual === 'rain') {
+        ctx.strokeStyle = 'rgba(200, 228, 255, 0.35)';
+        ctx.lineWidth = 1.2;
+        this.rainDrops.forEach((d) => {
+          const rx = d.x * w;
+          const ry = d.y * h;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 2, ry + d.len * 0.7);
+          ctx.stroke();
+        });
+      }
 
       // 模糊人影（走進或入座）
       const Chars = window.WokDiner.Characters;
@@ -551,15 +699,39 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 1. 門拉開時的暖流光影（對應 bg_dining 門位置）
+      // 1. 門拉開時的暖流光影與特殊夜晚氛圍（梅雨夜窗外雨絲／十日祭金點）
+      const ev = window.WokDiner.State.getTonightEvent();
+      if (ev && ev.visual === 'rain') {
+        const dx = cov.offX + 145 * cov.scale;
+        const dy = cov.offY + 382 * cov.scale;
+        const dw = 278 * cov.scale;
+        const dh = 328 * cov.scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(dx, dy, dw, dh);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(30, 58, 95, 0.24)';
+        ctx.fillRect(dx, dy, dw, dh);
+        ctx.strokeStyle = 'rgba(210, 232, 255, 0.55)';
+        ctx.lineWidth = 1.3;
+        this.rainDrops.forEach((d) => {
+          const rx = dx + d.x * dw;
+          const ry = dy + d.y * dh;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 2.6, ry + d.len * cov.scale);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
       if (this.doorOpen > 0.04) {
         ctx.fillStyle = `rgba(147, 197, 253, ${this.doorOpen * 0.16})`;
         ctx.fillRect(cov.offX + 165 * cov.scale, cov.offY + 380 * cov.scale, 130 * cov.scale * this.doorOpen, 320 * cov.scale);
       }
 
       // 2. 背景牆面裝飾與客製看板
-      this._drawActiveDecor(ctx, w, h, save.activeDecor, time, 'back');
-      this._drawWallSignboard(ctx, cov.offX + 560 * cov.scale, cov.offY + 470 * cov.scale, save.signboard);
+      this._drawActiveDecor(ctx, cov, save.activeDecor, time, 'back');
+      this._drawWallSignboard(ctx, cov.offX + 560 * cov.scale, cov.offY + 412 * cov.scale, save.signboard);
 
       // 3. 吧台裡面的表弟／表妹幫手（圖層在背景之上、前景吧台之下）
       const Data = window.WokDiner.Data;
@@ -592,7 +764,7 @@
       }
 
       // 4.5 吧台桌面裝飾（招財貓／小盆栽）
-      this._drawActiveDecor(ctx, w, h, save.activeDecor, time, 'front');
+      this._drawActiveDecor(ctx, cov, save.activeDecor, time, 'front');
 
       // 5. 兩位吧台客人（已縮小約 1 倍）與前景料理盤、耐心倒數條
       const seatXs = [w * 0.27, w * 0.73];
@@ -639,6 +811,11 @@
           window.WokDiner.drawPlatedDish(ctx, plateX, plateY, 28, seat.servedDish.recipe, seat.servedDish.visual, time);
         }
 
+        // 若小蓁奉過熱麥茶，吧台旁畫一杯冒熱氣的小茶杯
+        if (seat.teaServed && seat.phase !== 'leaving_angry') {
+          this._drawHotTeacup(ctx, sx + (i === 0 ? 64 : -64), plateY + 12, time);
+        }
+
         // 等候耐心倒數條
         const headTopY = curY - 215 * charScale;
         if (seat.phase === 'waiting_food' && seat.maxPatience > 0) {
@@ -683,6 +860,85 @@
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
       }
+
+      // 7. 第一口 PERFECT 驚豔特寫橫幅（不阻斷操作點擊）
+      if (this.spotlight) {
+        this._drawPerfectSpotlight(ctx, w, h, this.spotlight, time);
+      }
+
+      // 8. 美食部落客暗訪夜相機閃光
+      if (this.cameraFlash > 0.03) {
+        ctx.fillStyle = `rgba(255, 250, 225, ${this.cameraFlash * 0.45})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 9. 十日祭前夜暖金微粒氛圍
+      if (ev && ev.visual === 'festive') {
+        for (let i = 0; i < 10; i++) {
+          const mx = ((i * 97 + time * 0.014) % w);
+          const my = h * 0.14 + Math.sin(time * 0.002 + i * 1.4) * 28 + (i % 3) * 35;
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.42)';
+          ctx.beginPath();
+          ctx.arc(mx, my, 2 + (i % 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    _drawHotTeacup(ctx, x, y, time) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#573620';
+      ctx.strokeStyle = '#2a180d';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(-7, -8, 14, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.ellipse(0, -7, 5.5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const ph = (time * 0.0018) % 1;
+      ctx.strokeStyle = `rgba(255, 248, 225, ${(1 - ph) * 0.65})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(Math.sin(ph * 6) * 2, -10 - ph * 10);
+      ctx.lineTo(Math.sin(ph * 6 + 1.5) * 2.5, -16 - ph * 10);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawPerfectSpotlight(ctx, w, h, sp, time) {
+      const u = sp.elapsed / sp.duration;
+      const alpha = u < 0.15 ? u / 0.15 : (u > 0.78 ? (1 - u) / 0.22 : 1);
+      const slide = u < 0.16 ? (1 - u / 0.16) * 18 : 0;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      const bw = Math.min(w - 28, 300);
+      const bh = 46;
+      const bx = (w - bw) * 0.5;
+      const by = 18 - slide;
+
+      const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+      grad.addColorStop(0, '#9a3412');
+      grad.addColorStop(0.5, '#d97706');
+      grad.addColorStop(1, '#9a3412');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 999);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fffef0';
+      ctx.font = 'bold 14px "Noto Serif TC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${sp.customer.name}：${sp.text}`, w * 0.5, by + bh * 0.5 + 0.5);
+      ctx.restore();
     }
 
     _drawPatienceBar(ctx, cx, y, ratio, secLeft, time) {
@@ -767,105 +1023,57 @@
       ctx.restore();
     }
 
-    _drawActiveDecor(ctx, w, h, activeDecor, time, layer) {
+    _drawActiveDecor(ctx, cov, activeDecor, time, layer) {
       if (!activeDecor || activeDecor.length === 0) return;
+      const getSp = window.WokDiner.Characters.getSprite;
+      const s = cov.scale;
 
       if (layer !== 'front' && activeDecor.includes('wood_menu')) {
-        // 牆上毛筆木牌菜單
-        const labels = ['牛肉', '菜脯', '三杯'];
-        labels.forEach((lbl, i) => {
-          const x = w * 0.59 + i * 24;
-          const y = h * 0.45;
-          ctx.fillStyle = '#4a2b17';
-          ctx.strokeStyle = '#a36b38';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.roundRect(x - 9, y - 22, 18, 44, 3);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#fde6c4';
-          ctx.font = '10px "Noto Serif TC", serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(lbl[0], x, y - 7);
-          ctx.fillText(lbl[1], x, y + 7);
-        });
-      }
-
-      if (layer !== 'back' && activeDecor.includes('maneki')) {
-        // 吧台角落招財貓
-        const mx = w * 0.14;
-        const my = h * 0.59;
-        ctx.save();
-        ctx.translate(mx, my);
-        ctx.fillStyle = '#fffbeb';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 11, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, -13, 9, 0, Math.PI * 2);
-        ctx.fill();
-        // 舉起的手手
-        const wave = Math.sin(time * 0.005) * 3;
-        ctx.beginPath();
-        ctx.arc(9, -12 + wave, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(-7, -5, 14, 3);
-        ctx.restore();
+        const sp = getSp('./assets/decor_wood_menu.png');
+        if (sp) {
+          const dw = 152 * s;
+          const dh = dw * (sp.naturalHeight / sp.naturalWidth);
+          ctx.drawImage(sp, cov.offX + 492 * s, cov.offY + 462 * s, dw, dh);
+        }
       }
 
       if (layer !== 'front' && activeDecor.includes('lanterns')) {
-        // 額外兩盞低垂暖燈籠
-        [w * 0.22, w * 0.80].forEach((lx, idx) => {
-          const ly = h * 0.23 + Math.sin(time * 0.002 + idx) * 2;
-          const g = ctx.createRadialGradient(lx, ly, 4, lx, ly, 38);
-          g.addColorStop(0, 'rgba(255, 175, 70, 0.55)');
-          g.addColorStop(1, 'rgba(255, 140, 40, 0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(lx, ly, 38, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#f97316';
-          ctx.beginPath();
-          ctx.ellipse(lx, ly, 12, 16, 0, 0, Math.PI * 2);
-          ctx.fill();
-        });
+        const sp = getSp('./assets/decor_lanterns.png');
+        if (sp) {
+          const sway = Math.sin(time * 0.0022) * 3.5;
+          const dw = 158 * s;
+          const dh = dw * (sp.naturalHeight / sp.naturalWidth);
+          ctx.drawImage(sp, cov.offX + 188 * s + sway * 0.3, cov.offY + 266 * s, dw, dh);
+        }
+      }
+
+      if (layer !== 'back' && activeDecor.includes('maneki')) {
+        const sp = getSp('./assets/decor_maneki.png');
+        if (sp) {
+          const bob = Math.sin(time * 0.004) * 1.1;
+          const dw = 72 * s;
+          const dh = dw * (sp.naturalHeight / sp.naturalWidth);
+          // 擺在中央前景木頭桌面，完全不擋住阿凱與客人
+          ctx.drawImage(sp, cov.offX + 344 * s, cov.offY + 840 * s - dh + bob, dw, dh);
+        }
       }
 
       if (layer !== 'back' && activeDecor.includes('plant')) {
-        const px = w * 0.88;
-        const py = h * 0.54;
-        ctx.fillStyle = '#9a3412';
-        ctx.beginPath();
-        ctx.roundRect(px - 10, py, 20, 16, 3);
-        ctx.fill();
-        ctx.fillStyle = '#15803d';
-        [-6, 0, 6].forEach((dx, i) => {
-          ctx.beginPath();
-          ctx.ellipse(px + dx, py - 10 - (i % 2) * 4, 4, 13, dx * 0.04, 0, Math.PI * 2);
-          ctx.fill();
-        });
+        const sp = getSp('./assets/decor_plant.png');
+        if (sp) {
+          const dw = 84 * s;
+          const dh = dw * (sp.naturalHeight / sp.naturalWidth);
+          ctx.drawImage(sp, cov.offX + 586 * s, cov.offY + 738 * s - dh, dw, dh);
+        }
       }
 
       if (layer !== 'front' && activeDecor.includes('retro_fan')) {
-        const fx = w * 0.90;
-        const fy = h * 0.42;
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(fx, fy, 13, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.save();
-        ctx.translate(fx, fy);
-        ctx.rotate(time * 0.012);
-        ctx.fillStyle = 'rgba(110, 231, 183, 0.55)';
-        for (let i = 0; i < 3; i++) {
-          ctx.rotate((Math.PI * 2) / 3);
-          ctx.beginPath();
-          ctx.ellipse(5, 0, 5, 2.5, 0, 0, Math.PI * 2);
-          ctx.fill();
+        const sp = getSp('./assets/decor_retro_fan.png');
+        if (sp) {
+          const dw = 82 * s;
+          const dh = dw * (sp.naturalHeight / sp.naturalWidth);
+          ctx.drawImage(sp, cov.offX + 528 * s, cov.offY + 678 * s - dh, dw, dh);
         }
-        ctx.restore();
       }
     }
 

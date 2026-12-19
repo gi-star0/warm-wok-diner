@@ -25,7 +25,9 @@
     './assets/food/ing_basil.png', './assets/food/ing_peanut.png',
     './assets/food/dish_scallion_beef.png', './assets/food/dish_shacha_spinach.png',
     './assets/food/dish_caipu_egg.png', './assets/food/dish_sanbei_chicken.png',
-    './assets/food/dish_kungpao_chicken.png', './assets/food/dish_ginger_clams.png'
+    './assets/food/dish_kungpao_chicken.png', './assets/food/dish_ginger_clams.png',
+    './assets/food/dish_pickled_beef.png', './assets/food/dish_garlic_spicy_spinach.png',
+    './assets/food/dish_basil_caipu_egg.png', './assets/food/dish_sesame_sanbei.png'
   ].forEach((p) => getFoodSprite(p));
 
   class WokEngine {
@@ -444,6 +446,8 @@
         tier,
         wokHeiBonus,
         missReason,
+        tossCount: this.tossCount,
+        totalStir: this.totalStir,
         gloss: tier === 'perfect' ? 0.95 : tier === 'good' ? 0.68 : tier === 'watery' ? 0.25 : 0.3,
         char,
         wateriness: tier === 'watery' ? 0.65 : 0.08,
@@ -594,7 +598,9 @@
 
             const progState = this.getProgressState();
             if (this.cookProgress > progState.perfectMax + 0.04) {
-              this.burnLevel = Math.min(1, this.burnLevel + dt * 0.18 / wokData.nonstick);
+              const decorBuffs = State.getActiveDecorBuffs();
+              const burnMult = Math.max(0.4, 1 - (decorBuffs.burnSlow || 0));
+              this.burnLevel = Math.min(1, this.burnLevel + dt * 0.18 * burnMult / wokData.nonstick);
             }
           }
         }

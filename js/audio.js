@@ -466,6 +466,20 @@
       this._tone(195, 110, 0.24, 'sawtooth', 0.12, 0.14);
       this._noiseBurst(0.28, 'lowpass', 950, 240, 0.14);
     }
+
+    teaPour() {
+      // 小蓁奉上熱麥茶：溫柔倒茶聲＋清脆茶杯輕響
+      this._noiseBurst(0.36, 'bandpass', 2200, 3400, 0.12);
+      this._tone(1320, 1320, 0.22, 'sine', 0.08, 0.18);
+      this._tone(1760, 1760, 0.26, 'triangle', 0.06, 0.26);
+    }
+
+    perfectFanfare() {
+      // 第一口完美驚豔特寫音效
+      [587.33, 739.99, 880, 1174.66].forEach((f, i) => {
+        this._tone(f, f, 0.36, 'triangle', 0.085, i * 0.055);
+      });
+    }
   }
 
   window.WokDiner.Audio = new SoundEngine();

@@ -102,6 +102,9 @@
         lostCount: 0,
         baseEarned: 0,
         tipsEarned: 0,
+        eventBonusEarned: 0,
+        perfectCount: 0,
+        eventName: '',
         dishesCooked: [],
         newFeedbacks: []
       };
@@ -133,12 +136,38 @@
       this.persist();
     }
 
+    getActiveDecorBuffs() {
+      const Data = window.WokDiner.Data;
+      const buffs = { tipBonus: 0, patienceBonus: 0, burnSlow: 0, highPriceBias: 0 };
+      if (!Data || !Data.DECOR_ITEMS) return buffs;
+      (this.save.activeDecor || []).forEach((id) => {
+        const item = Data.DECOR_ITEMS.find((d) => d.id === id);
+        if (!item || !item.buff) return;
+        buffs.tipBonus += item.buff.tipBonus || 0;
+        buffs.patienceBonus += item.buff.patienceBonus || 0;
+        buffs.burnSlow += item.buff.burnSlow || 0;
+        buffs.highPriceBias += item.buff.highPriceBias || 0;
+      });
+      buffs.burnSlow = Math.min(0.45, buffs.burnSlow);
+      return buffs;
+    }
+
+    getTonightEvent(nightOpt) {
+      const n = nightOpt || this.save.night;
+      if (n === 10 && !this.save.bonusDay10Completed) return null;
+      return window.WokDiner.Data.getNightEvent ? window.WokDiner.Data.getNightEvent(n) : null;
+    }
+
     isBonusDay10() {
       return this.save.night === 10 && !this.save.bonusDay10Completed;
     }
 
     getDifficultyConfig(nightOpt) {
       const n = nightOpt || this.save.night;
+      const decor = this.getActiveDecorBuffs();
+      const ev = this.getTonightEvent(n);
+      const patBonus = decor.patienceBonus + (ev ? (ev.patienceBonus || 0) : 0);
+
       if (n === 10 && !this.save.bonusDay10Completed) {
         return {
           guests: 4,
@@ -147,8 +176,9 @@
           perfectMin: 0.56,
           perfectMax: 0.84,
           cookSpeed: 1.15,
-          patienceSeconds: 55,
-          isBonus: true
+          patienceSeconds: 55 + Math.max(0, decor.patienceBonus),
+          isBonus: true,
+          event: null
         };
       }
       if (n === 1) {
@@ -159,18 +189,21 @@
           perfectMin: 0.52,
           perfectMax: 0.86,
           cookSpeed: 1.0,
-          patienceSeconds: 68,
-          isBonus: false
+          patienceSeconds: 68 + patBonus,
+          isBonus: false,
+          event: null
         };
       }
-      const guests = n === 2 ? 4 : n <= 4 ? 5 : n <= 6 ? 6 : n <= 8 ? 7 : n <= 10 ? 8 : 9;
+      const baseGuests = n === 2 ? 4 : n <= 4 ? 5 : n <= 6 ? 6 : n <= 8 ? 7 : n <= 10 ? 8 : 9;
+      const guests = baseGuests + (ev ? (ev.extraGuests || 0) : 0);
       const spawnMin = Math.max(0.85, 3.0 - (n - 2) * 0.30);
       const spawnMax = Math.max(1.45, 4.4 - (n - 2) * 0.38);
       const perfectMin = Math.min(0.60, 0.54 + (n - 1) * 0.008);
       const perfectMax = Math.max(0.79, 0.86 - (n - 1) * 0.008);
       const cookSpeed = Math.min(1.32, 1.0 + (n - 1) * 0.032);
-      const patienceSeconds = n === 2 ? 50 : n <= 4 ? 44 : n <= 6 ? 38 : n <= 8 ? 34 : 30;
-      return { guests, spawnMin, spawnMax, perfectMin, perfectMax, cookSpeed, patienceSeconds, isBonus: false };
+      const basePat = n === 2 ? 50 : n <= 4 ? 44 : n <= 6 ? 38 : n <= 8 ? 34 : 30;
+      const patienceSeconds = Math.max(24, basePat + patBonus);
+      return { guests, spawnMin, spawnMax, perfectMin, perfectMax, cookSpeed, patienceSeconds, isBonus: false, event: ev };
     }
 
     getGuestsPerNight() {
@@ -196,8 +229,10 @@
       const reg = this.save.regulars[customerId];
       if (!reg) return false;
       reg.visits += 1;
+      const ev = this.getTonightEvent();
+      const mult = ev && ev.regularDouble ? 1.6 : 1.0;
       if (tier === 'perfect' || tier === 'good') {
-        reg.satisfied += tier === 'perfect' ? 1 : 0.7;
+        reg.satisfied += (tier === 'perfect' ? 1 : 0.7) * mult;
       }
 
       let newlyTriggered = false;

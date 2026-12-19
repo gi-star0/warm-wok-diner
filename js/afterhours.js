@@ -248,8 +248,9 @@
           </div>
           <div class="receipt-row"><span>料理基本餐費</span><span>NT$ ${ev.baseEarned}</span></div>
           <div class="receipt-row"><span>客人稱讚小費</span><span>NT$ ${ev.tipsEarned}</span></div>
+          ${ev.eventBonusEarned > 0 ? `<div class="receipt-row" style="color:#b45309;"><span>特殊夜晚獎勵（${ev.eventName}）</span><span>NT$ ${ev.eventBonusEarned}</span></div>` : ''}
           ${ev.lostCount > 0 ? `<div class="receipt-row" style="color:#b91c1c;"><span>超時／送錯餐離開</span><span>${ev.lostCount} 位</span></div>` : ''}
-          <div class="receipt-row total"><span>今晚總收入</span><span>NT$ ${total}</span></div>
+          <div class="receipt-row total"><span>今晚總收入</span><span>NT$ ${total + (ev.eventBonusEarned || 0)}</span></div>
         </div>
         ${feedbackBanner}
         <div class="notebook-paper">
@@ -333,7 +334,16 @@
         `;
       }).join('');
 
-      sub.innerHTML = `<div class="nb-heading"><span>📒 掌勺備忘錄</span></div>${itemsHtml}`;
+      const stampsHtml = Data.RECIPES.map((r) => {
+        const done = State.save.unlockedRecipes.includes(r.id);
+        return `<span class="stamp-dot ${done ? 'done' : ''}" title="${done ? r.name : '尚未解鎖'}">${done ? '💮' : '○'}</span>`;
+      }).join('');
+
+      sub.innerHTML = `
+        <div class="nb-heading"><span>📒 掌勺備忘錄</span><span style="font-size:11.5px;color:#9a3412;">${State.save.unlockedRecipes.length}/${Data.RECIPES.length}</span></div>
+        <div class="stamp-strip">${stampsHtml}</div>
+        ${itemsHtml}
+      `;
 
       sub.querySelectorAll('.nb-dish-thumb').forEach((c) => {
         const r = Data.getRecipe(c.dataset.recipe);
@@ -476,8 +486,9 @@
         const active = save.activeDecor.includes(d.id);
         return `
           <div class="shop-row">
+            ${d.img ? `<img src="${d.img}" alt="${d.name}" class="shop-decor-thumb">` : ''}
             <div class="shop-row-info">
-              <h4>${d.icon} ${d.name}</h4>
+              <h4>${d.icon} ${d.name} <span class="buff-pill">✨ ${d.buffLabel}</span></h4>
               <p>${d.desc}</p>
             </div>
             ${owned
@@ -509,7 +520,7 @@
           <div class="ah-card-title"><span>🏮 親戚幫手與店面佈置</span></div>
           <div class="shop-row">
             <div class="shop-row-info">
-              <h4>👧 請表妹「${xz.name}」來幫忙</h4>
+              <h4>👧 請表妹「${xz.name}」來幫忙 <span class="buff-pill">${xz.buffLabel || '🍵 奉茶 +12s 耐心'}</span></h4>
               <p>${xz.desc}</p>
             </div>
             <button class="btn-buy ${xzOwned ? 'owned' : ''}" id="btn-hire-xz" ${xzOwned || save.cash < xz.unlockCost ? 'disabled' : ''}>

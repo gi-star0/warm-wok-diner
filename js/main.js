@@ -340,10 +340,21 @@
     _showDayBanner(isBonus) {
       const State = window.WokDiner.State;
       const sign = State.save.signboard;
+      const ev = isBonus ? null : State.getTonightEvent();
       const banner = document.getElementById('day-banner');
-      document.getElementById('day-banner-sub').textContent = isBonus ? '十日祭特別夜・VIP 故事關卡' : `${sign.name}・點燈開灶`;
-      document.getElementById('day-banner-title').textContent = isBonus ? '⭐ 第 10 天 BONUS' : `🏮 第 ${State.save.night} 天營業`;
-      document.getElementById('day-banner-tagline').textContent = isBonus ? '今晚有四位特別貴賓微服造訪！' : (sign.tagline || '一盞暖燈・一鍋好味');
+      if (isBonus) {
+        document.getElementById('day-banner-sub').textContent = '十日祭特別夜・VIP 故事關卡';
+        document.getElementById('day-banner-title').textContent = '⭐ 第 10 天 BONUS';
+        document.getElementById('day-banner-tagline').textContent = '今晚有四位特別貴賓微服造訪！';
+      } else if (ev) {
+        document.getElementById('day-banner-sub').textContent = `第 ${State.save.night} 天特別夜・${ev.bannerSub}`;
+        document.getElementById('day-banner-title').textContent = ev.name;
+        document.getElementById('day-banner-tagline').textContent = ev.bannerTag;
+      } else {
+        document.getElementById('day-banner-sub').textContent = `${sign.name}・點燈開灶`;
+        document.getElementById('day-banner-title').textContent = `🏮 第 ${State.save.night} 天營業`;
+        document.getElementById('day-banner-tagline').textContent = sign.tagline || '一盞暖燈・一鍋好味';
+      }
 
       banner.classList.remove('hidden');
       banner.style.animation = 'none';
@@ -471,6 +482,13 @@
         : `第 ${State.save.night} 天`;
       document.getElementById('hud-cash').textContent = State.save.cash;
 
+      const evPill = document.getElementById('hud-event-pill');
+      if (evPill) {
+        const ev = State.getTonightEvent();
+        evPill.classList.toggle('hidden', !ev);
+        if (ev) evPill.textContent = ev.hudTag;
+      }
+
       const total = this.dining.totalGuestsTonight;
       const done = this.dining.completedGuests;
       const active = (this.dining.seats[0] ? 1 : 0) + (this.dining.seats[1] ? 1 : 0);
@@ -528,6 +546,7 @@
               <span class="ob-timer ${pCls}" data-order-sec="${ord.id}">${ord.patienceSec}s</span>
             </div>
             <div class="ob-dish">${ord.recipe.name}</div>
+            ${ord.customRequest ? `<span class="ob-custom-tag">${ord.customRequest.label}</span>` : ''}
             <div class="ob-patience-track">
               <div class="ob-patience-fill ${pCls}" data-order-patience="${ord.id}" style="width:${pct}%"></div>
             </div>
@@ -564,7 +583,7 @@
           return `
             <button class="cook-pick-chip ${isSel ? 'active' : ''}" data-chip-order="${ord.id}">
               <span class="chip-seat">${ord.customerName}${isAbandoned ? '·已離座' : ''}</span>
-              <span>${ord.recipe.name}</span>
+              <span>${ord.recipe.name}${ord.customRequest ? '★' : ''}</span>
             </button>
           `;
         }).join('');

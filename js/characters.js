@@ -33,7 +33,12 @@
     './assets/char_vip_principal.png',
     './assets/char_vip_teacher.png',
     './assets/char_vip_star.png',
-    './assets/char_vip_president.png'
+    './assets/char_vip_president.png',
+    './assets/decor_maneki.png',
+    './assets/decor_lanterns.png',
+    './assets/decor_wood_menu.png',
+    './assets/decor_plant.png',
+    './assets/decor_retro_fan.png'
   ];
 
   const spriteCache = new Map();
@@ -276,15 +281,23 @@
 
     if (mood === 'seeing_perfect' || mood === 'eating_perfect') {
       const pulse = 0.72 + 0.28 * Math.sin(time * 0.009);
+      // 驚豔眼眸星芒 + 暖金光芒 + 紅暈腮紅
       ctx.fillStyle = `rgba(253, 224, 71, ${pulse})`;
-      _drawSparkle(ctx, -w * 0.28, -h * 0.84, 8);
-      _drawSparkle(ctx, w * 0.28, -h * 0.87, 7);
+      _drawSparkle(ctx, -w * 0.28, -h * 0.84, 9);
+      _drawSparkle(ctx, w * 0.29, -h * 0.86, 8);
+      _drawSparkle(ctx, -w * 0.09, -h * 0.72, 4.5 * (0.85 + 0.25 * pulse));
+      _drawSparkle(ctx, w * 0.09, -h * 0.72, 4.5 * (0.85 + 0.25 * pulse));
+      ctx.fillStyle = `rgba(251, 113, 133, ${0.42 * pulse})`;
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.13, -h * 0.64, 8, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(w * 0.13, -h * 0.64, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
       if (mood === 'eating_perfect') {
-        ctx.fillStyle = `rgba(251, 113, 133, ${0.32 * pulse})`;
-        ctx.beginPath();
-        ctx.arc(-w * 0.09, -h * 0.65, 7, 0, Math.PI * 2);
-        ctx.arc(w * 0.09, -h * 0.65, 7, 0, Math.PI * 2);
-        ctx.fill();
+        const bob = Math.sin(time * 0.01) * 4;
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.fillText('♪', -w * 0.34, -h * 0.68 + bob);
+        ctx.fillText('✨', w * 0.24, -h * 0.68 - bob);
       }
     } else if (mood === 'seeing_good' || mood === 'eating_good') {
       const bob = Math.sin(time * 0.007) * 3;
@@ -303,27 +316,56 @@
       ctx.fill();
       ctx.stroke();
     } else if (mood === 'seeing_burnt' || mood === 'eating_burnt') {
-      ctx.strokeStyle = '#94a3b8';
+      // 動漫式藍灰陰影罩頂＋豎條黑線＋冷汗（不蓋住五官）
+      const g = ctx.createLinearGradient(0, -h * 0.90, 0, -h * 0.70);
+      g.addColorStop(0, 'rgba(30, 41, 59, 0.56)');
+      g.addColorStop(1, 'rgba(30, 41, 59, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.80, w * 0.24, h * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 2.2;
-      [-w * 0.22, -w * 0.18, -w * 0.14].forEach((lx) => {
+      [-w * 0.20, -w * 0.15, -w * 0.10, w * 0.10, w * 0.15].forEach((lx) => {
         ctx.beginPath();
-        ctx.moveTo(lx, -h * 0.88);
-        ctx.lineTo(lx, -h * 0.77);
+        ctx.moveTo(lx, -h * 0.90);
+        ctx.lineTo(lx, -h * 0.78);
         ctx.stroke();
       });
+      // 大滴冷汗
+      const dropY = -h * 0.76 + ((time * 0.018) % 9);
+      ctx.fillStyle = '#bae6fd';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.20, dropY - 8);
+      ctx.quadraticCurveTo(w * 0.26, dropY + 2, w * 0.20, dropY + 6);
+      ctx.quadraticCurveTo(w * 0.14, dropY + 2, w * 0.20, dropY - 8);
+      ctx.fill();
+      ctx.stroke();
     } else if (mood === 'angry') {
-      const pulse = 1 + 0.14 * Math.sin(time * 0.03);
-      const ax = w * 0.25;
+      // 動漫式暗紅怒氣陰影罩頂＋跳動 💢 青筋（不擋五官）
+      const g = ctx.createLinearGradient(0, -h * 0.90, 0, -h * 0.70);
+      g.addColorStop(0, 'rgba(127, 29, 29, 0.62)');
+      g.addColorStop(1, 'rgba(127, 29, 29, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.80, w * 0.24, h * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pulse = 1 + 0.16 * Math.sin(time * 0.032);
+      const ax = w * 0.24;
       const ay = -h * 0.84;
       ctx.save();
       ctx.translate(ax, ay);
       ctx.scale(pulse, pulse);
       ctx.strokeStyle = '#7f1d1d';
-      ctx.lineWidth = 4.2;
+      ctx.lineWidth = 4.6;
       ctx.lineCap = 'round';
       _drawAngerVein(ctx);
       ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.6;
       _drawAngerVein(ctx);
       ctx.restore();
     }
@@ -396,6 +438,7 @@
   }
 
   window.WokDiner.Characters = {
+    getSprite,
     drawProtagonist,
     drawCustomer,
     drawFrostedSilhouette,
