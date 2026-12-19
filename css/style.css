@@ -733,10 +733,57 @@ html, body {
 .ob-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 5px;
   font-size: 11px;
   color: #7c4d25;
   font-weight: 700;
+}
+
+.ob-timer {
+  font-size: 10px;
+  font-weight: 700;
+  color: #15803d;
+  font-variant-numeric: tabular-nums;
+}
+
+.ob-timer.warn {
+  color: #b45309;
+}
+
+.ob-timer.urgent {
+  color: #dc2626;
+}
+
+.ob-patience-track {
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(120, 72, 32, 0.2);
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.ob-patience-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: #22c55e;
+  transition: width 0.15s linear, background-color 0.2s ease;
+}
+
+.ob-patience-fill.warn {
+  background: #f59e0b;
+}
+
+.ob-patience-fill.urgent {
+  background: #ef4444;
+  animation: urgentBlink 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes urgentBlink {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
 }
 
 .ob-dish {
@@ -1096,6 +1143,10 @@ html, body {
 }
 
 /* ==================== 視角 B：外場吧台 ==================== */
+#view-dining {
+  background: #120b07;
+}
+
 #dining-canvas {
   position: relative;
   z-index: 4;
