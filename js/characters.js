@@ -25,11 +25,23 @@
     './assets/char_helper_xiaozhen_khaki.png',
     './assets/char_helper_xiaozhen_school.png',
     './assets/char_cust_lin.png',
+    './assets/char_cust_lin_happy.png',
+    './assets/char_cust_lin_angry.png',
     './assets/char_cust_yun.png',
+    './assets/char_cust_yun_happy.png',
+    './assets/char_cust_yun_angry.png',
     './assets/char_cust_zhiming.png',
+    './assets/char_cust_zhiming_happy.png',
+    './assets/char_cust_zhiming_angry.png',
     './assets/char_cust_meifeng.png',
+    './assets/char_cust_meifeng_happy.png',
+    './assets/char_cust_meifeng_angry.png',
     './assets/char_cust_aqiang.png',
+    './assets/char_cust_aqiang_happy.png',
+    './assets/char_cust_aqiang_angry.png',
     './assets/char_cust_xiaomei.png',
+    './assets/char_cust_xiaomei_happy.png',
+    './assets/char_cust_xiaomei_angry.png',
     './assets/char_vip_principal.png',
     './assets/char_vip_teacher.png',
     './assets/char_vip_star.png',
@@ -143,31 +155,18 @@
 
       if (accOverlay) {
         if (accObj.id === 'cap') {
-          const isShortF = isFemale && hairObj.id === 'short';
-          const isClassicF = isFemale && hairObj.id === 'classic';
-          const capW = drawW * (isFemale ? 0.39 : 0.38);
-          const capH = capW * (isFemale ? 0.65 : 0.64);
-          const capX = isFemale ? dx + drawW * 0.328 : dx + drawW * 0.318;
-          const capY = isFemale
-            ? (isClassicF ? dy + drawH * 0.032 : (isShortF ? dy + drawH * 0.044 : dy + drawH * 0.042))
-            : dy + drawH * 0.040;
-          const rotRad = (isFemale ? -6.5 : -2.0) * (Math.PI / 180);
-          ctx.save();
-          ctx.translate(capX + capW * 0.5, capY + capH * 0.5);
-          ctx.rotate(rotRad);
-          ctx.drawImage(accOverlay, -capW * 0.5, -capH * 0.5, capW, capH);
-          ctx.restore();
+          if (isFemale) {
+            const capOffsetY = hairObj.id === 'classic' ? -0.013 : (hairObj.id === 'short' ? -0.006 : -0.010);
+            ctx.drawImage(accOverlay, dx - drawW * 0.032, dy + drawH * capOffsetY, drawW * 1.045, drawH * 1.02);
+          } else {
+            ctx.drawImage(accOverlay, dx - drawW * 0.035, dy - drawH * 0.006, drawW * 1.03, drawH * 1.02);
+          }
         } else if (accObj.id === 'towel') {
-          const towW = drawW * 0.142;
-          const towH = towW * (accOverlay.naturalHeight / accOverlay.naturalWidth) * 0.88;
-          const towX = isFemale ? dx + drawW * 0.300 : dx + drawW * 0.270;
-          const towY = isFemale ? dy + drawH * 0.422 : dy + drawH * 0.408;
-          const rotRad = (isFemale ? 18 : 15) * (Math.PI / 180);
-          ctx.save();
-          ctx.translate(towX + towW * 0.5, towY + towH * 0.5);
-          ctx.rotate(rotRad);
-          ctx.drawImage(accOverlay, -towW * 0.5, -towH * 0.5, towW, towH);
-          ctx.restore();
+          if (isFemale) {
+            ctx.drawImage(accOverlay, dx, dy, drawW, drawH);
+          } else {
+            ctx.drawImage(accOverlay, dx - drawW * 0.028, dy - drawH * 0.012, drawW * 1.01, drawH * 1.00);
+          }
         }
       }
     }
@@ -175,9 +174,17 @@
     ctx.restore();
   }
 
-  // ==================== 外場客人繪製（縮小約 1 倍，吧台比例自然舒服） ====================
+  // ==================== 外場客人繪製（支援手繪原本／開心／生氣三種表情差分） ====================
   function drawCustomer(ctx, x, y, scale, customer, mood, time) {
-    const img = getSprite(customer.sprite);
+    const isHappyMood = mood === 'seeing_perfect' || mood === 'eating_perfect' || mood === 'seeing_good' || mood === 'eating_good';
+    const isAngryMood = mood === 'angry' || mood === 'seeing_burnt' || mood === 'eating_burnt' || mood === 'impatient';
+    const chosenPath = (isHappyMood && customer.spriteHappy)
+      ? customer.spriteHappy
+      : (isAngryMood && customer.spriteAngry)
+        ? customer.spriteAngry
+        : customer.sprite;
+    const hasCustomExpr = chosenPath !== customer.sprite;
+    const img = getSprite(chosenPath) || getSprite(customer.sprite);
     const breathe = Math.sin(time * 0.0024 + customer.id.length) * 1.4;
 
     let poseDx = 0;
@@ -235,7 +242,7 @@
       if (mood && mood.startsWith('eating_')) {
         _drawAnimatedChopsticks(ctx, drawW, drawH, mood, time);
       }
-      _drawReactionOverlay(ctx, drawW, drawH, mood, time);
+      _drawReactionOverlay(ctx, drawW, drawH, mood, time, hasCustomExpr);
     }
 
     ctx.restore();
@@ -275,7 +282,7 @@
     ctx.restore();
   }
 
-  function _drawReactionOverlay(ctx, w, h, mood, time) {
+  function _drawReactionOverlay(ctx, w, h, mood, time, hasCustomExpr) {
     if (!mood || mood === 'waiting') return;
     ctx.save();
 
@@ -316,18 +323,20 @@
       ctx.fill();
       ctx.stroke();
     } else if (mood === 'seeing_burnt' || mood === 'eating_burnt') {
-      // 動漫式藍灰陰影罩頂＋豎條黑線＋冷汗（不蓋住五官）
-      const g = ctx.createLinearGradient(0, -h * 0.90, 0, -h * 0.70);
-      g.addColorStop(0, 'rgba(30, 41, 59, 0.56)');
-      g.addColorStop(1, 'rgba(30, 41, 59, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(0, -h * 0.80, w * 0.24, h * 0.11, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // 有獨立生氣表情原圖時，僅在旁側補冷汗與豎線不遮臉
+      if (!hasCustomExpr) {
+        const g = ctx.createLinearGradient(0, -h * 0.90, 0, -h * 0.70);
+        g.addColorStop(0, 'rgba(30, 41, 59, 0.56)');
+        g.addColorStop(1, 'rgba(30, 41, 59, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(0, -h * 0.80, w * 0.24, h * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 2.2;
-      [-w * 0.20, -w * 0.15, -w * 0.10, w * 0.10, w * 0.15].forEach((lx) => {
+      [-w * 0.24, -w * 0.20, -w * 0.16].forEach((lx) => {
         ctx.beginPath();
         ctx.moveTo(lx, -h * 0.90);
         ctx.lineTo(lx, -h * 0.78);
@@ -345,18 +354,20 @@
       ctx.fill();
       ctx.stroke();
     } else if (mood === 'angry') {
-      // 動漫式暗紅怒氣陰影罩頂＋跳動 💢 青筋（不擋五官）
-      const g = ctx.createLinearGradient(0, -h * 0.90, 0, -h * 0.70);
-      g.addColorStop(0, 'rgba(127, 29, 29, 0.62)');
-      g.addColorStop(1, 'rgba(127, 29, 29, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(0, -h * 0.80, w * 0.24, h * 0.11, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // 有獨立生氣表情原圖時，不蓋暗紅遮罩，只留右上角跳動 💢 青筋
+      if (!hasCustomExpr) {
+        const g = ctx.createLinearGradient(0, -h * 0.90, 0, -h * 0.70);
+        g.addColorStop(0, 'rgba(127, 29, 29, 0.62)');
+        g.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(0, -h * 0.80, w * 0.24, h * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       const pulse = 1 + 0.16 * Math.sin(time * 0.032);
-      const ax = w * 0.24;
-      const ay = -h * 0.84;
+      const ax = w * 0.20;
+      const ay = -h * 0.86;
       ctx.save();
       ctx.translate(ax, ay);
       ctx.scale(pulse, pulse);
