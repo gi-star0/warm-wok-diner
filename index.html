@@ -78,7 +78,25 @@
               </div>
             </div>
 
-            <!-- 炒鍋互動主舞台（平常清爽無文字干擾，僅在需要翻炒時特別提示） -->
+            <!-- 第一天限定系統提示（第二天起自動隱藏） -->
+            <div id="chef-whisper-wrap" class="hidden">
+              <div id="chef-whisper">點選上方客人的點單，開火熱鍋吧。</div>
+            </div>
+
+            <!-- 炒菜進度條（進入 GOLDEN PERFECT 區間即可判定為 perfect） -->
+            <div id="cook-progress-wrap" class="cook-progress-wrap hidden">
+              <div class="cp-header">
+                <span class="cp-title">炒鍋火候進度</span>
+                <span id="cp-status" class="cp-status">攪拌加熱中</span>
+              </div>
+              <div class="cp-track">
+                <div id="cp-perfect-zone" class="cp-perfect-zone"><span>PERFECT</span></div>
+                <div id="cp-fill" class="cp-fill"></div>
+                <div id="cp-cursor" class="cp-cursor"></div>
+              </div>
+            </div>
+
+            <!-- 炒鍋互動主舞台（支援拖動攪拌＋向上甩鍋翻炒） -->
             <div id="kitchen-wok-stage">
               <canvas id="wok-canvas"></canvas>
               <div id="swipe-hint-pill" class="hidden">🔥 趁熱向上滑動翻鍋！</div>
@@ -338,6 +356,19 @@
           <div class="shutter-bottom-bar">
             <span id="shutter-label">鐵門拉下・今日辛苦了</span>
           </div>
+        </div>
+      </div>
+
+      <!-- 第 10 天 Bonus 故事劇情對話視窗 -->
+      <div id="story-overlay" class="story-overlay hidden" role="dialog" aria-modal="true">
+        <div class="story-backdrop"></div>
+        <div class="story-portrait-wrap">
+          <img id="story-portrait" src="" alt="劇情角色">
+        </div>
+        <div class="story-dialog-card">
+          <div id="story-speaker" class="story-speaker">表弟 阿凱</div>
+          <p id="story-text" class="story-text"></p>
+          <button id="btn-story-next" class="btn-warm-primary" style="padding:10px 14px;font-size:14px;">繼續 ▶</button>
         </div>
       </div>
     </div>
