@@ -914,6 +914,50 @@
     }
   ];
 
+  // 鑽石專屬・內場 UI 介面造型（僅限鑽石購買，均 100+ 鑽石，可愛甜美最高價！）
+  const KITCHEN_UI_SKINS = [
+    {
+      id: 'classic',
+      name: '經典暖光內場 UI',
+      icon: '🏮',
+      gemCost: 0,
+      thumb: null,
+      buffLabel: '預設暖木',
+      buff: {},
+      desc: '樸實親切的台灣深夜暖木灶台介面。'
+    },
+    {
+      id: 'minimal',
+      name: '日系簡約內場 UI',
+      icon: '🌿',
+      gemCost: 120,
+      thumb: './assets/thumb_kui_minimal.jpg',
+      buffLabel: '燒焦速度 -8%',
+      buff: { burnSlow: 0.08 },
+      desc: '暖白無印奶油面板、深藍火力鍵與溫潤陶橘滑動開關。'
+    },
+    {
+      id: 'industrial',
+      name: '復古工業內場 UI',
+      icon: '⚙️',
+      gemCost: 168,
+      thumb: './assets/thumb_kui_industrial.jpg',
+      buffLabel: '小費 +8%',
+      buff: { tipBonus: 0.08 },
+      desc: '鉚釘鍛鐵控制台、暖橘指示燈火力鈕與金屬古銅操縱面板。'
+    },
+    {
+      id: 'girly',
+      name: '可愛甜美內場 UI',
+      icon: '🎀',
+      gemCost: 228,
+      thumb: './assets/thumb_kui_girly.jpg',
+      buffLabel: '小費 +10%・耐心 +4s',
+      buff: { tipBonus: 0.10, patienceBonus: 4 },
+      desc: '最高階鑽石限定！草莓奶油蕾絲虛線面板、愛心編號格與粉紅蝴蝶結點單卡。'
+    }
+  ];
+
   function getPartPrice(themeId, partId) {
     const t = SHOP_THEMES.find((x) => x.id === themeId);
     if (t && t.partPrices && typeof t.partPrices[partId] === 'number') {
@@ -944,6 +988,7 @@
     MILESTONE_QUESTS,
     DIAMOND_EXCHANGES,
     DIAMOND_DECOR_SLOTS,
+    KITCHEN_UI_SKINS,
     getPartPrice,
     getNightEvent,
     getRecipe(id) {

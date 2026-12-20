@@ -26,6 +26,8 @@
       activeDecor: [],
       unlockedDiamondItems: [],
       activeDiamondItems: [],
+      unlockedKitchenUIs: ['classic'],
+      activeKitchenUI: 'classic',
       unlockedThemes: ['classic'],
       unlockedShopParts: {
         classic: [...ALL_PART_IDS],
@@ -145,6 +147,12 @@
       gems: typeof parsed.gems === 'number' && !isNaN(parsed.gems) ? Math.max(0, Math.round(parsed.gems)) : def.gems,
       unlockedDiamondItems: Array.isArray(parsed.unlockedDiamondItems) ? parsed.unlockedDiamondItems : [],
       activeDiamondItems: Array.isArray(parsed.activeDiamondItems) ? parsed.activeDiamondItems : [],
+      unlockedKitchenUIs: Array.isArray(parsed.unlockedKitchenUIs)
+        ? (parsed.unlockedKitchenUIs.includes('classic') ? parsed.unlockedKitchenUIs : ['classic', ...parsed.unlockedKitchenUIs])
+        : ['classic'],
+      activeKitchenUI: (parsed.activeKitchenUI && Array.isArray(parsed.unlockedKitchenUIs) && parsed.unlockedKitchenUIs.includes(parsed.activeKitchenUI))
+        ? parsed.activeKitchenUI
+        : 'classic',
       unlockedOutfits: { ...def.unlockedOutfits, ...(parsed.unlockedOutfits || {}) },
       equippedOutfits: { ...def.equippedOutfits, ...(parsed.equippedOutfits || {}) },
       signboard: { ...def.signboard, ...(parsed.signboard || {}) },
@@ -253,6 +261,15 @@
           buffs.tipBonus += d.buff.tipBonus || 0;
           buffs.patienceBonus += d.buff.patienceBonus || 0;
         });
+      }
+      // 鑽石專屬內場 UI 造型增益
+      if (Data.KITCHEN_UI_SKINS && this.save.activeKitchenUI) {
+        const kui = Data.KITCHEN_UI_SKINS.find((x) => x.id === this.save.activeKitchenUI);
+        if (kui && kui.buff) {
+          buffs.tipBonus += kui.buff.tipBonus || 0;
+          buffs.patienceBonus += kui.buff.patienceBonus || 0;
+          buffs.burnSlow += kui.buff.burnSlow || 0;
+        }
       }
       // 每擺設 1 件非預設單品裝潢，額外 +1% 小費獎勵！
       const style = this.save.shopStyle || {};
@@ -390,6 +407,26 @@
       const idx = this.save.activeDiamondItems.indexOf(slotId);
       if (idx >= 0) this.save.activeDiamondItems.splice(idx, 1);
       else this.save.activeDiamondItems.push(slotId);
+      this.persist();
+      return true;
+    }
+
+    buyKitchenUI(skinId) {
+      const skin = (window.WokDiner.Data.KITCHEN_UI_SKINS || []).find((x) => x.id === skinId);
+      if (!skin || skin.gemCost <= 0) return false;
+      if (!Array.isArray(this.save.unlockedKitchenUIs)) this.save.unlockedKitchenUIs = ['classic'];
+      if (this.save.unlockedKitchenUIs.includes(skinId)) return false;
+      if (!this.spendGems(skin.gemCost)) return false;
+      this.save.unlockedKitchenUIs.push(skinId);
+      this.save.activeKitchenUI = skinId;
+      this.persist();
+      return true;
+    }
+
+    equipKitchenUI(skinId) {
+      if (!Array.isArray(this.save.unlockedKitchenUIs)) this.save.unlockedKitchenUIs = ['classic'];
+      if (!this.save.unlockedKitchenUIs.includes(skinId)) return false;
+      this.save.activeKitchenUI = skinId;
       this.persist();
       return true;
     }

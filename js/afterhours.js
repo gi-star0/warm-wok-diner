@@ -451,6 +451,29 @@
       const Data = window.WokDiner.Data;
       const save = State.save;
       const gems = save.gems || 0;
+      const unlockedUIs = save.unlockedKitchenUIs || ['classic'];
+      const activeUI = save.activeKitchenUI || 'classic';
+
+      const uiRows = (Data.KITCHEN_UI_SKINS || []).map((kui) => {
+        const own = unlockedUIs.includes(kui.id);
+        const eq = activeUI === kui.id;
+        return `
+          <div class="shop-row kui-row ${eq ? 'is-equipped' : ''}">
+            ${kui.thumb
+              ? `<img src="${kui.thumb}" alt="${kui.name}" class="kui-thumb">`
+              : `<div class="kui-thumb kui-thumb-classic">${kui.icon}</div>`
+            }
+            <div class="shop-row-info">
+              <h4>${kui.icon} ${kui.name} <span class="buff-pill">${kui.buffLabel}</span></h4>
+              <p>${kui.desc}</p>
+            </div>
+            ${own
+              ? `<button class="btn-buy ${eq ? 'owned' : ''}" data-equip-kui="${kui.id}" ${eq ? 'disabled' : ''}>${eq ? '套用中' : '換上介面'}</button>`
+              : `<button class="btn-buy btn-gem" data-buy-kui="${kui.id}" ${gems < kui.gemCost ? 'disabled' : ''}>💎 ${kui.gemCost}</button>`
+            }
+          </div>
+        `;
+      }).join('');
 
       const exRows = (Data.DIAMOND_EXCHANGES || []).map((p) => `
         <div class="shop-row">
@@ -482,9 +505,13 @@
       }).join('');
 
       el.innerHTML = `
+        <div class="ah-card kui-shop-card">
+          <div class="ah-card-title"><span>💎 鑽石限定・內場 UI 介面造型</span><span style="font-size:11px;color:#bae6fd;">僅限鑽石購買</span></div>
+          <p style="font-size:11.5px;color:#e0f2fe;margin:0 0 8px;">目前持有：<b>💎 ${gems}</b>。完成「待辦任務」或炒出「<b>3 連擊 PERFECT</b>」皆可累積鑽石！</p>
+          ${uiRows}
+        </div>
         <div class="ah-card set-reward-card" style="border-color:#7dd3fc !important;">
-          <div class="ah-card-title"><span>💎 鑽石限定特區（目前持有：${gems} 顆）</span></div>
-          <p style="font-size:11.5px;color:#e0f2fe;margin:0 0 8px;">完成「待辦任務」或炒出「<b>3 連擊 PERFECT</b>」皆可免費獲得鑽石！</p>
+          <div class="ah-card-title"><span>✨ 鑽石限定特區</span></div>
           ${slotRows}
         </div>
         <div class="ah-card">
@@ -492,6 +519,29 @@
           ${exRows}
         </div>
       `;
+
+      el.querySelectorAll('[data-buy-kui]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (State.buyKitchenUI(b.dataset.buyKui)) {
+            if (window.WokDiner.applyKitchenUISkin) window.WokDiner.applyKitchenUISkin();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            if (this.diorama) this.diorama.triggerSparkle(28);
+            this._syncDioramaCash();
+            this._renderDiamondShop(el);
+          }
+        });
+      });
+
+      el.querySelectorAll('[data-equip-kui]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (State.equipKitchenUI(b.dataset.equipKui)) {
+            if (window.WokDiner.applyKitchenUISkin) window.WokDiner.applyKitchenUISkin();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            if (this.diorama) this.diorama.triggerSparkle(16);
+            this._renderDiamondShop(el);
+          }
+        });
+      });
 
       el.querySelectorAll('[data-ex-gem]').forEach((b) => {
         b.addEventListener('click', () => {

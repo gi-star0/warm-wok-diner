@@ -47,6 +47,8 @@
       this._bindUI();
       this.syncSignboards();
       this._syncAudioSettings();
+      this.applyKitchenUISkin();
+      window.WokDiner.applyKitchenUISkin = () => this.applyKitchenUISkin();
 
       window.addEventListener('resize', () => {
         this.wok.resize();
@@ -54,6 +56,14 @@
       });
 
       requestAnimationFrame((t) => this._loop(t));
+    }
+
+    applyKitchenUISkin() {
+      const screen = document.getElementById('screen-play');
+      if (!screen) return;
+      screen.classList.remove('ui-skin-classic', 'ui-skin-minimal', 'ui-skin-industrial', 'ui-skin-girly');
+      const skin = (window.WokDiner.State && window.WokDiner.State.save.activeKitchenUI) || 'classic';
+      screen.classList.add(`ui-skin-${skin}`);
     }
 
     _bindUI() {
@@ -376,6 +386,7 @@
       this.wok._resetCookingMetrics();
       this.dining.startNight(State.getGuestsPerNight(), isBonus);
 
+      this.applyKitchenUISkin();
       this._showScreen('play');
       this.switchView('kitchen');
       this._showDayBanner(isBonus);
