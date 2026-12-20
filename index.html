@@ -284,6 +284,37 @@
         </div>
       </section>
 
+      <!-- 4.5. 3D 可旋轉微縮店面模型與風格採買工坊（由上往下俯衝進入） -->
+      <section id="diorama-overlay" class="screen" aria-label="3D 微縮店面模型工坊">
+        <header class="diorama-header">
+          <button id="btn-diorama-back" class="btn-room-pill">← 回休息室</button>
+          <div class="diorama-title">🏮 微縮店面模型</div>
+          <div class="ah-cash-badge">NT$ <span id="diorama-cash">0</span></div>
+        </header>
+
+        <div id="diorama-stage">
+          <canvas id="diorama-canvas"></canvas>
+          <div class="diorama-hint-pill">👆 拖曳旋轉三面視角・滾輪縮放</div>
+          <div class="diorama-angle-bar">
+            <button class="angle-pill" data-cam="top">俯視</button>
+            <button class="angle-pill" data-cam="front">正面</button>
+            <button class="angle-pill" data-cam="kitchen">廚房側</button>
+            <button class="angle-pill" data-cam="side">右側</button>
+            <button id="btn-diorama-toggle" class="angle-pill toggle">收起面板</button>
+          </div>
+        </div>
+
+        <div id="diorama-drawer" class="diorama-drawer">
+          <div class="diorama-tabs" role="tablist">
+            <button class="dio-tab active" data-dtab="style" role="tab">🎨 風格裝潢</button>
+            <button class="dio-tab" data-dtab="decor" role="tab">🏮 裝飾幫手</button>
+            <button class="dio-tab" data-dtab="kitchen" role="tab">🥬 食材廚具</button>
+            <button class="dio-tab" data-dtab="signboard" role="tab">🪵 招牌設計</button>
+          </div>
+          <div id="diorama-body" class="diorama-body"></div>
+        </div>
+      </section>
+
       <!-- 5. 新手教學本彈窗（隨時可開啟查閱） -->
       <div id="guide-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="新手掌勺教學本">
         <div class="ah-modal-card">
@@ -388,6 +419,7 @@
   <script defer src="./js/characters.js"></script>
   <script defer src="./js/wok.js"></script>
   <script defer src="./js/dining.js"></script>
+  <script defer src="./js/diorama3d.js"></script>
   <script defer src="./js/afterhours.js"></script>
   <script defer src="./js/main.js"></script>
 </body>
