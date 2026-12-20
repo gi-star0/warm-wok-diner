@@ -704,6 +704,85 @@
 
   const SIGNBOARD_EMBLEMS = ['🏮', '🍳', '🔥', '🍲', '🌙', '🐱'];
 
+  // 4 套完整店面風格（可於 3D 微縮模型工坊整套切換或自由混搭壁紙／地板／桌子／椅子）
+  const STYLE_PART_LABELS = {
+    wallpaper: '壁紙',
+    floor: '地板',
+    table: '桌子／吧台',
+    chair: '椅子'
+  };
+
+  const SHOP_THEMES = [
+    {
+      id: 'classic',
+      name: '台味暖光',
+      icon: '🏮',
+      cost: 0,
+      desc: '暖杉木壁板、磨石子地磚與暖橘紙燈籠，最親切的台灣深夜食堂。',
+      buffLabel: '經典暖光',
+      buff: {},
+      colors: {
+        wallMain: '#6e4226', wallAlt: '#57321b', wainscot: '#d6c5ad',
+        floorA: '#5f4b3c', floorB: '#513f32', floorAccent: '#b48a64',
+        tableTop: '#9c5d2e', tableSide: '#5b3319', fascia: '#dfd0ba', fasciaDot: '#a65e32',
+        chairTop: '#a46030', chairEdge: '#5c3318', chairLeg: '#432512',
+        lampGlow: 'rgba(255, 165, 65, 0.55)', lampBody: '#f97316',
+        diningWash: 'rgba(0,0,0,0)', chairCushion: null
+      }
+    },
+    {
+      id: 'girly',
+      name: '少女粉甜風',
+      icon: '🎀',
+      cost: 520,
+      desc: '奶油櫻花粉條紋壁紙、粉白格紋磚、白大理石鑲金吧台與草莓絨布圓凳。',
+      buffLabel: '小費 +6%',
+      buff: { tipBonus: 0.06 },
+      colors: {
+        wallMain: '#f5cfd6', wallAlt: '#e9b8c3', wainscot: '#fff3f5',
+        floorA: '#fce9ed', floorB: '#ecc9d2', floorAccent: '#ffffff',
+        tableTop: '#f8f2f4', tableSide: '#e2c1cc', fascia: '#fce4ec', fasciaDot: '#d4a359',
+        chairTop: '#e87fa1', chairEdge: '#c45b7d', chairLeg: '#c9a24e',
+        lampGlow: 'rgba(255, 188, 212, 0.55)', lampBody: '#ffccd5',
+        diningWash: 'rgba(255, 172, 198, 0.14)', chairCushion: '#f48fb1'
+      }
+    },
+    {
+      id: 'industrial',
+      name: '復古工業風',
+      icon: '⚙️',
+      cost: 580,
+      desc: '紅磚清水模牆面、深灰水泥磨面地磚、黑鐵重木吧台與愛迪生鐵籠燈。',
+      buffLabel: '小費 +8%',
+      buff: { tipBonus: 0.08 },
+      colors: {
+        wallMain: '#7d3f2d', wallAlt: '#5e2f22', wainscot: '#4b5057',
+        floorA: '#43484f', floorB: '#383d43', floorAccent: '#5d636b',
+        tableTop: '#6d4c33', tableSide: '#2b2f36', fascia: '#555b62', fasciaDot: '#262a2e',
+        chairTop: '#32363c', chairEdge: '#1f2226', chairLeg: '#17191c',
+        lampGlow: 'rgba(255, 198, 110, 0.48)', lampBody: '#fbbf24',
+        diningWash: 'rgba(30, 38, 48, 0.18)', chairCushion: '#374151'
+      }
+    },
+    {
+      id: 'minimal',
+      name: '日系簡約風',
+      icon: '🌿',
+      cost: 550,
+      desc: '米白珪藻土灰泥牆、淺白橡木地板、極簡白樺方凳與和紙柔光球燈。',
+      buffLabel: '全體耐心 +4s',
+      buff: { patienceBonus: 4 },
+      colors: {
+        wallMain: '#ebe4d6', wallAlt: '#dfd5c3', wainscot: '#cbbba0',
+        floorA: '#d5bf9f', floorB: '#c9b18f', floorAccent: '#b89c78',
+        tableTop: '#dfc9a8', tableSide: '#baa07c', fascia: '#f4efe6', fasciaDot: '#d1c3ad',
+        chairTop: '#e3cfa9', chairEdge: '#b89f78', chairLeg: '#a68d68',
+        lampGlow: 'rgba(255, 245, 214, 0.56)', lampBody: '#fff8e7',
+        diningWash: 'rgba(255, 248, 228, 0.12)', chairCushion: '#e7dac4'
+      }
+    }
+  ];
+
   // 主角客製化選項（精簡為各 3 種，移除下衣）
   const PROTAGONIST_CUSTOMIZATION = {
     genders: [
@@ -751,6 +830,8 @@
     OUTFITS,
     SIGNBOARD_FRAMES,
     SIGNBOARD_EMBLEMS,
+    STYLE_PART_LABELS,
+    SHOP_THEMES,
     PROTAGONIST_CUSTOMIZATION,
     getNightEvent,
     getRecipe(id) {

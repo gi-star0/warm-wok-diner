@@ -12,6 +12,14 @@
       burnerLevel: 1,
       unlockedDecor: [],
       activeDecor: [],
+      unlockedThemes: ['classic'],
+      shopStyle: {
+        theme: 'classic',
+        wallpaper: 'classic',
+        floor: 'classic',
+        table: 'classic',
+        chair: 'classic'
+      },
       unlockedHelpers: ['akai'],
       unlockedOutfits: {
         akai: ['akai_classic'],
@@ -62,6 +70,7 @@
       unlockedOutfits: { ...def.unlockedOutfits, ...(parsed.unlockedOutfits || {}) },
       equippedOutfits: { ...def.equippedOutfits, ...(parsed.equippedOutfits || {}) },
       signboard: { ...def.signboard, ...(parsed.signboard || {}) },
+      shopStyle: { ...def.shopStyle, ...(parsed.shopStyle || {}) },
       regulars: { ...def.regulars, ...(parsed.regulars || {}) },
       protagonist: { ...def.protagonist, ...(parsed.protagonist || {}) },
       audio: { ...def.audio, ...(parsed.audio || {}) }
@@ -86,6 +95,8 @@
     }
     if (!merged.unlockedOutfits.akai.includes('akai_classic')) merged.unlockedOutfits.akai.unshift('akai_classic');
     if (!merged.unlockedOutfits.xiaozhen.includes('xz_classic')) merged.unlockedOutfits.xiaozhen.unshift('xz_classic');
+    if (!Array.isArray(merged.unlockedThemes)) merged.unlockedThemes = ['classic'];
+    if (!merged.unlockedThemes.includes('classic')) merged.unlockedThemes.unshift('classic');
 
     return merged;
   }
@@ -148,6 +159,13 @@
         buffs.burnSlow += item.buff.burnSlow || 0;
         buffs.highPriceBias += item.buff.highPriceBias || 0;
       });
+      if (Data.SHOP_THEMES && this.save.shopStyle) {
+        const themeObj = Data.SHOP_THEMES.find((t) => t.id === this.save.shopStyle.theme);
+        if (themeObj && themeObj.buff) {
+          buffs.tipBonus += themeObj.buff.tipBonus || 0;
+          buffs.patienceBonus += themeObj.buff.patienceBonus || 0;
+        }
+      }
       buffs.burnSlow = Math.min(0.45, buffs.burnSlow);
       return buffs;
     }

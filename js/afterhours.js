@@ -27,8 +27,14 @@
       this.mirrorRaf = null;
       this.onMirrorDone = null;
 
+      // 3D 微縮店面模型與風格採買工坊
+      this.diorama = new window.WokDiner.Diorama3DEngine(document.getElementById('diorama-canvas'));
+      this.dioramaTab = 'style'; // 'style' | 'decor' | 'kitchen' | 'signboard'
+      this.dioramaCollapsed = false;
+
       this._bindRoomEvents();
       this._bindMirrorEvents();
+      this._bindDioramaEvents();
     }
 
     _bindRoomEvents() {
@@ -44,7 +50,7 @@
 
       document.getElementById('hotspot-model').addEventListener('click', () => {
         if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-        this.openModal('shop');
+        this.openDioramaStudio();
       });
 
       document.getElementById('hotspot-bed').addEventListener('click', () => {
@@ -112,9 +118,188 @@
 
     closeRoom() {
       this.closeModal();
+      this.closeDioramaStudio();
       if (this.roomRaf) {
         cancelAnimationFrame(this.roomRaf);
         this.roomRaf = null;
+      }
+    }
+
+    // ==================== 3D 微縮店面模型工坊（俯衝進場＋三面旋轉＋風格與裝飾） ====================
+    _bindDioramaEvents() {
+      const backBtn = document.getElementById('btn-diorama-back');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this.closeDioramaStudio();
+        });
+      }
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (this.diorama) this.diorama.setCameraPreset(btn.dataset.cam);
+        });
+      });
+
+      const toggleBtn = document.getElementById('btn-diorama-toggle');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          this.dioramaCollapsed = !this.dioramaCollapsed;
+          document.getElementById('diorama-drawer').classList.toggle('collapsed', this.dioramaCollapsed);
+          toggleBtn.textContent = this.dioramaCollapsed ? '顯示選單' : '收起面板';
+          window.setTimeout(() => { if (this.diorama) this.diorama.resize(); }, 280);
+        });
+      }
+
+      document.querySelectorAll('[data-dtab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this.dioramaTab = btn.dataset.dtab;
+          document.querySelectorAll('[data-dtab]').forEach((b) => b.classList.toggle('active', b === btn));
+          this._renderDioramaBody();
+        });
+      });
+    }
+
+    openDioramaStudio() {
+      const roomStage = document.getElementById('room-stage');
+      if (roomStage) roomStage.classList.add('room-diving');
+      window.setTimeout(() => {
+        this.dioramaCollapsed = false;
+        document.getElementById('diorama-drawer').classList.remove('collapsed');
+        const toggleBtn = document.getElementById('btn-diorama-toggle');
+        if (toggleBtn) toggleBtn.textContent = '收起面板';
+
+        document.getElementById('diorama-overlay').classList.add('active');
+        this.refreshRoomHud();
+        document.getElementById('diorama-cash').textContent = window.WokDiner.State.save.cash;
+        document.querySelectorAll('[data-dtab]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.dtab === this.dioramaTab);
+        });
+        this._renderDioramaBody();
+        if (this.diorama) {
+          this.diorama.start();
+          this.diorama.startDiveIn();
+        }
+        if (roomStage) roomStage.classList.remove('room-diving');
+      }, 240);
+    }
+
+    closeDioramaStudio() {
+      const overlay = document.getElementById('diorama-overlay');
+      if (overlay) overlay.classList.remove('active');
+      if (this.diorama) this.diorama.stop();
+      this.refreshRoomHud();
+    }
+
+    _syncDioramaCash() {
+      this.refreshRoomHud();
+      const el = document.getElementById('diorama-cash');
+      if (el) el.textContent = window.WokDiner.State.save.cash;
+    }
+
+    _renderDioramaBody() {
+      const el = document.getElementById('diorama-body');
+      if (!el) return;
+      this._syncDioramaCash();
+
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const save = State.save;
+
+      if (this.dioramaTab === 'style') {
+        const themes = Data.SHOP_THEMES || [];
+        const unlocked = save.unlockedThemes || ['classic'];
+        const cur = save.shopStyle || { theme: 'classic', wallpaper: 'classic', floor: 'classic', table: 'classic', chair: 'classic' };
+
+        const themeCards = themes.map((t) => {
+          const own = unlocked.includes(t.id);
+          const isCur = cur.theme === t.id && cur.wallpaper === t.id && cur.floor === t.id && cur.table === t.id && cur.chair === t.id;
+          return `
+            <div class="shop-row theme-row ${isCur ? 'is-equipped' : ''}">
+              <div class="theme-swatch-stack">
+                <span style="background:${t.colors.wallMain}"></span>
+                <span style="background:${t.colors.floorA}"></span>
+                <span style="background:${t.colors.tableTop}"></span>
+                <span style="background:${t.colors.chairTop}"></span>
+              </div>
+              <div class="shop-row-info">
+                <h4>${t.icon} ${t.name} <span class="buff-pill">${t.buffLabel}</span></h4>
+                <p>${t.desc}</p>
+              </div>
+              ${own
+                ? `<button class="btn-buy ${isCur ? 'owned' : ''}" data-apply-theme="${t.id}" ${isCur ? 'disabled' : ''}>${isCur ? '套用中' : '整套套用'}</button>`
+                : `<button class="btn-buy" data-buy-theme="${t.id}" ${save.cash < t.cost ? 'disabled' : ''}>NT$ ${t.cost}</button>`
+              }
+            </div>
+          `;
+        }).join('');
+
+        const parts = Object.entries(Data.STYLE_PART_LABELS || {});
+        const mixHtml = parts.map(([partKey, partLabel]) => {
+          const pills = themes.map((t) => {
+            const own = unlocked.includes(t.id);
+            const act = cur[partKey] === t.id;
+            return `<button class="choice-pill ${act ? 'active' : ''}" data-mix-part="${partKey}:${t.id}" ${!own ? 'disabled style="opacity:0.4;"' : ''}>${t.icon} ${t.name.slice(0, 2)}</button>`;
+          }).join('');
+          return `
+            <div class="mix-row">
+              <span class="mix-label">${partLabel}</span>
+              <div class="pill-choices">${pills}</div>
+            </div>
+          `;
+        }).join('');
+
+        el.innerHTML = `
+          <div class="ah-card">
+            <div class="ah-card-title"><span>✨ 整套店面風格</span></div>
+            ${themeCards}
+          </div>
+          <div class="ah-card">
+            <div class="ah-card-title"><span>🎨 自由混搭（壁紙／地板／桌子／椅子）</span></div>
+            <p style="font-size:11px;color:#cbb294;">解鎖風格後，即可在 3D 模型中自由混搭每個部位！</p>
+            ${mixHtml}
+          </div>
+        `;
+
+        el.querySelectorAll('[data-buy-theme]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const t = themes.find((x) => x.id === b.dataset.buyTheme);
+            if (t && State.spendCash(t.cost)) {
+              if (!save.unlockedThemes.includes(t.id)) save.unlockedThemes.push(t.id);
+              save.shopStyle = { theme: t.id, wallpaper: t.id, floor: t.id, table: t.id, chair: t.id };
+              State.persist();
+              if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+              if (this.diorama) this.diorama.triggerSparkle(22);
+              this._renderDioramaBody();
+            }
+          });
+        });
+
+        el.querySelectorAll('[data-apply-theme]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const id = b.dataset.applyTheme;
+            save.shopStyle = { theme: id, wallpaper: id, floor: id, table: id, chair: id };
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            if (this.diorama) this.diorama.triggerSparkle(16);
+            this._renderDioramaBody();
+          });
+        });
+
+        el.querySelectorAll('[data-mix-part]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const [part, tid] = b.dataset.mixPart.split(':');
+            save.shopStyle[part] = tid;
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            if (this.diorama) this.diorama.triggerSparkle(10);
+            this._renderDioramaBody();
+          });
+        });
+      } else {
+        // 重用既有商店渲染器並同步 3D 模型與火花特效
+        this._renderShop(el, this.dioramaTab);
       }
     }
 
@@ -436,10 +621,15 @@
       });
     }
 
-    _renderShop(el) {
+    _renderShop(el, onlySection) {
       const State = window.WokDiner.State;
       const Data = window.WokDiner.Data;
       const save = State.save;
+      const rerender = () => {
+        this._syncDioramaCash();
+        if (this.diorama) this.diorama.triggerSparkle(16);
+        this._renderShop(el, onlySection);
+      };
 
       const shopRecipes = Data.RECIPES.filter((r) => r.unlockType === 'shop');
       const recipeRows = shopRecipes.map((r) => {
@@ -507,47 +697,59 @@
         `<button class="choice-pill ${sign.emblem === em ? 'active' : ''}" data-sign-emblem="${em}">${em}</button>`
       ).join('');
 
-      el.innerHTML = `
-        <div class="ah-card">
-          <div class="ah-card-title"><span>🥬 採買新食材・拓展菜單</span></div>
-          ${recipeRows}
-        </div>
-        <div class="ah-card">
-          <div class="ah-card-title"><span>🔥 灶台與大炒鍋升級</span></div>
-          ${kitchenRows}
-        </div>
-        <div class="ah-card">
-          <div class="ah-card-title"><span>🏮 親戚幫手與店面佈置</span></div>
-          <div class="shop-row">
-            <div class="shop-row-info">
-              <h4>👧 請表妹「${xz.name}」來幫忙 <span class="buff-pill">${xz.buffLabel || '🍵 奉茶 +12s 耐心'}</span></h4>
-              <p>${xz.desc}</p>
-            </div>
-            <button class="btn-buy ${xzOwned ? 'owned' : ''}" id="btn-hire-xz" ${xzOwned || save.cash < xz.unlockCost ? 'disabled' : ''}>
-              ${xzOwned ? '店內幫忙中' : `紅包 NT$ ${xz.unlockCost}`}
-            </button>
+      let htmlOut = '';
+      if (!onlySection || onlySection === 'kitchen') {
+        htmlOut += `
+          <div class="ah-card">
+            <div class="ah-card-title"><span>🥬 採買新食材・拓展菜單</span></div>
+            ${recipeRows}
           </div>
-          ${decorRows}
-        </div>
-        <div class="ah-card">
-          <div class="ah-card-title"><span>🪵 自己設計小店招牌</span></div>
-          <div style="display:flex;justify-content:center;padding:4px 0;">
-            <div id="shop-sign-preview" class="signboard-plaque ${sign.frame}">
-              <span class="sign-emblem">${sign.emblem}</span>
-              <div class="sign-text-wrap">
-                <div class="sign-name">${escapeHtml(sign.name)}</div>
-                <div class="sign-tagline">${escapeHtml(sign.tagline)}</div>
+          <div class="ah-card">
+            <div class="ah-card-title"><span>🔥 灶台與大炒鍋升級</span></div>
+            ${kitchenRows}
+          </div>
+        `;
+      }
+      if (!onlySection || onlySection === 'decor') {
+        htmlOut += `
+          <div class="ah-card">
+            <div class="ah-card-title"><span>🏮 親戚幫手與 3D 店面裝飾</span></div>
+            <div class="shop-row">
+              <div class="shop-row-info">
+                <h4>👧 請表妹「${xz.name}」來幫忙 <span class="buff-pill">${xz.buffLabel || '🍵 奉茶 +12s 耐心'}</span></h4>
+                <p>${xz.desc}</p>
+              </div>
+              <button class="btn-buy ${xzOwned ? 'owned' : ''}" id="btn-hire-xz" ${xzOwned || save.cash < xz.unlockCost ? 'disabled' : ''}>
+                ${xzOwned ? '店內幫忙中' : `紅包 NT$ ${xz.unlockCost}`}
+              </button>
+            </div>
+            ${decorRows}
+          </div>
+        `;
+      }
+      if (!onlySection || onlySection === 'signboard') {
+        htmlOut += `
+          <div class="ah-card">
+            <div class="ah-card-title"><span>🪵 自己設計小店招牌</span></div>
+            <div style="display:flex;justify-content:center;padding:4px 0;">
+              <div id="shop-sign-preview" class="signboard-plaque ${sign.frame}">
+                <span class="sign-emblem">${sign.emblem}</span>
+                <div class="sign-text-wrap">
+                  <div class="sign-name">${escapeHtml(sign.name)}</div>
+                  <div class="sign-tagline">${escapeHtml(sign.tagline)}</div>
+                </div>
               </div>
             </div>
+            <div class="sign-editor-grid">
+              <input id="input-sign-name" class="sign-input" maxlength="10" value="${escapeHtml(sign.name)}" placeholder="店名（最多10字）">
+              <input id="input-sign-tag" class="sign-input" maxlength="16" value="${escapeHtml(sign.tagline)}" placeholder="暖心副標（最多16字）">
+              <div class="pill-choices">${framePills}</div>
+              <div class="pill-choices">${emblemPills}</div>
+            </div>
           </div>
-          <div class="sign-editor-grid">
-            <input id="input-sign-name" class="sign-input" maxlength="10" value="${escapeHtml(sign.name)}" placeholder="店名（最多10字）">
-            <input id="input-sign-tag" class="sign-input" maxlength="16" value="${escapeHtml(sign.tagline)}" placeholder="暖心副標（最多16字）">
-            <div class="pill-choices">${framePills}</div>
-            <div class="pill-choices">${emblemPills}</div>
-          </div>
-        </div>
-      `;
+        `;
+      }
+      el.innerHTML = htmlOut;
 
       el.querySelectorAll('[data-buy-recipe]').forEach((b) => {
         b.addEventListener('click', () => {
@@ -556,8 +758,7 @@
             save.unlockedRecipes.push(r.id);
             State.persist();
             if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-            this.refreshRoomHud();
-            this._renderShop(el);
+            rerender();
           }
         });
       });
@@ -569,8 +770,7 @@
             save.wokLevel = nextWok.level;
             State.persist();
             if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-            this.refreshRoomHud();
-            this._renderShop(el);
+            rerender();
           }
         });
       }
@@ -582,8 +782,7 @@
             save.burnerLevel = nextBurner.level;
             State.persist();
             if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-            this.refreshRoomHud();
-            this._renderShop(el);
+            rerender();
           }
         });
       }
@@ -595,8 +794,7 @@
             save.unlockedHelpers.push('xiaozhen');
             State.persist();
             if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-            this.refreshRoomHud();
-            this._renderShop(el);
+            rerender();
           }
         });
       }
@@ -609,8 +807,7 @@
             save.activeDecor.push(d.id);
             State.persist();
             if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-            this.refreshRoomHud();
-            this._renderShop(el);
+            rerender();
           }
         });
       });
@@ -622,7 +819,7 @@
           if (idx >= 0) save.activeDecor.splice(idx, 1);
           else save.activeDecor.push(id);
           State.persist();
-          this._renderShop(el);
+          rerender();
         });
       });
 
@@ -641,15 +838,15 @@
           prev.querySelector('.sign-tagline').textContent = save.signboard.tagline;
         }
       };
-      nameIn.addEventListener('input', refreshSign);
-      tagIn.addEventListener('input', refreshSign);
+      if (nameIn) nameIn.addEventListener('input', refreshSign);
+      if (tagIn) tagIn.addEventListener('input', refreshSign);
 
       el.querySelectorAll('[data-sign-frame]').forEach((b) => {
         b.addEventListener('click', () => {
           save.signboard.frame = b.dataset.signFrame;
           State.persist();
           if (this.callbacks.onSignboardChange) this.callbacks.onSignboardChange();
-          this._renderShop(el);
+          rerender();
         });
       });
 
@@ -658,7 +855,7 @@
           save.signboard.emblem = b.dataset.signEmblem;
           State.persist();
           if (this.callbacks.onSignboardChange) this.callbacks.onSignboardChange();
-          this._renderShop(el);
+          rerender();
         });
       });
     }

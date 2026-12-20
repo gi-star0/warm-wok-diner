@@ -766,6 +766,35 @@
       // 4.5 吧台桌面裝飾（招財貓／小盆栽）
       this._drawActiveDecor(ctx, cov, save.activeDecor, time, 'front');
 
+      // 4.6 店面風格氛圍染色與主題椅墊同步（讓 3D 模型裝潢風格直接呈現在營業外場！）
+      const style = save.shopStyle || {};
+      const themeList = (window.WokDiner.Data && window.WokDiner.Data.SHOP_THEMES) || [];
+      const wallTheme = themeList.find((t) => t.id === (style.wallpaper || style.theme));
+      const chairTheme = themeList.find((t) => t.id === (style.chair || style.theme));
+      const tableTheme = themeList.find((t) => t.id === (style.table || style.theme));
+      if (wallTheme && wallTheme.colors && wallTheme.colors.diningWash && wallTheme.id !== 'classic') {
+        ctx.fillStyle = wallTheme.colors.diningWash;
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (tableTheme && tableTheme.id !== 'classic') {
+        ctx.fillStyle = tableTheme.colors.tableTop;
+        ctx.globalAlpha = 0.24;
+        ctx.fillRect(cov.offX, cov.offY + 716 * cov.scale, 514 * cov.scale, 26 * cov.scale);
+        ctx.globalAlpha = 1;
+      }
+      if (chairTheme && chairTheme.colors && chairTheme.colors.chairCushion) {
+        [cov.offX + 185 * cov.scale, cov.offX + 558 * cov.scale].forEach((sx) => {
+          const sy = cov.offY + 1046 * cov.scale;
+          ctx.fillStyle = chairTheme.colors.chairCushion;
+          ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 86 * cov.scale, 28 * cov.scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
       // 5. 兩位吧台客人（已縮小約 1 倍）與前景料理盤、耐心倒數條
       const seatXs = [w * 0.27, w * 0.73];
       const custY = Math.min(h * 0.96, cov.offY + 1118 * cov.scale);
