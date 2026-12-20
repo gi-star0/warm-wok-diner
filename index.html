@@ -42,7 +42,7 @@
 
       <!-- 2. 晚間營業主畫面 -->
       <section id="screen-play" class="screen">
-        <!-- 頂部極簡暖光資訊列 -->
+        <!-- 頂部暖木雙貨幣資訊列（金幣＋鑽石，同步參考圖風格） -->
         <header id="top-hud">
           <div class="hud-left">
             <div id="hud-signboard" class="hud-sign-pill">
@@ -55,7 +55,8 @@
             <div id="hud-lanterns" class="lantern-dots" aria-label="今晚來客進度"></div>
           </div>
           <div class="hud-right">
-            <div class="hud-cash-pill">NT$ <span id="hud-cash">0</span></div>
+            <div class="hud-currency-pill coin"><img src="./assets/ui_coin.png" alt="金幣"><span id="hud-cash">0</span></div>
+            <div class="hud-currency-pill gem"><img src="./assets/ui_gem.png" alt="鑽石"><span id="hud-gems">0</span></div>
             <button id="btn-guide" class="btn-icon" title="新手教學本" aria-label="開啟新手教學本">📖</button>
             <button id="btn-settings" class="btn-icon" title="音效與收音機設定" aria-label="開啟設定">⚙️</button>
           </div>
@@ -189,47 +190,98 @@
         </nav>
       </section>
 
-      <!-- 3. 打烊後互動休息室場景（右側放大主角＋床／鏡子／書桌／模型） -->
+      <!-- 3. 打烊後互動休息室場景（還原手繪暖木羊皮紙 UI：日曆＋雙貨幣＋待辦任務＋4 大木質快捷列） -->
       <section id="screen-afterhours" class="screen">
         <div id="room-stage">
           <img id="room-bg-img" class="room-bg" src="./assets/bg_room.jpg" alt="打烊休息室">
           <div class="room-vignette"></div>
           <canvas id="room-canvas"></canvas>
 
+          <!-- 頂部 HUD（左：撕頁日曆／右：金幣＋鑽石＋圓形帳單與設定鈕） -->
           <header id="room-topbar">
-            <div>
-              <div class="ah-kicker">打烊後的暖燈休息室</div>
-              <h2 id="ah-title">第 1 晚・回房休息</h2>
+            <div id="room-calendar" class="room-calendar-badge">
+              <span class="cal-rings" aria-hidden="true"><i></i><i></i></span>
+              <div class="cal-body">
+                <span id="room-cal-month" class="cal-month">10月</span>
+                <span id="room-cal-night" class="cal-night">第 1 晚</span>
+              </div>
+              <span id="ah-title" class="hidden">第 1 晚・回房休息</span>
             </div>
-            <div class="room-top-actions">
-              <button id="btn-room-receipt" class="btn-room-pill">🧾 帳單</button>
-              <button id="btn-room-guide" class="btn-icon" title="新手教學本" aria-label="開啟教學">📖</button>
-              <button id="btn-room-settings" class="btn-icon" title="音效設定" aria-label="開啟設定">⚙️</button>
-              <div class="ah-cash-badge">NT$ <span id="ah-cash">0</span></div>
+
+            <div class="room-top-right">
+              <div class="room-currency-row">
+                <div class="cozy-currency-pill coin" title="金幣">
+                  <img src="./assets/ui_coin.png" alt="金幣">
+                  <span id="ah-cash">0</span>
+                </div>
+                <div class="cozy-currency-pill gem" title="鑽石">
+                  <img src="./assets/ui_gem.png" alt="鑽石">
+                  <span id="ah-gems">10</span>
+                </div>
+              </div>
+              <div class="room-utility-row">
+                <button id="btn-room-receipt" class="room-round-btn" title="今日帳單">
+                  <span>帳單</span><i class="r-ico">🧾</i>
+                </button>
+                <button id="btn-room-guide" class="room-round-btn" title="新手教學本">
+                  <span>教學</span><i class="r-ico">📖</i>
+                </button>
+                <button id="btn-room-settings" class="room-round-btn" title="音效與收音機設定">
+                  <span>設定</span><i class="r-ico">⚙️</i>
+                </button>
+              </div>
             </div>
           </header>
 
-          <div class="room-guide-pill">點「鏡子・書桌・模型」整理，點「木床」開啟明天</div>
+          <!-- 左上角：待辦任務捲軸（領金幣與鑽石！） -->
+          <button id="btn-room-quests" class="room-quest-btn" aria-label="打開待辦任務">
+            <img src="./assets/ui_quest.png" alt="待辦任務">
+            <span class="quest-label">待辦任務</span>
+            <span id="badge-quests" class="quest-badge-dot hidden"></span>
+          </button>
 
-          <!-- 4 個房間互動物件熱點（左側與中下配置，右側留給放大人物） -->
-          <button id="hotspot-mirror" class="room-hotspot hs-mirror" aria-label="鏡子：更換外觀和性別">
-            <span class="hs-tag">🪞 鏡子・換裝</span>
+          <!-- 中上懸掛暖木說明牌 -->
+          <div class="room-wood-ribbon">點「鏡子・書桌・模型」整理，點「木床」開啟明天</div>
+
+          <!-- 4 個房間互動物件熱點（羊皮紙標籤＋木床暖木牌） -->
+          <button id="hotspot-mirror" class="room-hotspot hs-mirror" aria-label="鏡子：更換外觀">
+            <span class="hs-tag hs-parchment">✨ 鏡子・換裝</span>
           </button>
 
           <button id="hotspot-desk" class="room-hotspot hs-desk" aria-label="書桌：手寫筆記本">
-            <span class="hs-tag">📖 書桌・筆記本 <span id="badge-notebook" class="mini-dot hidden"></span></span>
+            <span class="hs-tag hs-parchment">📔 書桌・筆記本 <span id="badge-notebook" class="mini-dot hidden"></span></span>
           </button>
 
-          <button id="hotspot-bed" class="room-hotspot hs-bed" aria-label="木床：點擊開始新的一天">
+          <button id="hotspot-model" class="room-hotspot hs-model" aria-label="模型：店面採購">
+            <span class="hs-tag hs-parchment">🏮 模型・店面採購</span>
+          </button>
+
+          <button id="hotspot-bed" class="room-hotspot hs-bed" aria-label="木床：開始新的一天">
             <span class="hs-tag hs-tag-bed">🛏️ 木床・開始新的一天</span>
           </button>
 
-          <button id="hotspot-model" class="room-hotspot hs-model" aria-label="模型：店面與採買">
-            <span class="hs-tag">🏮 模型・店面採買</span>
-          </button>
+          <!-- 底部暖木 4 大手繪圖示快捷列 -->
+          <nav id="room-dock" class="room-dock" aria-label="休息室快捷功能">
+            <button class="dock-btn" data-dock="kitchen">
+              <img src="./assets/ui_dock_kitchen.png" alt="食材廚具">
+              <span>食材廚具</span>
+            </button>
+            <button class="dock-btn" data-dock="recipes">
+              <img src="./assets/ui_dock_recipes.png" alt="手寫菜譜">
+              <span>手寫菜譜</span>
+            </button>
+            <button class="dock-btn" data-dock="style">
+              <img src="./assets/ui_dock_style.png" alt="風格裝潢">
+              <span>風格裝潢</span>
+            </button>
+            <button class="dock-btn" data-dock="staff">
+              <img src="./assets/ui_dock_staff.png" alt="店員幫手">
+              <span>店員幫手</span>
+            </button>
+          </nav>
         </div>
 
-        <!-- 房間物件彈出面板（今日結算／手寫筆記本／店面與採買） -->
+        <!-- 房間物件彈出面板（今日結算／待辦任務／手寫筆記本） -->
         <div id="ah-modal" class="ah-modal hidden" role="dialog" aria-modal="true">
           <div class="ah-modal-card">
             <header class="ah-modal-header">
@@ -284,35 +336,33 @@
         </div>
       </section>
 
-      <!-- 4.5. 3D 可旋轉微縮店面模型與風格採買工坊（由上往下俯衝進入） -->
-      <section id="diorama-overlay" class="screen" aria-label="3D 微縮店面模型工坊">
+      <!-- 4.5. 2D 手繪微縮店面模型與風格採買工坊（已移除 3D 旋轉，保留 13 部位混搭＋鑽石特區） -->
+      <section id="diorama-overlay" class="screen" aria-label="2D 微縮店面模型工坊">
         <header class="diorama-header">
           <button id="btn-diorama-back" class="btn-room-pill">← 回休息室</button>
-          <div class="diorama-title">🏮 微縮店面模型</div>
-          <div class="ah-cash-badge">NT$ <span id="diorama-cash">0</span></div>
+          <div class="diorama-title">🏮 店面裝潢工坊</div>
+          <div class="dio-currency-pair">
+            <div class="cozy-currency-pill coin sm"><img src="./assets/ui_coin.png" alt="金幣"><span id="diorama-cash">0</span></div>
+            <div class="cozy-currency-pill gem sm"><img src="./assets/ui_gem.png" alt="鑽石"><span id="diorama-gems">0</span></div>
+          </div>
         </header>
 
         <div id="diorama-stage">
           <canvas id="diorama-canvas"></canvas>
           <div id="diorama-hint-pill" class="diorama-hint-pill">👆 拖曳平移・滾輪縮放・逐件打造專屬店面</div>
           <div class="diorama-angle-bar">
-            <button class="angle-pill view-pill active" data-vmode="2d">🎨 2D 手繪</button>
-            <button class="angle-pill view-pill" data-vmode="3d">🧊 3D 旋轉</button>
-            <button id="btn-dio-reset" class="angle-pill" data-2d-only="1">重設視角</button>
-            <button class="angle-pill hidden" data-cam="top" data-3d-only="1">俯視</button>
-            <button class="angle-pill hidden" data-cam="front" data-3d-only="1">正面</button>
-            <button class="angle-pill hidden" data-cam="kitchen" data-3d-only="1">廚房側</button>
-            <button class="angle-pill hidden" data-cam="side" data-3d-only="1">右側</button>
+            <button id="btn-dio-reset" class="angle-pill">重設視角</button>
             <button id="btn-diorama-toggle" class="angle-pill toggle">收起面板</button>
           </div>
         </div>
 
         <div id="diorama-drawer" class="diorama-drawer">
-          <div class="diorama-tabs" role="tablist">
-            <button class="dio-tab active" data-dtab="style" role="tab">🎨 風格裝潢</button>
-            <button class="dio-tab" data-dtab="decor" role="tab">🏮 裝飾幫手</button>
-            <button class="dio-tab" data-dtab="kitchen" role="tab">🥬 食材廚具</button>
-            <button class="dio-tab" data-dtab="signboard" role="tab">🪵 招牌設計</button>
+          <div class="diorama-tabs dio-tabs-5" role="tablist">
+            <button class="dio-tab active" data-dtab="style" role="tab">🎨 風格</button>
+            <button class="dio-tab" data-dtab="diamond" role="tab">💎 鑽石</button>
+            <button class="dio-tab" data-dtab="decor" role="tab">🏮 幫手</button>
+            <button class="dio-tab" data-dtab="kitchen" role="tab">🥬 廚具</button>
+            <button class="dio-tab" data-dtab="signboard" role="tab">🪵 招牌</button>
           </div>
           <div id="diorama-body" class="diorama-body"></div>
         </div>
