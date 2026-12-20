@@ -163,6 +163,20 @@
         <!-- 操作提示浮動吐司 -->
         <div id="game-toast" class="game-toast hidden" aria-live="polite"></div>
 
+        <!-- 第一天專屬：女老闆娘實戰手把手引導氣泡 -->
+        <div id="boss-coach" class="boss-coach pos-top hidden" aria-live="polite">
+          <div class="coach-portrait-wrap">
+            <img id="coach-portrait" src="./assets/char_protag_female.png" alt="女老闆娘教學">
+          </div>
+          <div class="coach-bubble">
+            <div class="coach-head">
+              <span id="coach-step-badge" class="coach-step-badge">老闆娘教學 1/8</span>
+              <button id="btn-coach-skip" type="button" class="coach-skip-btn">略過</button>
+            </div>
+            <div id="coach-text" class="coach-text">先點下方「中火」或「大火」開火熱鍋吧！</div>
+          </div>
+        </div>
+
         <!-- 每日開業橫幅提示 -->
         <div id="day-banner" class="day-banner hidden" aria-live="polite">
           <div class="day-banner-card">
@@ -238,6 +252,13 @@
             <img src="./assets/ui_quest.png" alt="待辦任務">
             <span class="quest-label">待辦任務</span>
             <span id="badge-quests" class="quest-badge-dot hidden"></span>
+          </button>
+
+          <!-- 滿 7 晚限定：古早味夜市彈珠台入口 -->
+          <button id="btn-room-pinball" class="room-pinball-btn hidden" aria-label="古早味夜市彈珠台">
+            <span class="rp-icon">🔴</span>
+            <span class="rp-text">夜市彈珠台</span>
+            <span class="rp-sub">解鎖新菜!</span>
           </button>
 
           <!-- 中上懸掛暖木說明牌 -->
@@ -366,35 +387,79 @@
         </div>
       </section>
 
-      <!-- 5. 新手教學本彈窗（隨時可開啟查閱） -->
+      <!-- 5. 圖片式新手掌勺教學本（4 張插畫步驟卡＋圖解圖例） -->
       <div id="guide-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="新手掌勺教學本">
         <div class="ah-modal-card">
           <header class="ah-modal-header">
-            <h3>📖 新手掌勺教學本</h3>
+            <h3>📖 圖解新手教學本</h3>
             <button id="btn-guide-close" class="btn-modal-close" aria-label="關閉教學本">✕</button>
           </header>
-          <div class="ah-scroll">
-            <div class="notebook-paper">
-              <div class="nb-heading"><span>🔥 一、內場掌勺訣竅</span></div>
-              <p class="guide-p">1. <b>點單與開火熱鍋</b>：先選下方爐火（關火不會加熱！）。每道菜都有理想火力，搭配<b>鍋內滑動攪拌</b>受熱更均勻也不易燒焦。</p>
-              <p class="guide-p">2. <b>依序下鍋（1→2→3→4）</b>：依序輕點備料碗。蛋液與醬汁會繞 3 圈均勻淋入鍋內；第 4 碗辛香點綴記得下完才能拿 <b>PERFECT</b>！</p>
-              <p class="guide-p">3. <b>攪拌＋翻鍋＋進度條</b>：用手指或滑鼠在鍋內畫圈<b>攪拌</b>，並適時向上滑動（或按翻鍋鈕）翻出鍋氣。盯緊上方「<b>炒鍋火候進度</b>」，指針進入金色 <b>PERFECT</b> 區時立刻按「起鍋」。</p>
-              <p class="guide-p">4. <b>燒焦與升級</b>：失誤炒焦僅收半價，也可隨時點「🗑️ 重炒」重來；升級鐵鍋可<b>加寬 PERFECT 區</b>、升級爐具可<b>加速熱鍋與提高小費</b>。</p>
+          <div class="ah-scroll guide-visual-scroll">
+            <div class="guide-visual-card">
+              <div class="gv-img-wrap">
+                <img src="./assets/guide_step1.jpg" alt="點單開火熱鍋">
+                <span class="gv-step-pill">STEP 1</span>
+              </div>
+              <div class="gv-body">
+                <div class="gv-tags"><span>📋 看點單</span><b>→</b><span>🔥 選爐火</span></div>
+                <p>點上方客人訂單，按下理想火力熱鍋（關火不會熟喔！）。</p>
+              </div>
             </div>
-            <div class="notebook-paper">
-              <div class="nb-heading"><span>🏮 二、外場上菜與雙層反應</span></div>
-              <p class="guide-p">・切換底部滑動開關到「<b>外場・吧台</b>」，點出餐口盤子再輕點客人座位即可上菜。若客人提早離座，可點盤子旁的「🗑️」直接倒掉。</p>
-              <p class="guide-p">・<b>注意等候時間與餐點對應</b>：每位客人都有耐心倒數條，超時會直接離開；送錯餐點客人也會生氣離開喔！</p>
-              <p class="guide-p">・客人會先露出「<b>看到菜色的第一眼表情</b>」，接著拿起筷子「<b>吃下第一口</b>」。油亮帶鍋氣的料理會讓客人驚豔給小費，熟客吃開心幾次後還會提供私房建議解鎖隱藏菜單！</p>
-              <p class="guide-p">・表弟「阿凱」與表妹「小蓁」站在吧台裡面幫忙收桌結帳；<b>請到表妹「小蓁」後，她會在客人快等不及時主動奉上熱麥茶補回 +12 秒耐心！</b></p>
-              <p class="guide-p">・店面裝飾購買擺設後會直接出現在吧台與牆面，並提供真實增益（小費、耐心、高價菜點單率、減緩燒焦）；第 3 天起還會出現<b>梅雨夜、宵夜尖峰、部落客暗訪</b>等特別夜晚！</p>
+
+            <div class="guide-visual-card">
+              <div class="gv-img-wrap">
+                <img src="./assets/guide_step2.jpg" alt="依序下料與液體繞圈">
+                <span class="gv-step-pill">STEP 2</span>
+              </div>
+              <div class="gv-body">
+                <div class="gv-tags"><span>🥣 1→2→3→4</span><b>→</b><span>🥚 繞3圈</span></div>
+                <p>依序點選 4 碗備料，蛋液與醬汁會繞 3 圈均勻淋入鍋內。</p>
+              </div>
             </div>
-            <div class="notebook-paper">
-              <div class="nb-heading"><span>🛏️ 三、打烊後的休息室</span></div>
-              <p class="guide-p">・<b>🪞 鏡子</b>：隨時更換主角性別、髮型、髮色、服裝配件與幫手工作服。</p>
-              <p class="guide-p">・<b>📖 書桌</b>：翻閱「手寫筆記本」與「熟客日記」領取隱藏菜單。</p>
-              <p class="guide-p">・<b>🏮 小店模型</b>：解鎖新菜、升級鐵鍋爐具、佈置店面與設計專屬招牌。</p>
-              <p class="guide-p">・<b>🛏️ 木床</b>：好好睡一覺，迎接下一晚的營業！</p>
+
+            <div class="guide-visual-card">
+              <div class="gv-img-wrap">
+                <img src="./assets/guide_step3.jpg" alt="滑動攪拌與翻鍋抓 PERFECT">
+                <span class="gv-step-pill">STEP 3</span>
+              </div>
+              <div class="gv-body">
+                <div class="gv-tags"><span>🌀 畫圈攪拌</span><b>→</b><span>🍳 上滑翻鍋</span><b>→</b><span>✨ 起鍋</span></div>
+                <p>鍋內攪拌並上滑翻出鍋氣，指針進金色 <b>PERFECT</b> 區立刻起鍋！</p>
+              </div>
+            </div>
+
+            <div class="guide-visual-card">
+              <div class="gv-img-wrap">
+                <img src="./assets/guide_step4.jpg" alt="切外場端菜給客人">
+                <span class="gv-step-pill">STEP 4</span>
+              </div>
+              <div class="gv-body">
+                <div class="gv-tags"><span>🏮 切外場</span><b>→</b><span>🍽️ 點盤再點客人</span></div>
+                <p>趁熱送給對應客人免生氣離開，賣相油亮會爆出驚豔小費！</p>
+              </div>
+            </div>
+
+            <div class="guide-mini-grid">
+              <div class="guide-mini-tile">
+                <span class="gm-ico">🪞</span>
+                <b>鏡子・換裝</b>
+                <small>換髮型、店長套裝與幫手制服</small>
+              </div>
+              <div class="guide-mini-tile">
+                <span class="gm-ico">📖</span>
+                <b>書桌・筆記本</b>
+                <small>熟客好感解鎖隱藏菜單</small>
+              </div>
+              <div class="guide-mini-tile">
+                <span class="gm-ico">🏮</span>
+                <b>模型・裝潢</b>
+                <small>13部位混搭與鑽石內場UI</small>
+              </div>
+              <div class="guide-mini-tile is-weekly">
+                <span class="gm-ico">🔴</span>
+                <b>每 7 晚彈珠台</b>
+                <small>打彈珠免費重玩解鎖每週新菜</small>
+              </div>
             </div>
           </div>
         </div>
@@ -460,6 +525,51 @@
           <button id="btn-story-next" class="btn-warm-primary" style="padding:10px 14px;font-size:14px;">繼續 ▶</button>
         </div>
       </div>
+
+      <!-- 每週（滿 7 晚）古早味夜市彈珠台小遊戲 -->
+      <section id="pinball-overlay" class="screen pinball-screen" aria-label="古早味夜市彈珠台">
+        <canvas id="pinball-canvas"></canvas>
+
+        <button id="btn-pb-back" class="btn-room-pill pb-back-btn">← 回休息室</button>
+
+        <!-- 覆蓋在木質任務牌上的動態任務看板 -->
+        <div id="pb-mission-plaque" class="pb-mission-plaque">
+          <div id="pb-mission-title" class="pb-mission-title">【第 1 週新菜】點亮 3 格或達 200 分</div>
+          <div class="pb-mission-stats">
+            <span id="pb-lit-text">已點亮：0 / 3</span>
+            <span id="pb-slot-orbs" class="pb-slot-orbs"></span>
+            <span id="pb-score-text">靈感：0 / 200 分</span>
+          </div>
+        </div>
+
+        <!-- 阿姨動態語音氣泡 -->
+        <div id="pb-auntie-bubble" class="pb-auntie-bubble">長按右下「發射！」控力道，彈出 5 顆彈珠吧！</div>
+
+        <!-- 底部大拇指友善彈射拉桿鈕 -->
+        <button id="btn-pb-launch" class="pb-launch-btn" type="button">
+          <span class="pb-btn-main">長按發射！</span>
+          <span class="pb-btn-sub">剩餘 5 顆</span>
+        </button>
+
+        <!-- 結算彈窗（勝利解鎖新菜／失敗免費重玩） -->
+        <div id="pb-result-card" class="pb-result-backdrop hidden" role="dialog" aria-modal="true">
+          <div id="pb-result-win" class="pb-result-box hidden">
+            <div class="pb-res-kicker">🎉 靈感大爆發！</div>
+            <img id="pb-win-img" class="pb-win-img" src="./assets/food/dish_weekly_tofu.png" alt="新菜色">
+            <h3 id="pb-win-title">解鎖每週新菜！</h3>
+            <div id="pb-win-sub" class="pb-win-sub">售價 NT$ 235 ＋ 💎 +2</div>
+            <p id="pb-win-tip" class="pb-win-tip"></p>
+            <button id="btn-pb-claim" class="btn-warm-primary" type="button">收進菜單・回休息室</button>
+          </div>
+          <div id="pb-result-fail" class="pb-result-box hidden">
+            <div class="pb-res-kicker">🌙 差一點點喔！</div>
+            <h3 style="margin:6px 0 4px;color:#fff3dc;">彈珠用完啦～</h3>
+            <p id="pb-fail-info" class="pb-win-tip"></p>
+            <button id="btn-pb-retry" class="btn-warm-primary" type="button">🔄 免費再打一局！</button>
+            <button id="btn-pb-fail-close" class="btn-ghost-subtle" type="button" style="margin-top:8px;">先回休息室</button>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -471,6 +581,7 @@
   <script defer src="./js/wok.js"></script>
   <script defer src="./js/dining.js"></script>
   <script defer src="./js/diorama3d.js"></script>
+  <script defer src="./js/pinball.js"></script>
   <script defer src="./js/afterhours.js"></script>
   <script defer src="./js/main.js"></script>
 </body>
