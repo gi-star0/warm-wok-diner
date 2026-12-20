@@ -3,6 +3,17 @@
 
   const SAVE_KEY = 'warm_wok_diner_save_v1';
 
+  const ALL_PART_IDS = [
+    'wok_station', 'door', 'lights', 'floor', 'wallpaper', 'counter',
+    'chair_1', 'chair_2', 'chair_3', 'chair_4', 'chair_5', 'chair_6', 'chair_7'
+  ];
+
+  function createDefaultShopStyle() {
+    const s = { theme: 'classic' };
+    ALL_PART_IDS.forEach((id) => { s[id] = 'classic'; });
+    return s;
+  }
+
   function createDefaultSave() {
     return {
       night: 1,
@@ -13,13 +24,15 @@
       unlockedDecor: [],
       activeDecor: [],
       unlockedThemes: ['classic'],
-      shopStyle: {
-        theme: 'classic',
-        wallpaper: 'classic',
-        floor: 'classic',
-        table: 'classic',
-        chair: 'classic'
+      unlockedShopParts: {
+        classic: [...ALL_PART_IDS],
+        girly: [],
+        minimal: [],
+        industrial: []
       },
+      completedSets: [],
+      unlockedProtagTops: ['classic', 'floral', 'craft'],
+      shopStyle: createDefaultShopStyle(),
       unlockedHelpers: ['akai'],
       unlockedOutfits: {
         akai: ['akai_classic'],
@@ -64,13 +77,46 @@
 
   function sanitizeSave(parsed) {
     const def = createDefaultSave();
+    const rawParts = parsed.unlockedShopParts || {};
+    const unlockedShopParts = {
+      classic: [...ALL_PART_IDS],
+      girly: Array.isArray(rawParts.girly) ? rawParts.girly.filter((id) => ALL_PART_IDS.includes(id)) : [],
+      minimal: Array.isArray(rawParts.minimal) ? rawParts.minimal.filter((id) => ALL_PART_IDS.includes(id)) : [],
+      industrial: Array.isArray(rawParts.industrial) ? rawParts.industrial.filter((id) => ALL_PART_IDS.includes(id)) : []
+    };
+
+    const rawStyle = parsed.shopStyle || {};
+    const shopStyle = { ...def.shopStyle };
+    // 相容舊存檔的 table / chair 欄位
+    ALL_PART_IDS.forEach((id) => {
+      const val = rawStyle[id];
+      if (val && unlockedShopParts[val] && unlockedShopParts[val].includes(id)) {
+        shopStyle[id] = val;
+      } else {
+        shopStyle[id] = 'classic';
+      }
+    });
+    if (rawStyle.theme) shopStyle.theme = rawStyle.theme;
+
+    const completedSets = [];
+    const unlockedProtagTops = ['classic', 'floral', 'craft'];
+    ['girly', 'minimal', 'industrial'].forEach((tid) => {
+      if (ALL_PART_IDS.every((pid) => unlockedShopParts[tid].includes(pid))) {
+        completedSets.push(tid);
+        unlockedProtagTops.push('set_' + tid);
+      }
+    });
+
     const merged = {
       ...def,
       ...parsed,
       unlockedOutfits: { ...def.unlockedOutfits, ...(parsed.unlockedOutfits || {}) },
       equippedOutfits: { ...def.equippedOutfits, ...(parsed.equippedOutfits || {}) },
       signboard: { ...def.signboard, ...(parsed.signboard || {}) },
-      shopStyle: { ...def.shopStyle, ...(parsed.shopStyle || {}) },
+      unlockedShopParts,
+      completedSets,
+      unlockedProtagTops,
+      shopStyle,
       regulars: { ...def.regulars, ...(parsed.regulars || {}) },
       protagonist: { ...def.protagonist, ...(parsed.protagonist || {}) },
       audio: { ...def.audio, ...(parsed.audio || {}) }
@@ -84,7 +130,7 @@
       if (!['classic', 'short', 'curl'].includes(p.hairStyle)) p.hairStyle = 'classic';
     }
     if (!['#543522', '#1c1917', '#9a3412'].includes(p.hairColor)) p.hairColor = '#543522';
-    if (!['classic', 'floral', 'craft'].includes(p.top)) p.top = 'classic';
+    if (!unlockedProtagTops.includes(p.top)) p.top = 'classic';
     if (!['classic', 'cap', 'towel'].includes(p.accessory)) p.accessory = 'classic';
 
     if (!['akai_classic', 'akai_khaki', 'akai_school'].includes(merged.equippedOutfits.akai)) {
@@ -159,15 +205,94 @@
         buffs.burnSlow += item.buff.burnSlow || 0;
         buffs.highPriceBias += item.buff.highPriceBias || 0;
       });
-      if (Data.SHOP_THEMES && this.save.shopStyle) {
-        const themeObj = Data.SHOP_THEMES.find((t) => t.id === this.save.shopStyle.theme);
-        if (themeObj && themeObj.buff) {
-          buffs.tipBonus += themeObj.buff.tipBonus || 0;
-          buffs.patienceBonus += themeObj.buff.patienceBonus || 0;
-        }
+      // 每擺設 1 件非預設單品裝潢，額外 +1% 小費獎勵！
+      const style = this.save.shopStyle || {};
+      let nonClassicCount = 0;
+      ALL_PART_IDS.forEach((pid) => {
+        if (style[pid] && style[pid] !== 'classic') nonClassicCount += 1;
+      });
+      buffs.tipBonus += nonClassicCount * 0.01;
+
+      // 若任一風格已集齊全套 13 件，直接享有該套裝專屬永久加成
+      if (Data.SHOP_THEMES && Array.isArray(this.save.completedSets)) {
+        this.save.completedSets.forEach((tid) => {
+          const themeObj = Data.SHOP_THEMES.find((t) => t.id === tid);
+          if (themeObj && themeObj.buff) {
+            buffs.tipBonus += themeObj.buff.tipBonus || 0;
+            buffs.patienceBonus += themeObj.buff.patienceBonus || 0;
+          }
+        });
       }
       buffs.burnSlow = Math.min(0.45, buffs.burnSlow);
       return buffs;
+    }
+
+    hasShopPart(themeId, partId) {
+      if (themeId === 'classic') return true;
+      const map = this.save.unlockedShopParts || {};
+      return Array.isArray(map[themeId]) && map[themeId].includes(partId);
+    }
+
+    getThemeProgress(themeId) {
+      if (themeId === 'classic') return { owned: ALL_PART_IDS.length, total: ALL_PART_IDS.length, completed: true };
+      const map = this.save.unlockedShopParts || {};
+      const list = Array.isArray(map[themeId]) ? map[themeId] : [];
+      const owned = ALL_PART_IDS.filter((pid) => list.includes(pid)).length;
+      return { owned, total: ALL_PART_IDS.length, completed: owned >= ALL_PART_IDS.length };
+    }
+
+    buyShopPart(themeId, partId) {
+      const Data = window.WokDiner.Data;
+      if (!ALL_PART_IDS.includes(partId) || themeId === 'classic') return { ok: false, setCompleted: false, rewardTop: null };
+      if (this.hasShopPart(themeId, partId)) return { ok: false, setCompleted: false, rewardTop: null };
+
+      const price = Data.getPartPrice ? Data.getPartPrice(themeId, partId) : 1000;
+      if (!this.spendCash(price)) return { ok: false, setCompleted: false, rewardTop: null };
+
+      if (!this.save.unlockedShopParts) this.save.unlockedShopParts = { classic: [...ALL_PART_IDS], girly: [], minimal: [], industrial: [] };
+      if (!Array.isArray(this.save.unlockedShopParts[themeId])) this.save.unlockedShopParts[themeId] = [];
+      this.save.unlockedShopParts[themeId].push(partId);
+      if (!this.save.unlockedThemes.includes(themeId)) this.save.unlockedThemes.push(themeId);
+      this.save.shopStyle[partId] = themeId;
+
+      let setCompleted = false;
+      let rewardTop = null;
+      const prog = this.getThemeProgress(themeId);
+      if (prog.completed && !this.save.completedSets.includes(themeId)) {
+        this.save.completedSets.push(themeId);
+        const topId = 'set_' + themeId;
+        if (!this.save.unlockedProtagTops.includes(topId)) {
+          this.save.unlockedProtagTops.push(topId);
+        }
+        rewardTop = (Data.PROTAGONIST_CUSTOMIZATION.tops || []).find((t) => t.id === topId) || null;
+        setCompleted = true;
+      }
+
+      this.persist();
+      return { ok: true, setCompleted, rewardTop, price };
+    }
+
+    equipShopPart(partId, themeId) {
+      if (!ALL_PART_IDS.includes(partId)) return false;
+      if (!this.hasShopPart(themeId, partId)) return false;
+      this.save.shopStyle[partId] = themeId;
+      this.persist();
+      return true;
+    }
+
+    equipAllOwnedForTheme(themeId) {
+      let count = 0;
+      ALL_PART_IDS.forEach((pid) => {
+        if (this.hasShopPart(themeId, pid)) {
+          this.save.shopStyle[pid] = themeId;
+          count += 1;
+        }
+      });
+      if (themeId === 'classic' || this.getThemeProgress(themeId).completed) {
+        this.save.shopStyle.theme = themeId;
+      }
+      this.persist();
+      return count;
     }
 
     getTonightEvent(nightOpt) {

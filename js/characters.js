@@ -50,7 +50,14 @@
     './assets/decor_lanterns.png',
     './assets/decor_wood_menu.png',
     './assets/decor_plant.png',
-    './assets/decor_retro_fan.png'
+    './assets/decor_retro_fan.png',
+    './assets/diorama_dining_2d.jpg',
+    './assets/diorama_dining_2d_girly.jpg',
+    './assets/diorama_dining_2d_minimal.jpg',
+    './assets/diorama_dining_2d_industrial.jpg',
+    './assets/overlay_apron_girly.png',
+    './assets/overlay_apron_minimal.png',
+    './assets/overlay_apron_industrial.png'
   ];
 
   const spriteCache = new Map();

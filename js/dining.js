@@ -766,15 +766,27 @@
       // 4.5 吧台桌面裝飾（招財貓／小盆栽）
       this._drawActiveDecor(ctx, cov, save.activeDecor, time, 'front');
 
-      // 4.6 店面風格氛圍染色與主題椅墊同步（讓 3D 模型裝潢風格直接呈現在營業外場！）
+      // 4.6 店面風格氛圍染色與主題椅墊同步（讀取 13 部位獨立裝潢設定）
       const style = save.shopStyle || {};
       const themeList = (window.WokDiner.Data && window.WokDiner.Data.SHOP_THEMES) || [];
       const wallTheme = themeList.find((t) => t.id === (style.wallpaper || style.theme));
-      const chairTheme = themeList.find((t) => t.id === (style.chair || style.theme));
-      const tableTheme = themeList.find((t) => t.id === (style.table || style.theme));
+      const tableTheme = themeList.find((t) => t.id === (style.counter || style.table || style.theme));
+      const lightTheme = themeList.find((t) => t.id === (style.lights || style.theme));
+      const leftChairId = style.chair_4 && style.chair_4 !== 'classic' ? style.chair_4 : (style.chair_1 || style.chair || style.theme);
+      const rightChairId = style.chair_5 && style.chair_5 !== 'classic' ? style.chair_5 : (style.chair_2 || style.chair || style.theme);
+      const leftChairTheme = themeList.find((t) => t.id === leftChairId);
+      const rightChairTheme = themeList.find((t) => t.id === rightChairId);
+
       if (wallTheme && wallTheme.colors && wallTheme.colors.diningWash && wallTheme.id !== 'classic') {
         ctx.fillStyle = wallTheme.colors.diningWash;
         ctx.fillRect(0, 0, w, h);
+      }
+      if (lightTheme && lightTheme.id !== 'classic' && lightTheme.colors) {
+        const lg = ctx.createLinearGradient(0, 0, 0, h * 0.42);
+        lg.addColorStop(0, lightTheme.colors.lampGlow || 'rgba(255,220,170,0.22)');
+        lg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, 0, w, h * 0.42);
       }
       if (tableTheme && tableTheme.id !== 'classic') {
         ctx.fillStyle = tableTheme.colors.tableTop;
@@ -782,18 +794,21 @@
         ctx.fillRect(cov.offX, cov.offY + 716 * cov.scale, 514 * cov.scale, 26 * cov.scale);
         ctx.globalAlpha = 1;
       }
-      if (chairTheme && chairTheme.colors && chairTheme.colors.chairCushion) {
-        [cov.offX + 185 * cov.scale, cov.offX + 558 * cov.scale].forEach((sx) => {
+      [
+        { sx: cov.offX + 185 * cov.scale, th: leftChairTheme },
+        { sx: cov.offX + 558 * cov.scale, th: rightChairTheme }
+      ].forEach(({ sx, th }) => {
+        if (th && th.colors && th.colors.chairCushion) {
           const sy = cov.offY + 1046 * cov.scale;
-          ctx.fillStyle = chairTheme.colors.chairCushion;
+          ctx.fillStyle = th.colors.chairCushion;
           ctx.strokeStyle = 'rgba(0,0,0,0.28)';
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.ellipse(sx, sy, 86 * cov.scale, 28 * cov.scale, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-        });
-      }
+        }
+      });
 
       // 5. 兩位吧台客人（已縮小約 1 倍）與前景料理盤、耐心倒數條
       const seatXs = [w * 0.27, w * 0.73];

@@ -704,29 +704,47 @@
 
   const SIGNBOARD_EMBLEMS = ['🏮', '🍳', '🔥', '🍲', '🌙', '🐱'];
 
-  // 4 套完整店面風格（可於 3D 微縮模型工坊整套切換或自由混搭壁紙／地板／桌子／椅子）
-  const STYLE_PART_LABELS = {
-    wallpaper: '壁紙',
-    floor: '地板',
-    table: '桌子／吧台',
-    chair: '椅子'
-  };
+  // 13 個可逐件分開購買與自由混搭的店面部位（6 件硬裝 + 7 張獨立高腳椅）
+  const SHOP_PARTS = [
+    { id: 'wok_station', name: '鍋子與電鍋', category: 'arch', icon: '🍳', basePrice: 1800, desc: '爐灶、鐵炒鍋、電鍋與不鏽鋼工作台。' },
+    { id: 'door', name: '入口拉門', category: 'arch', icon: '🚪', basePrice: 2000, desc: '店內後方的玻璃格子拉門與門框。' },
+    { id: 'lights', name: '頂部吊燈', category: 'arch', icon: '💡', basePrice: 2200, desc: '樑柱與上方 8 盞主題懸吊燈飾。' },
+    { id: 'floor', name: '地板地磚', category: 'arch', icon: '🧱', basePrice: 2500, desc: '整間店面的地磚與外圍底座框。' },
+    { id: 'wallpaper', name: '牆面壁紙', category: 'arch', icon: '🖼️', basePrice: 2800, desc: '左右木牆、護牆板與牆上碗盤層架。' },
+    { id: 'counter', name: 'L 型吧台台面', category: 'arch', icon: '🪵', basePrice: 3200, desc: '主用餐 L 型吧台、筷筒與醬料區。' },
+    { id: 'chair_1', name: '1 號高腳椅（左內）', category: 'chair', icon: '🪑', basePrice: 1000, desc: '吧台左側最內排座位。' },
+    { id: 'chair_2', name: '2 號高腳椅（左中後）', category: 'chair', icon: '🪑', basePrice: 1100, desc: '吧台左側中後段座位。' },
+    { id: 'chair_3', name: '3 號高腳椅（左中前）', category: 'chair', icon: '🪑', basePrice: 1200, desc: '吧台左側中前段座位。' },
+    { id: 'chair_4', name: '4 號高腳椅（左前角）', category: 'chair', icon: '🪑', basePrice: 1300, desc: '吧台正前方左側 C 位座位。' },
+    { id: 'chair_5', name: '5 號高腳椅（右前角）', category: 'chair', icon: '🪑', basePrice: 1400, desc: '吧台正前方右側 C 位座位。' },
+    { id: 'chair_6', name: '6 號高腳椅（右中側）', category: 'chair', icon: '🪑', basePrice: 1500, desc: '吧台右側中段座位。' },
+    { id: 'chair_7', name: '7 號高腳椅（右門口）', category: 'chair', icon: '🪑', basePrice: 1600, desc: '靠近入口拉門的右側座位。' }
+  ];
 
+  // 4 套完整 2D 手繪／3D 同步店面風格（每一項分開購買，均 NT$ 1,000 起跳；集齊 13 件贈送店長限定特殊服裝！）
   const SHOP_THEMES = [
     {
       id: 'classic',
       name: '台味暖光',
       icon: '🏮',
-      cost: 0,
-      desc: '暖杉木壁板、磨石子地磚與暖橘紙燈籠，最親切的台灣深夜食堂。',
+      dioramaImg: './assets/diorama_dining_2d.jpg',
+      desc: '暖杉木壁板、磨石子護牆板、暖橘紙燈籠與圓木凳，最親切的台灣深夜食堂。',
       buffLabel: '經典暖光',
       buff: {},
+      setRewardTopId: null,
+      setRewardLabel: '預設經典套裝',
+      partPrices: {
+        wok_station: 0, door: 0, lights: 0, floor: 0, wallpaper: 0, counter: 0,
+        chair_1: 0, chair_2: 0, chair_3: 0, chair_4: 0, chair_5: 0, chair_6: 0, chair_7: 0
+      },
       colors: {
         wallMain: '#6e4226', wallAlt: '#57321b', wainscot: '#d6c5ad',
         floorA: '#5f4b3c', floorB: '#513f32', floorAccent: '#b48a64',
         tableTop: '#9c5d2e', tableSide: '#5b3319', fascia: '#dfd0ba', fasciaDot: '#a65e32',
         chairTop: '#a46030', chairEdge: '#5c3318', chairLeg: '#432512',
         lampGlow: 'rgba(255, 165, 65, 0.55)', lampBody: '#f97316',
+        doorFrame: '#3d2211', doorGlass: 'rgba(130, 170, 200, 0.25)',
+        wokAccent: '#7c828a', riceCooker: '#f5efe6',
         diningWash: 'rgba(0,0,0,0)', chairCushion: null
       }
     },
@@ -734,56 +752,89 @@
       id: 'girly',
       name: '少女粉甜風',
       icon: '🎀',
-      cost: 520,
-      desc: '奶油櫻花粉條紋壁紙、粉白格紋磚、白大理石鑲金吧台與草莓絨布圓凳。',
-      buffLabel: '小費 +6%',
-      buff: { tipBonus: 0.06 },
+      dioramaImg: './assets/diorama_dining_2d_girly.jpg',
+      desc: '奶油櫻花粉牆面、蕾絲愛心掛飾、粉白蝴蝶結吧台與草莓軟墊高腳椅。',
+      buffLabel: '全套小費 +12%',
+      buff: { tipBonus: 0.12 },
+      setRewardTopId: 'set_girly',
+      setRewardLabel: '🎀 少女粉甜店長圍裙',
+      setRewardImg: './assets/overlay_apron_girly.png',
+      partPrices: {
+        chair_1: 1000, chair_2: 1100, chair_3: 1200, chair_4: 1300,
+        chair_5: 1400, chair_6: 1500, chair_7: 1600,
+        wok_station: 1800, door: 2000, lights: 2200,
+        floor: 2500, wallpaper: 2800, counter: 3200
+      },
       colors: {
         wallMain: '#f5cfd6', wallAlt: '#e9b8c3', wainscot: '#fff3f5',
         floorA: '#fce9ed', floorB: '#ecc9d2', floorAccent: '#ffffff',
-        tableTop: '#f8f2f4', tableSide: '#e2c1cc', fascia: '#fce4ec', fasciaDot: '#d4a359',
-        chairTop: '#e87fa1', chairEdge: '#c45b7d', chairLeg: '#c9a24e',
+        tableTop: '#f8d7df', tableSide: '#e2b1c0', fascia: '#fff0f5', fasciaDot: '#f48fb1',
+        chairTop: '#f48fb1', chairEdge: '#c45b7d', chairLeg: '#e8d5d8',
         lampGlow: 'rgba(255, 188, 212, 0.55)', lampBody: '#ffccd5',
+        doorFrame: '#d8b4be', doorGlass: 'rgba(255, 224, 236, 0.36)',
+        wokAccent: '#f2e8eb', riceCooker: '#f9b8c8',
         diningWash: 'rgba(255, 172, 198, 0.14)', chairCushion: '#f48fb1'
-      }
-    },
-    {
-      id: 'industrial',
-      name: '復古工業風',
-      icon: '⚙️',
-      cost: 580,
-      desc: '紅磚清水模牆面、深灰水泥磨面地磚、黑鐵重木吧台與愛迪生鐵籠燈。',
-      buffLabel: '小費 +8%',
-      buff: { tipBonus: 0.08 },
-      colors: {
-        wallMain: '#7d3f2d', wallAlt: '#5e2f22', wainscot: '#4b5057',
-        floorA: '#43484f', floorB: '#383d43', floorAccent: '#5d636b',
-        tableTop: '#6d4c33', tableSide: '#2b2f36', fascia: '#555b62', fasciaDot: '#262a2e',
-        chairTop: '#32363c', chairEdge: '#1f2226', chairLeg: '#17191c',
-        lampGlow: 'rgba(255, 198, 110, 0.48)', lampBody: '#fbbf24',
-        diningWash: 'rgba(30, 38, 48, 0.18)', chairCushion: '#374151'
       }
     },
     {
       id: 'minimal',
       name: '日系簡約風',
       icon: '🌿',
-      cost: 550,
-      desc: '米白珪藻土灰泥牆、淺白橡木地板、極簡白樺方凳與和紙柔光球燈。',
-      buffLabel: '全體耐心 +4s',
-      buff: { patienceBonus: 4 },
+      dioramaImg: './assets/diorama_dining_2d_minimal.jpg',
+      desc: '暖白珪藻土灰泥牆、淺原木格柵吧台、無印風亞麻圓凳與和紙暖白吊燈。',
+      buffLabel: '全套耐心 +8s',
+      buff: { patienceBonus: 8 },
+      setRewardTopId: 'set_minimal',
+      setRewardLabel: '🌿 日系無印亞麻圍裙',
+      setRewardImg: './assets/overlay_apron_minimal.png',
+      partPrices: {
+        chair_1: 1200, chair_2: 1300, chair_3: 1400, chair_4: 1500,
+        chair_5: 1600, chair_6: 1700, chair_7: 1800,
+        wok_station: 2000, door: 2200, lights: 2500,
+        floor: 2800, wallpaper: 3200, counter: 3600
+      },
       colors: {
-        wallMain: '#ebe4d6', wallAlt: '#dfd5c3', wainscot: '#cbbba0',
+        wallMain: '#ebe4d6', wallAlt: '#dfd5c3', wainscot: '#d6c8b0',
         floorA: '#d5bf9f', floorB: '#c9b18f', floorAccent: '#b89c78',
         tableTop: '#dfc9a8', tableSide: '#baa07c', fascia: '#f4efe6', fasciaDot: '#d1c3ad',
         chairTop: '#e3cfa9', chairEdge: '#b89f78', chairLeg: '#a68d68',
         lampGlow: 'rgba(255, 245, 214, 0.56)', lampBody: '#fff8e7',
+        doorFrame: '#b59a74', doorGlass: 'rgba(245, 240, 226, 0.36)',
+        wokAccent: '#d6d3cd', riceCooker: '#fbfaf7',
         diningWash: 'rgba(255, 248, 228, 0.12)', chairCushion: '#e7dac4'
+      }
+    },
+    {
+      id: 'industrial',
+      name: '復古工業風',
+      icon: '⚙️',
+      dioramaImg: './assets/diorama_dining_2d_industrial.jpg',
+      desc: '紅磚外露鐵管牆、深灰清水模地磚、鉚釘胡桃木吧台與愛迪生鐵籠燈。',
+      buffLabel: '全套小費 +15%',
+      buff: { tipBonus: 0.15 },
+      setRewardTopId: 'set_industrial',
+      setRewardLabel: '⚙️ 工業職人皮革圍裙',
+      setRewardImg: './assets/overlay_apron_industrial.png',
+      partPrices: {
+        chair_1: 1400, chair_2: 1500, chair_3: 1600, chair_4: 1700,
+        chair_5: 1800, chair_6: 1900, chair_7: 2000,
+        wok_station: 2200, door: 2500, lights: 2800,
+        floor: 3200, wallpaper: 3600, counter: 4000
+      },
+      colors: {
+        wallMain: '#8c422c', wallAlt: '#5e2f22', wainscot: '#4b5057',
+        floorA: '#43484f', floorB: '#383d43', floorAccent: '#5d636b',
+        tableTop: '#734828', tableSide: '#2b2f36', fascia: '#555b62', fasciaDot: '#1f2328',
+        chairTop: '#7a4526', chairEdge: '#272a30', chairLeg: '#17191c',
+        lampGlow: 'rgba(255, 198, 110, 0.48)', lampBody: '#fbbf24',
+        doorFrame: '#25292e', doorGlass: 'rgba(130, 155, 175, 0.28)',
+        wokAccent: '#4b5057', riceCooker: '#3b4046',
+        diningWash: 'rgba(30, 38, 48, 0.18)', chairCushion: '#6b3f24'
       }
     }
   ];
 
-  // 主角客製化選項（精簡為各 3 種，移除下衣）
+  // 主角客製化選項（3 款基礎免費＋3 款集齊風格全套解鎖的店長限定特殊圍裙）
   const PROTAGONIST_CUSTOMIZATION = {
     genders: [
       { id: 'female', name: '女老闆娘' },
@@ -807,7 +858,10 @@
     tops: [
       { id: 'classic', name: '經典款', overlay: null },
       { id: 'floral', name: '紅花布圍裙', overlay: './assets/overlay_apron_floral.png' },
-      { id: 'craft', name: '職人專業風', overlay: './assets/overlay_apron_craft.png' }
+      { id: 'craft', name: '職人專業風', overlay: './assets/overlay_apron_craft.png' },
+      { id: 'set_girly', name: '🎀 少女粉甜店長圍裙', overlay: './assets/overlay_apron_girly.png', unlockTheme: 'girly', setReward: true },
+      { id: 'set_minimal', name: '🌿 日系無印亞麻圍裙', overlay: './assets/overlay_apron_minimal.png', unlockTheme: 'minimal', setReward: true },
+      { id: 'set_industrial', name: '⚙️ 工業職人皮革圍裙', overlay: './assets/overlay_apron_industrial.png', unlockTheme: 'industrial', setReward: true }
     ],
     accessories: [
       { id: 'classic', name: '經典款', overlay: null },
@@ -815,6 +869,15 @@
       { id: 'towel', name: '掛肩毛巾', overlay: './assets/overlay_acc_towel.png' }
     ]
   };
+
+  function getPartPrice(themeId, partId) {
+    const t = SHOP_THEMES.find((x) => x.id === themeId);
+    if (t && t.partPrices && typeof t.partPrices[partId] === 'number') {
+      return t.partPrices[partId];
+    }
+    const p = SHOP_PARTS.find((x) => x.id === partId);
+    return p ? p.basePrice : 1000;
+  }
 
   window.WokDiner.Data = {
     RECIPES,
@@ -830,9 +893,10 @@
     OUTFITS,
     SIGNBOARD_FRAMES,
     SIGNBOARD_EMBLEMS,
-    STYLE_PART_LABELS,
+    SHOP_PARTS,
     SHOP_THEMES,
     PROTAGONIST_CUSTOMIZATION,
+    getPartPrice,
     getNightEvent,
     getRecipe(id) {
       return RECIPES.find((r) => r.id === id);

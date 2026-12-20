@@ -27,9 +27,10 @@
       this.mirrorRaf = null;
       this.onMirrorDone = null;
 
-      // 3D 微縮店面模型與風格採買工坊
+      // 2D 手繪／3D 旋轉微縮店面模型與逐件裝潢採買工坊
       this.diorama = new window.WokDiner.Diorama3DEngine(document.getElementById('diorama-canvas'));
       this.dioramaTab = 'style'; // 'style' | 'decor' | 'kitchen' | 'signboard'
+      this.selectedThemeTab = 'girly'; // 預設展示少女粉甜風分件清單，引導長期存錢目標
       this.dioramaCollapsed = false;
 
       this._bindRoomEvents();
@@ -135,6 +136,21 @@
         });
       }
 
+      document.querySelectorAll('[data-vmode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.vmode;
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this._syncDioramaViewMode(mode);
+        });
+      });
+
+      const reset2dBtn = document.getElementById('btn-dio-reset');
+      if (reset2dBtn) {
+        reset2dBtn.addEventListener('click', () => {
+          if (this.diorama) this.diorama.reset2DView();
+        });
+      }
+
       document.querySelectorAll('[data-cam]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (this.diorama) this.diorama.setCameraPreset(btn.dataset.cam);
@@ -176,6 +192,7 @@
         document.querySelectorAll('[data-dtab]').forEach((b) => {
           b.classList.toggle('active', b.dataset.dtab === this.dioramaTab);
         });
+        this._syncDioramaViewMode(this.diorama ? this.diorama.viewMode : '2d');
         this._renderDioramaBody();
         if (this.diorama) {
           this.diorama.start();
@@ -183,6 +200,43 @@
         }
         if (roomStage) roomStage.classList.remove('room-diving');
       }, 240);
+    }
+
+    _syncDioramaViewMode(mode) {
+      const m = mode === '3d' ? '3d' : '2d';
+      if (this.diorama) this.diorama.setViewMode(m);
+      document.querySelectorAll('[data-vmode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.vmode === m);
+      });
+      document.querySelectorAll('[data-2d-only]').forEach((el) => {
+        el.classList.toggle('hidden', m !== '2d');
+      });
+      document.querySelectorAll('[data-3d-only]').forEach((el) => {
+        el.classList.toggle('hidden', m !== '3d');
+      });
+      const hint = document.getElementById('diorama-hint-pill');
+      if (hint) {
+        hint.textContent = m === '2d'
+          ? '👆 拖曳平移・滾輪縮放・逐件打造專屬店面'
+          : '👆 拖曳旋轉三面視角・滾輪縮放';
+      }
+    }
+
+    _showSetUnlockBanner(theme, rewardTop) {
+      const existing = document.getElementById('set-banner-toast');
+      if (existing) existing.remove();
+      const div = document.createElement('div');
+      div.id = 'set-banner-toast';
+      div.className = 'set-banner-toast';
+      div.innerHTML = `
+        ${rewardTop && rewardTop.overlay ? `<img src="${rewardTop.overlay}" style="width:42px;height:56px;object-fit:contain;background:#fff4df;border-radius:8px;padding:2px;" alt="">` : '<span style="font-size:28px;">🎉</span>'}
+        <div style="flex:1;">
+          <div style="font-weight:800;color:#fde047;font-size:13.5px;">🎊 集齊「${theme.name}」13/13 全套！</div>
+          <div style="font-size:12px;margin-top:2px;">已解鎖店長限定特殊服裝：<b>${rewardTop ? rewardTop.name : theme.setRewardLabel}</b>（可至鏡子換穿）</div>
+        </div>
+      `;
+      document.body.appendChild(div);
+      window.setTimeout(() => { if (div.parentNode) div.remove(); }, 5200);
     }
 
     closeDioramaStudio() {
@@ -209,92 +263,169 @@
 
       if (this.dioramaTab === 'style') {
         const themes = Data.SHOP_THEMES || [];
-        const unlocked = save.unlockedThemes || ['classic'];
-        const cur = save.shopStyle || { theme: 'classic', wallpaper: 'classic', floor: 'classic', table: 'classic', chair: 'classic' };
+        const parts = Data.SHOP_PARTS || [];
+        const curStyle = save.shopStyle || {};
+        if (!themes.some((t) => t.id === this.selectedThemeTab)) this.selectedThemeTab = 'girly';
+        const activeTheme = themes.find((t) => t.id === this.selectedThemeTab) || themes[0];
+        const prog = State.getThemeProgress(activeTheme.id);
 
-        const themeCards = themes.map((t) => {
-          const own = unlocked.includes(t.id);
-          const isCur = cur.theme === t.id && cur.wallpaper === t.id && cur.floor === t.id && cur.table === t.id && cur.chair === t.id;
+        const themeTabsHtml = themes.map((t) => {
+          const tp = State.getThemeProgress(t.id);
+          const isAct = t.id === activeTheme.id;
+          return `<button class="dio-theme-tab ${isAct ? 'active' : ''} ${tp.completed ? 'is-complete' : ''}" data-pick-theme="${t.id}">
+            <span>${t.icon} ${t.name.slice(0, 2)}</span>
+            <small>${tp.completed ? '✨齊' : `${tp.owned}/${tp.total}`}</small>
+          </button>`;
+        }).join('');
+
+        const totalSetCost = activeTheme.id === 'classic'
+          ? 0
+          : parts.reduce((sum, p) => sum + (Data.getPartPrice ? Data.getPartPrice(activeTheme.id, p.id) : p.basePrice), 0);
+
+        const rewardCardHtml = activeTheme.id === 'classic'
+          ? `
+            <div class="ah-card set-reward-card">
+              <div class="set-reward-head">
+                <div class="set-reward-thumb"><span style="font-size:28px;">🏮</span></div>
+                <div style="flex:1;">
+                  <h4 style="margin:0;color:#fef3c7;font-size:13.5px;">台味暖光・經典預設全套</h4>
+                  <p style="margin:3px 0 0;font-size:11.5px;color:#e7c9a1;">已永久擁有所有 13 個部位，可隨時與其他風格自由混搭！</p>
+                </div>
+              </div>
+              <div class="set-reward-actions">
+                <button class="btn-buy" data-apply-owned="classic">套用全部經典部位</button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="ah-card set-reward-card">
+              <div class="set-reward-head">
+                <div class="set-reward-thumb ${prog.completed ? '' : 'locked'}">
+                  ${activeTheme.setRewardImg ? `<img src="${activeTheme.setRewardImg}" alt="${activeTheme.setRewardLabel}">` : '<span style="font-size:24px;">🎁</span>'}
+                  ${prog.completed ? '' : '<span class="set-reward-lock">🔒</span>'}
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <h4 style="margin:0;color:#fde68a;font-size:13px;">${activeTheme.icon} ${activeTheme.name} <span class="buff-pill">${activeTheme.buffLabel}</span></h4>
+                    <span style="font-size:11.5px;font-weight:800;color:${prog.completed ? '#86efac' : '#fde047'};">${prog.owned}/${prog.total}</span>
+                  </div>
+                  <div class="set-progress-track"><div class="set-progress-fill" style="width:${Math.round((prog.owned / prog.total) * 100)}%;"></div></div>
+                  <p style="margin:2px 0 0;font-size:11px;color:#f3d9b5;line-height:1.4;">
+                    ${prog.completed
+                      ? `🎉 已集齊全套！店長限定服「<b>${activeTheme.setRewardLabel}</b>」已解鎖！`
+                      : `集齊 13 件贈送 <b>${activeTheme.setRewardLabel}</b>（每擺 1 件單品額外小費 +1%・全套總值 NT$ ${totalSetCost.toLocaleString()}）`}
+                  </p>
+                </div>
+              </div>
+              <div class="set-reward-actions">
+                ${prog.owned > 0 ? `<button class="btn-buy" data-apply-owned="${activeTheme.id}">套用已購部位 (${prog.owned})</button>` : ''}
+                ${prog.completed ? `<button class="btn-buy owned" id="btn-try-reward-top">🪞 試穿店長限定服</button>` : ''}
+              </div>
+            </div>
+          `;
+
+        const renderPartRow = (p) => {
+          const owned = State.hasShopPart(activeTheme.id, p.id);
+          const equipped = (curStyle[p.id] || 'classic') === activeTheme.id;
+          const price = Data.getPartPrice ? Data.getPartPrice(activeTheme.id, p.id) : p.basePrice;
+          const swatchBg = p.category === 'chair'
+            ? activeTheme.colors.chairTop
+            : (p.id === 'wallpaper' ? activeTheme.colors.wallMain
+              : (p.id === 'floor' ? activeTheme.colors.floorA
+                : (p.id === 'lights' ? activeTheme.colors.lampBody
+                  : (p.id === 'door' ? activeTheme.colors.doorFrame
+                    : (p.id === 'wok_station' ? activeTheme.colors.riceCooker : activeTheme.colors.tableTop)))));
+          const curThemeName = (themes.find((t) => t.id === (curStyle[p.id] || 'classic')) || themes[0]).name;
+
           return `
-            <div class="shop-row theme-row ${isCur ? 'is-equipped' : ''}">
-              <div class="theme-swatch-stack">
-                <span style="background:${t.colors.wallMain}"></span>
-                <span style="background:${t.colors.floorA}"></span>
-                <span style="background:${t.colors.tableTop}"></span>
-                <span style="background:${t.colors.chairTop}"></span>
-              </div>
+            <div class="shop-row part-row ${equipped ? 'is-equipped' : ''}">
+              <div class="part-swatch" style="background:${swatchBg};">${p.icon}</div>
               <div class="shop-row-info">
-                <h4>${t.icon} ${t.name} <span class="buff-pill">${t.buffLabel}</span></h4>
-                <p>${t.desc}</p>
+                <h4 style="font-size:13px;">${p.name}</h4>
+                <p style="font-size:11px;">${equipped ? '目前擺設中' : (owned ? `已購入（目前使用：${curThemeName}）` : p.desc)}</p>
               </div>
-              ${own
-                ? `<button class="btn-buy ${isCur ? 'owned' : ''}" data-apply-theme="${t.id}" ${isCur ? 'disabled' : ''}>${isCur ? '套用中' : '整套套用'}</button>`
-                : `<button class="btn-buy" data-buy-theme="${t.id}" ${save.cash < t.cost ? 'disabled' : ''}>NT$ ${t.cost}</button>`
+              ${owned
+                ? `<button class="btn-buy ${equipped ? 'owned' : ''}" data-equip-part="${p.id}:${activeTheme.id}" ${equipped ? 'disabled' : ''}>${equipped ? '套用中' : '換上'}</button>`
+                : `<button class="btn-buy" data-buy-part="${p.id}:${activeTheme.id}" ${save.cash < price ? 'disabled' : ''}>NT$ ${price.toLocaleString()}</button>`
               }
             </div>
           `;
-        }).join('');
+        };
 
-        const parts = Object.entries(Data.STYLE_PART_LABELS || {});
-        const mixHtml = parts.map(([partKey, partLabel]) => {
-          const pills = themes.map((t) => {
-            const own = unlocked.includes(t.id);
-            const act = cur[partKey] === t.id;
-            return `<button class="choice-pill ${act ? 'active' : ''}" data-mix-part="${partKey}:${t.id}" ${!own ? 'disabled style="opacity:0.4;"' : ''}>${t.icon} ${t.name.slice(0, 2)}</button>`;
-          }).join('');
-          return `
-            <div class="mix-row">
-              <span class="mix-label">${partLabel}</span>
-              <div class="pill-choices">${pills}</div>
-            </div>
-          `;
-        }).join('');
+        const archHtml = parts.filter((p) => p.category === 'arch').map(renderPartRow).join('');
+        const chairHtml = parts.filter((p) => p.category === 'chair').map(renderPartRow).join('');
 
         el.innerHTML = `
+          <div class="dio-theme-tabs">${themeTabsHtml}</div>
+          ${rewardCardHtml}
           <div class="ah-card">
-            <div class="ah-card-title"><span>✨ 整套店面風格</span></div>
-            ${themeCards}
+            <div class="ah-card-title"><span>🏛️ 店面硬裝（6 件分開購買）</span></div>
+            ${archHtml}
           </div>
           <div class="ah-card">
-            <div class="ah-card-title"><span>🎨 自由混搭（壁紙／地板／桌子／椅子）</span></div>
-            <p style="font-size:11px;color:#cbb294;">解鎖風格後，即可在 3D 模型中自由混搭每個部位！</p>
-            ${mixHtml}
+            <div class="ah-card-title"><span>🪑 吧台高腳椅（7 張逐張購買）</span></div>
+            ${chairHtml}
           </div>
         `;
 
-        el.querySelectorAll('[data-buy-theme]').forEach((b) => {
+        el.querySelectorAll('[data-pick-theme]').forEach((b) => {
           b.addEventListener('click', () => {
-            const t = themes.find((x) => x.id === b.dataset.buyTheme);
-            if (t && State.spendCash(t.cost)) {
-              if (!save.unlockedThemes.includes(t.id)) save.unlockedThemes.push(t.id);
-              save.shopStyle = { theme: t.id, wallpaper: t.id, floor: t.id, table: t.id, chair: t.id };
-              State.persist();
+            this.selectedThemeTab = b.dataset.pickTheme;
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            this._renderDioramaBody();
+          });
+        });
+
+        el.querySelectorAll('[data-apply-owned]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const tid = b.dataset.applyOwned;
+            State.equipAllOwnedForTheme(tid);
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            if (this.diorama) this.diorama.triggerSparkle(20);
+            this._renderDioramaBody();
+          });
+        });
+
+        const tryBtn = el.querySelector('#btn-try-reward-top');
+        if (tryBtn) {
+          tryBtn.addEventListener('click', () => {
+            this.closeDioramaStudio();
+            this.openMirror('wardrobe');
+            this.mirrorRole = 'protagonist';
+            this.mirrorCat = 'top';
+            this.renderMirror();
+          });
+        }
+
+        el.querySelectorAll('[data-buy-part]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const [partId, tid] = b.dataset.buyPart.split(':');
+            const res = State.buyShopPart(tid, partId);
+            if (res.ok) {
               if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-              if (this.diorama) this.diorama.triggerSparkle(22);
+              if (this.diorama) {
+                this.diorama.highlightPart(partId);
+                this.diorama.triggerSparkle(res.setCompleted ? 36 : 18);
+              }
+              if (res.setCompleted) {
+                this._showSetUnlockBanner(activeTheme, res.rewardTop);
+              }
               this._renderDioramaBody();
             }
           });
         });
 
-        el.querySelectorAll('[data-apply-theme]').forEach((b) => {
+        el.querySelectorAll('[data-equip-part]').forEach((b) => {
           b.addEventListener('click', () => {
-            const id = b.dataset.applyTheme;
-            save.shopStyle = { theme: id, wallpaper: id, floor: id, table: id, chair: id };
-            State.persist();
-            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-            if (this.diorama) this.diorama.triggerSparkle(16);
-            this._renderDioramaBody();
-          });
-        });
-
-        el.querySelectorAll('[data-mix-part]').forEach((b) => {
-          b.addEventListener('click', () => {
-            const [part, tid] = b.dataset.mixPart.split(':');
-            save.shopStyle[part] = tid;
-            State.persist();
-            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-            if (this.diorama) this.diorama.triggerSparkle(10);
-            this._renderDioramaBody();
+            const [partId, tid] = b.dataset.equipPart.split(':');
+            if (State.equipShopPart(partId, tid)) {
+              if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+              if (this.diorama) {
+                this.diorama.highlightPart(partId);
+                this.diorama.triggerSparkle(10);
+              }
+              this._renderDioramaBody();
+            }
           });
         });
       } else {
@@ -950,9 +1081,19 @@
             </button>`
           ).join('');
         } else if (this.mirrorCat === 'top') {
-          optsHtml = cust.tops.map((item) =>
-            `<button class="mopt-pill ${p.top === item.id ? 'active' : ''}" data-set-p="top:${item.id}">${item.name}</button>`
-          ).join('');
+          const unlockedTops = save.unlockedProtagTops || ['classic', 'floral', 'craft'];
+          optsHtml = cust.tops.map((item) => {
+            const isLocked = item.setReward && !unlockedTops.includes(item.id);
+            const prog = item.unlockTheme ? State.getThemeProgress(item.unlockTheme) : null;
+            const themeObj = item.unlockTheme ? Data.SHOP_THEMES.find((t) => t.id === item.unlockTheme) : null;
+            if (isLocked) {
+              return `<button class="mopt-pill is-locked" disabled title="集齊全套裝潢解鎖">
+                🔒 ${item.name}
+                <span class="mopt-lock-sub">集齊「${themeObj ? themeObj.name : ''}」${prog ? `${prog.owned}/${prog.total}` : ''}</span>
+              </button>`;
+            }
+            return `<button class="mopt-pill ${p.top === item.id ? 'active' : ''} ${item.setReward ? 'is-reward' : ''}" data-set-p="top:${item.id}">${item.setReward ? '✨ ' : ''}${item.name}</button>`;
+          }).join('');
         } else if (this.mirrorCat === 'accessory') {
           optsHtml = cust.accessories.map((item) =>
             `<button class="mopt-pill ${p.accessory === item.id ? 'active' : ''}" data-set-p="accessory:${item.id}">${item.name}</button>`
