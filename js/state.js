@@ -18,11 +18,14 @@
     return {
       night: 1,
       cash: 150,
+      gems: 10,
       unlockedRecipes: ['scallion_beef', 'shacha_spinach', 'caipu_egg'],
       wokLevel: 1,
       burnerLevel: 1,
       unlockedDecor: [],
       activeDecor: [],
+      unlockedDiamondItems: [],
+      activeDiamondItems: [],
       unlockedThemes: ['classic'],
       unlockedShopParts: {
         classic: [...ALL_PART_IDS],
@@ -31,6 +34,7 @@
         industrial: []
       },
       completedSets: [],
+      activeDiningScene: 'classic',
       unlockedProtagTops: ['classic', 'floral', 'craft'],
       shopStyle: createDefaultShopStyle(),
       unlockedHelpers: ['akai'],
@@ -53,6 +57,19 @@
         yun: { visits: 0, satisfied: 0, feedbackGiven: false, hiddenClaimed: false },
         zhiming: { visits: 0, satisfied: 0, feedbackGiven: false, hiddenClaimed: false },
         meifeng: { visits: 0, satisfied: 0, feedbackGiven: false, hiddenClaimed: false }
+      },
+      stats: {
+        totalServed: 0,
+        totalPerfect: 0,
+        currentStreak: 0,
+        maxStreak: 0,
+        totalPartsBought: 0,
+        cleanNights: 0
+      },
+      quests: {
+        claimedMilestones: [],
+        dailyNight: 1,
+        dailyClaimed: []
       },
       bonusDay10Completed: false,
       unlockedVips: [],
@@ -87,7 +104,6 @@
 
     const rawStyle = parsed.shopStyle || {};
     const shopStyle = { ...def.shopStyle };
-    // 相容舊存檔的 table / chair 欄位
     ALL_PART_IDS.forEach((id) => {
       const val = rawStyle[id];
       if (val && unlockedShopParts[val] && unlockedShopParts[val].includes(id)) {
@@ -100,35 +116,54 @@
 
     const completedSets = [];
     const unlockedProtagTops = ['classic', 'floral', 'craft'];
-    ['girly', 'minimal', 'industrial'].forEach((tid) => {
+    ['minimal', 'industrial', 'girly'].forEach((tid) => {
       if (ALL_PART_IDS.every((pid) => unlockedShopParts[tid].includes(pid))) {
         completedSets.push(tid);
         unlockedProtagTops.push('set_' + tid);
       }
     });
 
+    // 外場大場景必須該風格 13/13 全部集齊才可套用
+    let activeDiningScene = parsed.activeDiningScene || 'classic';
+    if (activeDiningScene !== 'classic' && !completedSets.includes(activeDiningScene)) {
+      activeDiningScene = 'classic';
+    }
+
+    const totalPartsBought = ['minimal', 'industrial', 'girly'].reduce((acc, tid) => acc + unlockedShopParts[tid].length, 0);
+    const stats = { ...def.stats, ...(parsed.stats || {}) };
+    stats.totalPartsBought = Math.max(stats.totalPartsBought || 0, totalPartsBought);
+
+    const quests = {
+      claimedMilestones: Array.isArray(parsed.quests && parsed.quests.claimedMilestones) ? parsed.quests.claimedMilestones : [],
+      dailyNight: (parsed.quests && parsed.quests.dailyNight) || parsed.night || 1,
+      dailyClaimed: Array.isArray(parsed.quests && parsed.quests.dailyClaimed) ? parsed.quests.dailyClaimed : []
+    };
+
     const merged = {
       ...def,
       ...parsed,
+      gems: typeof parsed.gems === 'number' && !isNaN(parsed.gems) ? Math.max(0, Math.round(parsed.gems)) : def.gems,
+      unlockedDiamondItems: Array.isArray(parsed.unlockedDiamondItems) ? parsed.unlockedDiamondItems : [],
+      activeDiamondItems: Array.isArray(parsed.activeDiamondItems) ? parsed.activeDiamondItems : [],
       unlockedOutfits: { ...def.unlockedOutfits, ...(parsed.unlockedOutfits || {}) },
       equippedOutfits: { ...def.equippedOutfits, ...(parsed.equippedOutfits || {}) },
       signboard: { ...def.signboard, ...(parsed.signboard || {}) },
       unlockedShopParts,
       completedSets,
+      activeDiningScene,
       unlockedProtagTops,
       shopStyle,
+      stats,
+      quests,
       regulars: { ...def.regulars, ...(parsed.regulars || {}) },
       protagonist: { ...def.protagonist, ...(parsed.protagonist || {}) },
       audio: { ...def.audio, ...(parsed.audio || {}) }
     };
 
+    // 全面統一為女店長角色（舊男老闆存檔無痛轉為女店長經典髮型）
     const p = merged.protagonist;
-    if (p.gender === 'male') {
-      if (!['classic', 'wave', 'buzz'].includes(p.hairStyle)) p.hairStyle = 'classic';
-    } else {
-      p.gender = 'female';
-      if (!['classic', 'short', 'curl'].includes(p.hairStyle)) p.hairStyle = 'classic';
-    }
+    p.gender = 'female';
+    if (!['classic', 'short', 'curl'].includes(p.hairStyle)) p.hairStyle = 'classic';
     if (!['#543522', '#1c1917', '#9a3412'].includes(p.hairColor)) p.hairColor = '#543522';
     if (!unlockedProtagTops.includes(p.top)) p.top = 'classic';
     if (!['classic', 'cap', 'towel'].includes(p.accessory)) p.accessory = 'classic';
@@ -169,6 +204,11 @@
 
     resetEveningStats() {
       this.evening = this.createEveningStats();
+      if (this.save.quests.dailyNight !== this.save.night) {
+        this.save.quests.dailyNight = this.save.night;
+        this.save.quests.dailyClaimed = [];
+        this.persist();
+      }
     }
 
     load() {
@@ -205,6 +245,15 @@
         buffs.burnSlow += item.buff.burnSlow || 0;
         buffs.highPriceBias += item.buff.highPriceBias || 0;
       });
+      // 鑽石限定特區增益
+      if (Data.DIAMOND_DECOR_SLOTS) {
+        (this.save.activeDiamondItems || []).forEach((id) => {
+          const d = Data.DIAMOND_DECOR_SLOTS.find((x) => x.id === id);
+          if (!d || !d.buff) return;
+          buffs.tipBonus += d.buff.tipBonus || 0;
+          buffs.patienceBonus += d.buff.patienceBonus || 0;
+        });
+      }
       // 每擺設 1 件非預設單品裝潢，額外 +1% 小費獎勵！
       const style = this.save.shopStyle || {};
       let nonClassicCount = 0;
@@ -213,7 +262,6 @@
       });
       buffs.tipBonus += nonClassicCount * 0.01;
 
-      // 若任一風格已集齊全套 13 件，直接享有該套裝專屬永久加成
       if (Data.SHOP_THEMES && Array.isArray(this.save.completedSets)) {
         this.save.completedSets.forEach((tid) => {
           const themeObj = Data.SHOP_THEMES.find((t) => t.id === tid);
@@ -254,6 +302,7 @@
       this.save.unlockedShopParts[themeId].push(partId);
       if (!this.save.unlockedThemes.includes(themeId)) this.save.unlockedThemes.push(themeId);
       this.save.shopStyle[partId] = themeId;
+      this.save.stats.totalPartsBought = (this.save.stats.totalPartsBought || 0) + 1;
 
       let setCompleted = false;
       let rewardTop = null;
@@ -264,12 +313,23 @@
         if (!this.save.unlockedProtagTops.includes(topId)) {
           this.save.unlockedProtagTops.push(topId);
         }
+        // 13/13 集齊自動切換解鎖專屬手繪外場大場景！
+        this.save.activeDiningScene = themeId;
         rewardTop = (Data.PROTAGONIST_CUSTOMIZATION.tops || []).find((t) => t.id === topId) || null;
         setCompleted = true;
       }
 
       this.persist();
       return { ok: true, setCompleted, rewardTop, price };
+    }
+
+    setActiveDiningScene(themeId) {
+      if (themeId === 'classic' || (this.save.completedSets || []).includes(themeId)) {
+        this.save.activeDiningScene = themeId;
+        this.persist();
+        return true;
+      }
+      return false;
     }
 
     equipShopPart(partId, themeId) {
@@ -295,6 +355,121 @@
       return count;
     }
 
+    // ===== 雙貨幣：鑽石 & 兌換 & 鑽石特區 =====
+    addGems(amount) {
+      this.save.gems = Math.max(0, (this.save.gems || 0) + Math.round(amount));
+      this.persist();
+    }
+
+    spendGems(amount) {
+      if ((this.save.gems || 0) < amount) return false;
+      this.save.gems -= amount;
+      this.persist();
+      return true;
+    }
+
+    exchangeGemsForCash(packId) {
+      const pack = (window.WokDiner.Data.DIAMOND_EXCHANGES || []).find((p) => p.id === packId);
+      if (!pack || !this.spendGems(pack.gems)) return null;
+      this.addCash(pack.cash);
+      return pack;
+    }
+
+    buyDiamondSlot(slotId) {
+      const slot = (window.WokDiner.Data.DIAMOND_DECOR_SLOTS || []).find((x) => x.id === slotId);
+      if (!slot || this.save.unlockedDiamondItems.includes(slotId)) return false;
+      if (!this.spendGems(slot.gemCost)) return false;
+      this.save.unlockedDiamondItems.push(slotId);
+      this.save.activeDiamondItems.push(slotId);
+      this.persist();
+      return true;
+    }
+
+    toggleDiamondSlot(slotId) {
+      if (!this.save.unlockedDiamondItems.includes(slotId)) return false;
+      const idx = this.save.activeDiamondItems.indexOf(slotId);
+      if (idx >= 0) this.save.activeDiamondItems.splice(idx, 1);
+      else this.save.activeDiamondItems.push(slotId);
+      this.persist();
+      return true;
+    }
+
+    // ===== 完美連擊統計（每 3 連擊獎勵 💎 +2） & 待辦任務系統 =====
+    recordDishOutcome(tier) {
+      const st = this.save.stats;
+      st.totalServed = (st.totalServed || 0) + 1;
+      let streakGemBonus = 0;
+      if (tier === 'perfect') {
+        st.totalPerfect = (st.totalPerfect || 0) + 1;
+        st.currentStreak = (st.currentStreak || 0) + 1;
+        if (st.currentStreak > (st.maxStreak || 0)) st.maxStreak = st.currentStreak;
+        if (st.currentStreak > 0 && st.currentStreak % 3 === 0) {
+          streakGemBonus = 2;
+          this.addGems(streakGemBonus);
+        }
+      } else {
+        st.currentStreak = 0;
+      }
+      this.persist();
+      return { streakGemBonus, currentStreak: st.currentStreak };
+    }
+
+    _getMetricValue(metric) {
+      const ev = this.evening;
+      const st = this.save.stats || {};
+      const Data = window.WokDiner.Data;
+      if (metric === 'eveningServed') return ev.servedCount || 0;
+      if (metric === 'eveningPerfect') return ev.perfectCount || 0;
+      if (metric === 'eveningClean') return (ev.servedCount > 0 && ev.lostCount === 0) ? 1 : 0;
+      if (metric === 'maxStreak') return st.maxStreak || 0;
+      if (metric === 'totalPartsBought') return st.totalPartsBought || 0;
+      if (metric === 'completedSetsCount') return (this.save.completedSets || []).length;
+      if (metric === 'hiddenUnlocked') {
+        return this.save.unlockedRecipes.filter((rid) => {
+          const r = Data.getRecipe(rid);
+          return r && r.unlockType === 'hidden';
+        }).length;
+      }
+      return 0;
+    }
+
+    getQuestsStatus() {
+      const Data = window.WokDiner.Data;
+      if (this.save.quests.dailyNight !== this.save.night) {
+        this.save.quests.dailyNight = this.save.night;
+        this.save.quests.dailyClaimed = [];
+      }
+      const daily = (Data.DAILY_QUESTS || []).map((q) => {
+        const val = this._getMetricValue(q.metric);
+        const claimed = this.save.quests.dailyClaimed.includes(q.id);
+        return { ...q, value: Math.min(q.target, val), ready: val >= q.target && !claimed, claimed };
+      });
+      const milestone = (Data.MILESTONE_QUESTS || []).map((q) => {
+        const val = this._getMetricValue(q.metric);
+        const claimed = this.save.quests.claimedMilestones.includes(q.id);
+        return { ...q, value: Math.min(q.target, val), ready: val >= q.target && !claimed, claimed };
+      });
+      return { daily, milestone };
+    }
+
+    hasUnclaimedQuests() {
+      const { daily, milestone } = this.getQuestsStatus();
+      return daily.some((q) => q.ready) || milestone.some((q) => q.ready);
+    }
+
+    claimQuest(kind, id) {
+      const { daily, milestone } = this.getQuestsStatus();
+      const list = kind === 'daily' ? daily : milestone;
+      const q = list.find((x) => x.id === id);
+      if (!q || !q.ready) return null;
+      if (kind === 'daily') this.save.quests.dailyClaimed.push(id);
+      else this.save.quests.claimedMilestones.push(id);
+      this.addCash(q.coinReward);
+      this.addGems(q.gemReward);
+      this.persist();
+      return q;
+    }
+
     getTonightEvent(nightOpt) {
       const n = nightOpt || this.save.night;
       if (n === 10 && !this.save.bonusDay10Completed) return null;
@@ -313,28 +488,14 @@
 
       if (n === 10 && !this.save.bonusDay10Completed) {
         return {
-          guests: 4,
-          spawnMin: 1.4,
-          spawnMax: 2.1,
-          perfectMin: 0.56,
-          perfectMax: 0.84,
-          cookSpeed: 1.15,
-          patienceSeconds: 55 + Math.max(0, decor.patienceBonus),
-          isBonus: true,
-          event: null
+          guests: 4, spawnMin: 1.4, spawnMax: 2.1, perfectMin: 0.56, perfectMax: 0.84,
+          cookSpeed: 1.15, patienceSeconds: 55 + Math.max(0, decor.patienceBonus), isBonus: true, event: null
         };
       }
       if (n === 1) {
         return {
-          guests: 3,
-          spawnMin: 7.2,
-          spawnMax: 9.2,
-          perfectMin: 0.52,
-          perfectMax: 0.86,
-          cookSpeed: 1.0,
-          patienceSeconds: 68 + patBonus,
-          isBonus: false,
-          event: null
+          guests: 3, spawnMin: 7.2, spawnMax: 9.2, perfectMin: 0.52, perfectMax: 0.86,
+          cookSpeed: 1.0, patienceSeconds: 68 + patBonus, isBonus: false, event: null
         };
       }
       const baseGuests = n === 2 ? 4 : n <= 4 ? 5 : n <= 6 ? 6 : n <= 8 ? 7 : n <= 10 ? 8 : 9;
@@ -355,9 +516,7 @@
 
     getUnlockedRecipeObjects() {
       const Data = window.WokDiner.Data;
-      return this.save.unlockedRecipes
-        .map((id) => Data.getRecipe(id))
-        .filter(Boolean);
+      return this.save.unlockedRecipes.map((id) => Data.getRecipe(id)).filter(Boolean);
     }
 
     hasPendingHiddenFeedback() {
@@ -368,7 +527,6 @@
       const Data = window.WokDiner.Data;
       const cust = Data.getCustomer(customerId);
       if (!cust || !cust.isRegular) return false;
-
       const reg = this.save.regulars[customerId];
       if (!reg) return false;
       reg.visits += 1;
@@ -377,14 +535,11 @@
       if (tier === 'perfect' || tier === 'good') {
         reg.satisfied += (tier === 'perfect' ? 1 : 0.7) * mult;
       }
-
       let newlyTriggered = false;
       if (!reg.feedbackGiven && reg.satisfied >= cust.feedbackThreshold) {
         reg.feedbackGiven = true;
         newlyTriggered = true;
-        if (!this.evening.newFeedbacks.includes(customerId)) {
-          this.evening.newFeedbacks.push(customerId);
-        }
+        if (!this.evening.newFeedbacks.includes(customerId)) this.evening.newFeedbacks.push(customerId);
       }
       this.persist();
       return newlyTriggered;
@@ -395,7 +550,6 @@
       const cust = Data.getCustomer(regularId);
       const reg = this.save.regulars[regularId];
       if (!cust || !reg || !reg.feedbackGiven || reg.hiddenClaimed) return null;
-
       reg.hiddenClaimed = true;
       if (!this.save.unlockedRecipes.includes(cust.hiddenRecipeId)) {
         this.save.unlockedRecipes.push(cust.hiddenRecipeId);
@@ -409,6 +563,7 @@
       this.save.bonusDay10Completed = true;
       this.save.unlockedVips = ['teacher', 'principal', 'star', 'president'];
       this.addCash(1200);
+      this.addGems(20);
       this.persist();
       return true;
     }
@@ -426,7 +581,7 @@
     }
 
     updateProtagonist(patch) {
-      this.save.protagonist = { ...this.save.protagonist, ...patch };
+      this.save.protagonist = { ...this.save.protagonist, ...patch, gender: 'female' };
       this.persist();
     }
 

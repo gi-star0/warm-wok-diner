@@ -423,6 +423,10 @@
       const finishClosing = () => {
         Audio.shutterClose();
         this._playShutterTransition('鐵門拉下・今日辛苦了', () => {
+          if (State.evening.servedCount > 0 && State.evening.lostCount === 0) {
+            State.save.stats.cleanNights = (State.save.stats.cleanNights || 0) + 1;
+            State.persist();
+          }
           this._showScreen('afterhours');
           this.afterHours.openRoom(true);
         });
@@ -481,6 +485,8 @@
         ? '⭐ 第10天 Bonus'
         : `第 ${State.save.night} 天`;
       document.getElementById('hud-cash').textContent = State.save.cash;
+      const gEl = document.getElementById('hud-gems');
+      if (gEl) gEl.textContent = State.save.gems || 0;
 
       const evPill = document.getElementById('hud-event-pill');
       if (evPill) {

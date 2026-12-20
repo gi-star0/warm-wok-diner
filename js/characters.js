@@ -8,12 +8,6 @@
     './assets/char_protag_female_short_hair.png',
     './assets/char_protag_female_curl.png',
     './assets/char_protag_female_curl_hair.png',
-    './assets/char_protag_male.png',
-    './assets/char_protag_male_hair.png',
-    './assets/char_protag_male_wave.png',
-    './assets/char_protag_male_wave_hair.png',
-    './assets/char_protag_male_buzz.png',
-    './assets/char_protag_male_buzz_hair.png',
     './assets/overlay_apron_floral.png',
     './assets/overlay_apron_craft.png',
     './assets/overlay_acc_cap.png',
@@ -55,12 +49,22 @@
     './assets/diorama_dining_2d_girly.jpg',
     './assets/diorama_dining_2d_minimal.jpg',
     './assets/diorama_dining_2d_industrial.jpg',
-    './assets/overlay_apron_girly.png',
-    './assets/overlay_apron_minimal.png',
-    './assets/overlay_apron_industrial.png',
     './assets/char_protag_female_set_girly.png',
     './assets/char_protag_female_set_industrial.png',
-    './assets/char_protag_female_set_minimal.png'
+    './assets/char_protag_female_set_minimal.png',
+    './assets/bg_dining_minimal.jpg',
+    './assets/bg_dining_industrial.jpg',
+    './assets/bg_dining_girly.jpg',
+    './assets/bg_dining_counter_minimal.png',
+    './assets/bg_dining_counter_industrial.png',
+    './assets/bg_dining_counter_girly.png',
+    './assets/ui_coin.png',
+    './assets/ui_gem.png',
+    './assets/ui_quest.png',
+    './assets/ui_dock_kitchen.png',
+    './assets/ui_dock_recipes.png',
+    './assets/ui_dock_style.png',
+    './assets/ui_dock_staff.png'
   ];
 
   const spriteCache = new Map();
@@ -108,18 +112,17 @@
     targetCtx.restore();
   }
 
-  // ==================== 主角繪製（套用真實水彩髮型／圍裙／配件素材） ====================
+  // ==================== 女店長主理人繪製（已移除男老闆，支援 3 套風格限定整身特殊服裝） ====================
   function drawProtagonist(ctx, x, y, scale, config, time) {
     const cust = window.WokDiner.Data.PROTAGONIST_CUSTOMIZATION;
     const cfg = config || {};
-    const isFemale = (cfg.gender || 'female') === 'female';
-    const hairList = isFemale ? cust.femaleHairStyles : cust.maleHairStyles;
+    const hairList = cust.femaleHairStyles;
     const hairObj = hairList.find((h) => h.id === cfg.hairStyle) || hairList[0];
     const topObj = cust.tops.find((t) => t.id === cfg.top) || cust.tops[0];
     const accObj = cust.accessories.find((a) => a.id === cfg.accessory) || cust.accessories[0];
     const hairColor = cfg.hairColor || '#543522';
 
-    const fullCostumeImg = (isFemale && topObj.femaleFullSprite) ? getSprite(topObj.femaleFullSprite) : null;
+    const fullCostumeImg = topObj.femaleFullSprite ? getSprite(topObj.femaleFullSprite) : null;
     const img = fullCostumeImg || getSprite(hairObj.sprite);
     const hairMask = fullCostumeImg ? null : getSprite(hairObj.hairMask);
     const apronOverlay = (!fullCostumeImg && topObj.overlay) ? getSprite(topObj.overlay) : null;
@@ -150,34 +153,15 @@
       }
 
       if (apronOverlay) {
-        if (isFemale) {
-          ctx.drawImage(apronOverlay, dx, dy, drawW, drawH);
-        } else {
-          // 男版主角肩寬微幅調整，確保圍裙與肩帶服貼身形
-          ctx.drawImage(
-            apronOverlay,
-            dx - drawW * 0.009,
-            dy - drawH * 0.003,
-            drawW * 1.018,
-            drawH * 1.005
-          );
-        }
+        ctx.drawImage(apronOverlay, dx, dy, drawW, drawH);
       }
 
       if (accOverlay) {
         if (accObj.id === 'cap') {
-          if (isFemale) {
-            const capOffsetY = hairObj.id === 'classic' ? -0.013 : (hairObj.id === 'short' ? -0.006 : -0.010);
-            ctx.drawImage(accOverlay, dx - drawW * 0.032, dy + drawH * capOffsetY, drawW * 1.045, drawH * 1.02);
-          } else {
-            ctx.drawImage(accOverlay, dx - drawW * 0.035, dy - drawH * 0.006, drawW * 1.03, drawH * 1.02);
-          }
+          const capOffsetY = hairObj.id === 'classic' ? -0.013 : (hairObj.id === 'short' ? -0.006 : -0.010);
+          ctx.drawImage(accOverlay, dx - drawW * 0.032, dy + drawH * capOffsetY, drawW * 1.045, drawH * 1.02);
         } else if (accObj.id === 'towel') {
-          if (isFemale) {
-            ctx.drawImage(accOverlay, dx, dy, drawW, drawH);
-          } else {
-            ctx.drawImage(accOverlay, dx - drawW * 0.028, dy - drawH * 0.012, drawW * 1.01, drawH * 1.00);
-          }
+          ctx.drawImage(accOverlay, dx, dy, drawW, drawH);
         }
       }
     }

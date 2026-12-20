@@ -65,6 +65,34 @@
         this.openModal('settlement');
       });
 
+      const questBtn = document.getElementById('btn-room-quests');
+      if (questBtn) {
+        questBtn.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this.openModal('quests');
+        });
+      }
+
+      document.querySelectorAll('[data-dock]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          const dock = btn.dataset.dock;
+          if (dock === 'recipes') {
+            this.notebookSubTab = 'recipes';
+            this.openModal('notebook');
+          } else if (dock === 'kitchen') {
+            this.dioramaTab = 'kitchen';
+            this.openDioramaStudio();
+          } else if (dock === 'style') {
+            this.dioramaTab = 'style';
+            this.openDioramaStudio();
+          } else if (dock === 'staff') {
+            this.dioramaTab = 'decor';
+            this.openDioramaStudio();
+          }
+        });
+      });
+
       document.getElementById('btn-ah-modal-close').addEventListener('click', () => {
         this.closeModal();
       });
@@ -126,7 +154,7 @@
       }
     }
 
-    // ==================== 3D 微縮店面模型工坊（俯衝進場＋三面旋轉＋風格與裝飾） ====================
+    // ==================== 2D 手繪微縮店面模型工坊（13 部位混搭＋鑽石特區） ====================
     _bindDioramaEvents() {
       const backBtn = document.getElementById('btn-diorama-back');
       if (backBtn) {
@@ -136,26 +164,12 @@
         });
       }
 
-      document.querySelectorAll('[data-vmode]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const mode = btn.dataset.vmode;
-          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-          this._syncDioramaViewMode(mode);
-        });
-      });
-
       const reset2dBtn = document.getElementById('btn-dio-reset');
       if (reset2dBtn) {
         reset2dBtn.addEventListener('click', () => {
           if (this.diorama) this.diorama.reset2DView();
         });
       }
-
-      document.querySelectorAll('[data-cam]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (this.diorama) this.diorama.setCameraPreset(btn.dataset.cam);
-        });
-      });
 
       const toggleBtn = document.getElementById('btn-diorama-toggle');
       if (toggleBtn) {
@@ -188,11 +202,10 @@
 
         document.getElementById('diorama-overlay').classList.add('active');
         this.refreshRoomHud();
-        document.getElementById('diorama-cash').textContent = window.WokDiner.State.save.cash;
+        this._syncDioramaCash();
         document.querySelectorAll('[data-dtab]').forEach((b) => {
           b.classList.toggle('active', b.dataset.dtab === this.dioramaTab);
         });
-        this._syncDioramaViewMode(this.diorama ? this.diorama.viewMode : '2d');
         this._renderDioramaBody();
         if (this.diorama) {
           this.diorama.start();
@@ -200,47 +213,6 @@
         }
         if (roomStage) roomStage.classList.remove('room-diving');
       }, 240);
-    }
-
-    _syncDioramaViewMode(mode) {
-      const m = mode === '3d' ? '3d' : '2d';
-      if (this.diorama) this.diorama.setViewMode(m);
-      document.querySelectorAll('[data-vmode]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.vmode === m);
-      });
-      document.querySelectorAll('[data-2d-only]').forEach((el) => {
-        el.classList.toggle('hidden', m !== '2d');
-      });
-      document.querySelectorAll('[data-3d-only]').forEach((el) => {
-        el.classList.toggle('hidden', m !== '3d');
-      });
-      const hint = document.getElementById('diorama-hint-pill');
-      if (hint) {
-        hint.textContent = m === '2d'
-          ? '👆 拖曳平移・滾輪縮放・逐件打造專屬店面'
-          : '👆 拖曳旋轉三面視角・滾輪縮放';
-      }
-    }
-
-    _showSetUnlockBanner(theme, rewardTop) {
-      const existing = document.getElementById('set-banner-toast');
-      if (existing) existing.remove();
-      const isFemale = (window.WokDiner.State.save.protagonist.gender || 'female') !== 'male';
-      const previewImg = (isFemale && rewardTop && rewardTop.femaleFullSprite)
-        ? rewardTop.femaleFullSprite
-        : (rewardTop && rewardTop.overlay ? rewardTop.overlay : null);
-      const div = document.createElement('div');
-      div.id = 'set-banner-toast';
-      div.className = 'set-banner-toast';
-      div.innerHTML = `
-        ${previewImg ? `<img src="${previewImg}" style="width:46px;height:62px;object-fit:cover;object-position:center top;background:#fff4df;border-radius:8px;padding:1px;" alt="">` : '<span style="font-size:28px;">🎉</span>'}
-        <div style="flex:1;">
-          <div style="font-weight:800;color:#fde047;font-size:13.5px;">🎊 集齊「${theme.name}」13/13 全套！</div>
-          <div style="font-size:12px;margin-top:2px;">已解鎖店長限定特殊服裝：<b>${rewardTop ? rewardTop.name : theme.setRewardLabel}</b>（可至鏡子換穿）</div>
-        </div>
-      `;
-      document.body.appendChild(div);
-      window.setTimeout(() => { if (div.parentNode) div.remove(); }, 5200);
     }
 
     closeDioramaStudio() {
@@ -254,6 +226,8 @@
       this.refreshRoomHud();
       const el = document.getElementById('diorama-cash');
       if (el) el.textContent = window.WokDiner.State.save.cash;
+      const gEl = document.getElementById('diorama-gems');
+      if (gEl) gEl.textContent = window.WokDiner.State.save.gems || 0;
     }
 
     _renderDioramaBody() {
@@ -286,8 +260,9 @@
           ? 0
           : parts.reduce((sum, p) => sum + (Data.getPartPrice ? Data.getPartPrice(activeTheme.id, p.id) : p.basePrice), 0);
 
-        const isFemale = (save.protagonist && save.protagonist.gender || 'female') !== 'male';
-        const rewardThumbSrc = (isFemale && activeTheme.setRewardFemaleImg) ? activeTheme.setRewardFemaleImg : activeTheme.setRewardImg;
+        const activeScene = save.activeDiningScene || 'classic';
+        const isSceneActive = activeScene === activeTheme.id;
+        const rewardThumbSrc = activeTheme.setRewardFemaleImg || null;
         const rewardCardHtml = activeTheme.id === 'classic'
           ? `
             <div class="ah-card set-reward-card">
@@ -295,11 +270,12 @@
                 <div class="set-reward-thumb"><span style="font-size:28px;">🏮</span></div>
                 <div style="flex:1;">
                   <h4 style="margin:0;color:#fef3c7;font-size:13.5px;">台味暖光・經典預設全套</h4>
-                  <p style="margin:3px 0 0;font-size:11.5px;color:#e7c9a1;">已永久擁有所有 13 個部位，可隨時與其他風格自由混搭！</p>
+                  <p style="margin:3px 0 0;font-size:11.5px;color:#e7c9a1;">已永久擁有所有 13 個部位與經典外場場景，隨時可自由混搭！</p>
                 </div>
               </div>
               <div class="set-reward-actions">
                 <button class="btn-buy" data-apply-owned="classic">套用全部經典部位</button>
+                <button class="btn-buy ${isSceneActive ? 'owned' : ''}" data-set-scene="classic" ${isSceneActive ? 'disabled' : ''}>${isSceneActive ? '外場使用中' : '🏠 套用經典外場'}</button>
               </div>
             </div>
           `
@@ -318,14 +294,15 @@
                   <div class="set-progress-track"><div class="set-progress-fill" style="width:${Math.round((prog.owned / prog.total) * 100)}%;"></div></div>
                   <p style="margin:2px 0 0;font-size:11px;color:#f3d9b5;line-height:1.4;">
                     ${prog.completed
-                      ? `🎉 已集齊全套！店長限定服「<b>${activeTheme.setRewardLabel}</b>」已解鎖！`
-                      : `集齊 13 件贈送 <b>${activeTheme.setRewardLabel}</b>（每擺 1 件單品額外小費 +1%・全套總值 NT$ ${totalSetCost.toLocaleString()}）`}
+                      ? `🎉 已集齊全套！解鎖「<b>${activeTheme.setRewardLabel}</b>」與<b>專屬外場大場景</b>！`
+                      : `集齊 13 件解鎖 <b>${activeTheme.setRewardLabel}</b> ＋ <b>專屬外場大場景</b>（總值 NT$ ${totalSetCost.toLocaleString()}）`}
                   </p>
                 </div>
               </div>
               <div class="set-reward-actions">
                 ${prog.owned > 0 ? `<button class="btn-buy" data-apply-owned="${activeTheme.id}">套用已購部位 (${prog.owned})</button>` : ''}
-                ${prog.completed ? `<button class="btn-buy owned" id="btn-try-reward-top">🪞 試穿店長限定服</button>` : ''}
+                ${prog.completed ? `<button class="btn-buy ${isSceneActive ? 'owned' : ''}" data-set-scene="${activeTheme.id}" ${isSceneActive ? 'disabled' : ''}>${isSceneActive ? '外場使用中' : '🏠 套用外場大場景'}</button>` : ''}
+                ${prog.completed ? `<button class="btn-buy owned" id="btn-try-reward-top">🪞 試穿店長服</button>` : ''}
               </div>
             </div>
           `;
@@ -392,6 +369,16 @@
           });
         });
 
+        el.querySelectorAll('[data-set-scene]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (State.setActiveDiningScene(b.dataset.setScene)) {
+              if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+              if (this.diorama) this.diorama.triggerSparkle(22);
+              this._renderDioramaBody();
+            }
+          });
+        });
+
         const tryBtn = el.querySelector('#btn-try-reward-top');
         if (tryBtn) {
           tryBtn.addEventListener('click', () => {
@@ -434,17 +421,126 @@
             }
           });
         });
+      } else if (this.dioramaTab === 'diamond') {
+        this._renderDiamondShop(el);
       } else {
-        // 重用既有商店渲染器並同步 3D 模型與火花特效
         this._renderShop(el, this.dioramaTab);
       }
     }
 
+    _showSetUnlockBanner(theme, rewardTop) {
+      const existing = document.getElementById('set-banner-toast');
+      if (existing) existing.remove();
+      const previewImg = rewardTop && rewardTop.femaleFullSprite ? rewardTop.femaleFullSprite : null;
+      const div = document.createElement('div');
+      div.id = 'set-banner-toast';
+      div.className = 'set-banner-toast';
+      div.innerHTML = `
+        ${previewImg ? `<img src="${previewImg}" style="width:46px;height:62px;object-fit:cover;object-position:center top;background:#fff4df;border-radius:8px;padding:1px;" alt="">` : '<span style="font-size:28px;">🎉</span>'}
+        <div style="flex:1;">
+          <div style="font-weight:800;color:#fde047;font-size:13.5px;">🎊 集齊「${theme.name}」13/13 全套！</div>
+          <div style="font-size:12px;margin-top:2px;">已解鎖「<b>${rewardTop ? rewardTop.name : theme.setRewardLabel}</b>」＋<b>專屬外場大場景</b>（已自動套用）！</div>
+        </div>
+      `;
+      document.body.appendChild(div);
+      window.setTimeout(() => { if (div.parentNode) div.remove(); }, 5400);
+    }
+
+    _renderDiamondShop(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const save = State.save;
+      const gems = save.gems || 0;
+
+      const exRows = (Data.DIAMOND_EXCHANGES || []).map((p) => `
+        <div class="shop-row">
+          <div class="part-swatch" style="background:linear-gradient(135deg,#e0f2fe,#7dd3fc);"><img src="./assets/ui_coin.png" style="width:24px;height:24px;object-fit:contain;" alt=""></div>
+          <div class="shop-row-info">
+            <h4>兌換 NT$ ${p.cash.toLocaleString()}</h4>
+            <p>${p.label}</p>
+          </div>
+          <button class="btn-buy btn-gem" data-ex-gem="${p.id}" ${gems < p.gems ? 'disabled' : ''}>💎 ${p.gems}</button>
+        </div>
+      `).join('');
+
+      const slotRows = (Data.DIAMOND_DECOR_SLOTS || []).map((s) => {
+        const own = (save.unlockedDiamondItems || []).includes(s.id);
+        const act = (save.activeDiamondItems || []).includes(s.id);
+        return `
+          <div class="shop-row ${act ? 'is-equipped' : ''}">
+            <div class="part-swatch" style="background:linear-gradient(135deg,#dbeafe,#93c5fd);">${s.icon}</div>
+            <div class="shop-row-info">
+              <h4>${s.name} <span class="buff-pill">${s.buffLabel}</span></h4>
+              <p>${s.desc}</p>
+            </div>
+            ${own
+              ? `<button class="btn-buy ${act ? 'owned' : ''}" data-toggle-gem-slot="${s.id}">${act ? '啟用中' : '已收起'}</button>`
+              : `<button class="btn-buy btn-gem" data-buy-gem-slot="${s.id}" ${gems < s.gemCost ? 'disabled' : ''}>💎 ${s.gemCost}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="ah-card set-reward-card" style="border-color:#7dd3fc !important;">
+          <div class="ah-card-title"><span>💎 鑽石限定特區（目前持有：${gems} 顆）</span></div>
+          <p style="font-size:11.5px;color:#e0f2fe;margin:0 0 8px;">完成「待辦任務」或炒出「<b>3 連擊 PERFECT</b>」皆可免費獲得鑽石！</p>
+          ${slotRows}
+        </div>
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🪙 鑽石兌換金幣</span></div>
+          ${exRows}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-ex-gem]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const pack = State.exchangeGemsForCash(b.dataset.exGem);
+          if (pack) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.coinTip();
+            if (this.diorama) this.diorama.triggerSparkle(18);
+            this._syncDioramaCash();
+            this._renderDiamondShop(el);
+          }
+        });
+      });
+
+      el.querySelectorAll('[data-buy-gem-slot]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (State.buyDiamondSlot(b.dataset.buyGemSlot)) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            if (this.diorama) this.diorama.triggerSparkle(24);
+            this._syncDioramaCash();
+            this._renderDiamondShop(el);
+          }
+        });
+      });
+
+      el.querySelectorAll('[data-toggle-gem-slot]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (State.toggleDiamondSlot(b.dataset.toggleGemSlot)) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            this._renderDiamondShop(el);
+          }
+        });
+      });
+    }
+
     refreshRoomHud() {
       const State = window.WokDiner.State;
+      const nightEl = document.getElementById('room-cal-night');
+      if (nightEl) nightEl.textContent = `第 ${State.save.night} 晚`;
       document.getElementById('ah-title').textContent = `第 ${State.save.night} 晚・回房休息`;
       document.getElementById('ah-cash').textContent = State.save.cash;
+      const gEl = document.getElementById('ah-gems');
+      if (gEl) gEl.textContent = State.save.gems || 0;
+      const hudCash = document.getElementById('hud-cash');
+      if (hudCash) hudCash.textContent = State.save.cash;
+      const hudGems = document.getElementById('hud-gems');
+      if (hudGems) hudGems.textContent = State.save.gems || 0;
       document.getElementById('badge-notebook').classList.toggle('hidden', !State.hasPendingHiddenFeedback());
+      const qBadge = document.getElementById('badge-quests');
+      if (qBadge) qBadge.classList.toggle('hidden', !(State.hasUnclaimedQuests && State.hasUnclaimedQuests()));
     }
 
     _startRoomLoop() {
@@ -472,10 +568,10 @@
         ctx.fillStyle = lampGlow;
         ctx.fillRect(0, 0, w, h);
 
-        // 主角放大站在房間右側前景休息（不阻擋左側與中下四個互動物件點擊）
+        // 女店長站在休息室右下角（恰好落在底部暖木快捷列上方，不阻擋任何物件點擊）
         const cfg = window.WokDiner.State.save.protagonist;
-        const scale = Math.min(w / 320, 1.38);
-        window.WokDiner.Characters.drawProtagonist(ctx, w * 0.83, h * 0.99, scale, cfg, t);
+        const scale = Math.min(w / 355, 1.15);
+        window.WokDiner.Characters.drawProtagonist(ctx, w * 0.81, h * 0.905, scale, cfg, t);
 
         // 溫暖浮塵微光
         ctx.fillStyle = 'rgba(255, 224, 160, 0.38)';
@@ -508,6 +604,9 @@
       if (kind === 'settlement') {
         titleEl.textContent = `🧾 第 ${window.WokDiner.State.save.night} 晚營業結算`;
         this._renderSettlement(container);
+      } else if (kind === 'quests') {
+        titleEl.textContent = '📜 待辦任務・賺金幣與鑽石';
+        this._renderQuests(container);
       } else if (kind === 'notebook') {
         titleEl.textContent = '📖 書桌・手寫筆記本';
         this._renderNotebook(container);
@@ -515,6 +614,57 @@
         titleEl.textContent = '🏮 小店模型・店面與採買';
         this._renderShop(container);
       }
+    }
+
+    _renderQuests(el) {
+      const State = window.WokDiner.State;
+      const { daily, milestone } = State.getQuestsStatus();
+
+      const renderRow = (kind, q) => {
+        const pct = Math.round((q.value / q.target) * 100);
+        return `
+          <div class="shop-row quest-row ${q.ready ? 'is-equipped' : ''}">
+            <div class="shop-row-info">
+              <h4>${q.title}</h4>
+              <div class="set-progress-track" style="margin:5px 0 3px;"><div class="set-progress-fill" style="width:${pct}%;"></div></div>
+              <p style="font-size:11px;display:flex;gap:8px;align-items:center;">
+                <span>進度 ${q.value}/${q.target}</span>
+                <span style="color:#fde047;font-weight:700;">🪙 ${q.coinReward}</span>
+                <span style="color:#7dd3fc;font-weight:700;">💎 ${q.gemReward}</span>
+              </p>
+            </div>
+            ${q.claimed
+              ? `<button class="btn-buy owned" disabled>已領取</button>`
+              : (q.ready
+                ? `<button class="btn-buy" data-claim-q="${kind}:${q.id}">領取獎勵</button>`
+                : `<button class="btn-buy owned" disabled style="opacity:0.55;">進行中</button>`)
+            }
+          </div>
+        `;
+      };
+
+      el.innerHTML = `
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🌙 今晚每日待辦</span><span style="font-size:11px;color:#fde68a;">連續 3 道 PERFECT 再送 💎 +2</span></div>
+          ${daily.map((q) => renderRow('daily', q)).join('')}
+        </div>
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🏆 裝潢與手藝里程碑</span></div>
+          ${milestone.map((q) => renderRow('milestone', q)).join('')}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-claim-q]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [kind, id] = b.dataset.claimQ.split(':');
+          const res = State.claimQuest(kind, id);
+          if (res) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderQuests(el);
+          }
+        });
+      });
     }
 
     closeModal() {
@@ -1035,8 +1185,8 @@
         ? '開灶前先照照鏡子'
         : '打烊休息室・鏡前梳妝';
       document.getElementById('mirror-title').textContent = isCreate
-        ? '選擇主角性別與穿搭'
-        : '更換外觀、性別與幫手服裝';
+        ? '打造你的快炒女店長'
+        : '更換女店長與幫手服裝';
       document.getElementById('btn-mirror-confirm').textContent = isCreate
         ? '就這樣出發・點燈開灶！'
         : '換好了・回房休息';
@@ -1059,13 +1209,12 @@
       if (this.mirrorRole === 'protagonist') {
         const p = save.protagonist;
         const cust = Data.PROTAGONIST_CUSTOMIZATION;
-        const isFemale = p.gender !== 'male';
-        labelEl.textContent = isFemale ? '女老闆娘・主理人' : '男老闆・主理人';
+        labelEl.textContent = '女老闆娘・主理人';
 
         const cats = [
           { id: 'hairStyle', label: '髮型' },
           { id: 'hairColor', label: '髮色' },
-          { id: 'top', label: '上衣' },
+          { id: 'top', label: '服裝' },
           { id: 'accessory', label: '配件' }
         ];
         if (!cats.some((c) => c.id === this.mirrorCat)) this.mirrorCat = 'hairStyle';
@@ -1076,8 +1225,7 @@
 
         let optsHtml = '';
         if (this.mirrorCat === 'hairStyle') {
-          const list = isFemale ? cust.femaleHairStyles : cust.maleHairStyles;
-          optsHtml = list.map((item) =>
+          optsHtml = cust.femaleHairStyles.map((item) =>
             `<button class="mopt-pill ${p.hairStyle === item.id ? 'active' : ''}" data-set-p="hairStyle:${item.id}">${item.name}</button>`
           ).join('');
         } else if (this.mirrorCat === 'hairColor') {
@@ -1107,20 +1255,9 @@
         }
 
         body.innerHTML = `
-          <div class="mirror-gender-row">
-            <button class="gender-btn ${!isFemale ? 'active' : ''}" data-gender="male">👨 男老闆</button>
-            <button class="gender-btn ${isFemale ? 'active' : ''}" data-gender="female">👩 女老闆娘</button>
-          </div>
           <div class="mirror-cat-tabs" style="grid-template-columns:repeat(4,1fr);">${catTabsHtml}</div>
           <div class="mirror-options-grid">${optsHtml}</div>
         `;
-
-        body.querySelectorAll('[data-gender]').forEach((b) => {
-          b.addEventListener('click', () => {
-            State.updateProtagonist({ gender: b.dataset.gender, hairStyle: 'classic' });
-            this.renderMirror();
-          });
-        });
 
         body.querySelectorAll('[data-mcat]').forEach((b) => {
           b.addEventListener('click', () => {

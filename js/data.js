@@ -721,13 +721,15 @@
     { id: 'chair_7', name: '7 號高腳椅（右門口）', category: 'chair', icon: '🪑', basePrice: 1600, desc: '靠近入口拉門的右側座位。' }
   ];
 
-  // 4 套完整 2D 手繪／3D 同步店面風格（每一項分開購買，均 NT$ 1,000 起跳；少女粉甜風為最高階最貴！集齊 13 件贈送店長限定特殊服裝）
+  // 4 套完整 2D 手繪店面風格（每一項分開購買，均 NT$ 1,000 起跳；少女粉甜風為最高階最貴！集齊 13 件解鎖女店長限定特殊服裝＋專屬外場大場景）
   const SHOP_THEMES = [
     {
       id: 'classic',
       name: '台味暖光',
       icon: '🏮',
       dioramaImg: './assets/diorama_dining_2d.jpg',
+      diningBg: './assets/bg_dining.jpg',
+      diningCounter: './assets/bg_dining_counter.png',
       desc: '暖杉木壁板、磨石子護牆板、暖橘紙燈籠與圓木凳，最親切的台灣深夜食堂。',
       buffLabel: '經典暖光',
       buff: {},
@@ -753,13 +755,14 @@
       name: '日系簡約風',
       icon: '🌿',
       dioramaImg: './assets/diorama_dining_2d_minimal.jpg',
+      diningBg: './assets/bg_dining_minimal.jpg',
+      diningCounter: './assets/bg_dining_counter_minimal.png',
       desc: '暖白珪藻土灰泥牆、淺原木格柵吧台、無印風亞麻圓凳與和紙暖白吊燈。',
       buffLabel: '全套耐心 +8s',
       buff: { patienceBonus: 8 },
       setRewardTopId: 'set_minimal',
       setRewardLabel: '🌸 日系和服店長套裝',
       setRewardFemaleImg: './assets/char_protag_female_set_minimal.png',
-      setRewardImg: './assets/overlay_apron_minimal.png',
       partPrices: {
         chair_1: 1000, chair_2: 1100, chair_3: 1200, chair_4: 1300,
         chair_5: 1400, chair_6: 1500, chair_7: 1600,
@@ -782,13 +785,14 @@
       name: '復古工業風',
       icon: '⚙️',
       dioramaImg: './assets/diorama_dining_2d_industrial.jpg',
+      diningBg: './assets/bg_dining_industrial.jpg',
+      diningCounter: './assets/bg_dining_counter_industrial.png',
       desc: '紅磚外露鐵管牆、深灰清水模地磚、鉚釘胡桃木吧台與愛迪生鐵籠燈。',
       buffLabel: '全套小費 +14%',
       buff: { tipBonus: 0.14 },
       setRewardTopId: 'set_industrial',
       setRewardLabel: '⚙️ 工業丹寧店長套裝',
       setRewardFemaleImg: './assets/char_protag_female_set_industrial.png',
-      setRewardImg: './assets/overlay_apron_industrial.png',
       partPrices: {
         chair_1: 1200, chair_2: 1300, chair_3: 1400, chair_4: 1500,
         chair_5: 1600, chair_6: 1700, chair_7: 1800,
@@ -811,13 +815,14 @@
       name: '少女粉甜風',
       icon: '🎀',
       dioramaImg: './assets/diorama_dining_2d_girly.jpg',
+      diningBg: './assets/bg_dining_girly.jpg',
+      diningCounter: './assets/bg_dining_counter_girly.png',
       desc: '最高階夢幻裝潢！奶油櫻花粉牆面、蕾絲愛心掛飾、粉白蝴蝶結吧台與草莓軟墊高腳椅。',
       buffLabel: '全套小費 +18%',
       buff: { tipBonus: 0.18 },
       setRewardTopId: 'set_girly',
       setRewardLabel: '🎀 少女粉甜店長套裝',
       setRewardFemaleImg: './assets/char_protag_female_set_girly.png',
-      setRewardImg: './assets/overlay_apron_girly.png',
       partPrices: {
         chair_1: 1500, chair_2: 1600, chair_3: 1700, chair_4: 1800,
         chair_5: 1900, chair_6: 2000, chair_7: 2100,
@@ -837,17 +842,8 @@
     }
   ];
 
-  // 主角客製化選項（3 款基礎免費＋3 款集齊風格全套解鎖的店長限定特殊服裝）
+  // 女店長專屬客製化選項（已移除男老闆；3 款基礎＋3 款集齊風格全套解鎖的限定造型）
   const PROTAGONIST_CUSTOMIZATION = {
-    genders: [
-      { id: 'female', name: '女老闆娘' },
-      { id: 'male', name: '男老闆' }
-    ],
-    maleHairStyles: [
-      { id: 'classic', name: '經典髮型', sprite: './assets/char_protag_male.png', hairMask: './assets/char_protag_male_hair.png' },
-      { id: 'wave', name: '日式波浪', sprite: './assets/char_protag_male_wave.png', hairMask: './assets/char_protag_male_wave_hair.png' },
-      { id: 'buzz', name: '台味平頭', sprite: './assets/char_protag_male_buzz.png', hairMask: './assets/char_protag_male_buzz_hair.png' }
-    ],
     femaleHairStyles: [
       { id: 'classic', name: '經典髮型', sprite: './assets/char_protag_female.png', hairMask: './assets/char_protag_female_hair.png' },
       { id: 'short', name: '俐落短髮', sprite: './assets/char_protag_female_short.png', hairMask: './assets/char_protag_female_short_hair.png' },
@@ -862,9 +858,9 @@
       { id: 'classic', name: '經典款', overlay: null },
       { id: 'floral', name: '紅花布圍裙', overlay: './assets/overlay_apron_floral.png' },
       { id: 'craft', name: '職人專業風', overlay: './assets/overlay_apron_craft.png' },
-      { id: 'set_minimal', name: '🌸 日系和服店長套裝', overlay: './assets/overlay_apron_minimal.png', femaleFullSprite: './assets/char_protag_female_set_minimal.png', unlockTheme: 'minimal', setReward: true },
-      { id: 'set_industrial', name: '⚙️ 工業丹寧店長套裝', overlay: './assets/overlay_apron_industrial.png', femaleFullSprite: './assets/char_protag_female_set_industrial.png', unlockTheme: 'industrial', setReward: true },
-      { id: 'set_girly', name: '🎀 少女粉甜店長套裝', overlay: './assets/overlay_apron_girly.png', femaleFullSprite: './assets/char_protag_female_set_girly.png', unlockTheme: 'girly', setReward: true }
+      { id: 'set_minimal', name: '🌸 日系和服店長套裝', femaleFullSprite: './assets/char_protag_female_set_minimal.png', unlockTheme: 'minimal', setReward: true },
+      { id: 'set_industrial', name: '⚙️ 工業丹寧店長套裝', femaleFullSprite: './assets/char_protag_female_set_industrial.png', unlockTheme: 'industrial', setReward: true },
+      { id: 'set_girly', name: '🎀 少女粉甜店長套裝', femaleFullSprite: './assets/char_protag_female_set_girly.png', unlockTheme: 'girly', setReward: true }
     ],
     accessories: [
       { id: 'classic', name: '經典款', overlay: null },
@@ -872,6 +868,51 @@
       { id: 'towel', name: '掛肩毛巾', overlay: './assets/overlay_acc_towel.png' }
     ]
   };
+
+  // 每日待辦任務（每晚打烊後自動刷新，獎勵金幣＋鑽石）
+  const DAILY_QUESTS = [
+    { id: 'd_serve2', title: '今晚招待滿 2 位客人', target: 2, coinReward: 250, gemReward: 3, metric: 'eveningServed' },
+    { id: 'd_perfect2', title: '今晚炒出 2 道 PERFECT', target: 2, coinReward: 400, gemReward: 5, metric: 'eveningPerfect' },
+    { id: 'd_clean', title: '零客訴結束今晚（無人離席）', target: 1, coinReward: 350, gemReward: 4, metric: 'eveningClean' }
+  ];
+
+  // 里程碑長期任務
+  const MILESTONE_QUESTS = [
+    { id: 'm_streak3', title: '達成 3 連擊 PERFECT 出鍋', target: 3, coinReward: 600, gemReward: 8, metric: 'maxStreak' },
+    { id: 'm_part1', title: '購入第 1 件裝潢單品', target: 1, coinReward: 500, gemReward: 6, metric: 'totalPartsBought' },
+    { id: 'm_part5', title: '累計購入 5 件裝潢單品', target: 5, coinReward: 1200, gemReward: 12, metric: 'totalPartsBought' },
+    { id: 'm_hidden1', title: '解鎖 1 道熟客隱藏菜單', target: 1, coinReward: 800, gemReward: 10, metric: 'hiddenUnlocked' },
+    { id: 'm_fullset1', title: '集齊任一套 13/13 裝潢風格', target: 1, coinReward: 3000, gemReward: 25, metric: 'completedSetsCount' }
+  ];
+
+  // 鑽石兌換金幣
+  const DIAMOND_EXCHANGES = [
+    { id: 'ex_small', gems: 5, cash: 1000, label: '手頭小補貼' },
+    { id: 'ex_mid', gems: 15, cash: 3500, label: '裝潢加速包（省更多）' },
+    { id: 'ex_big', gems: 35, cash: 9000, label: '店面翻新大禮包' }
+  ];
+
+  // 鑽石限定購買特區（預留專屬裝潢／特權按鍵，可持續擴充）
+  const DIAMOND_DECOR_SLOTS = [
+    {
+      id: 'gem_starlight',
+      name: '星光暖燈氛圍',
+      icon: '✨',
+      gemCost: 20,
+      buffLabel: '小費 +6%',
+      buff: { tipBonus: 0.06 },
+      desc: '為外場點綴柔和閃爍的深夜金星微光，提升整間小店的浪漫療癒感。'
+    },
+    {
+      id: 'gem_vip_slot',
+      name: '鑽石預留特權飾品位',
+      icon: '💎',
+      gemCost: 30,
+      buffLabel: '全體耐心 +6s',
+      buff: { patienceBonus: 6 },
+      desc: '鑽石限定預留按鍵（待設計專屬飾品），搶先解鎖即可享全體耐心 +6 秒加成！'
+    }
+  ];
 
   function getPartPrice(themeId, partId) {
     const t = SHOP_THEMES.find((x) => x.id === themeId);
@@ -899,6 +940,10 @@
     SHOP_PARTS,
     SHOP_THEMES,
     PROTAGONIST_CUSTOMIZATION,
+    DAILY_QUESTS,
+    MILESTONE_QUESTS,
+    DIAMOND_EXCHANGES,
+    DIAMOND_DECOR_SLOTS,
     getPartPrice,
     getNightEvent,
     getRecipe(id) {
