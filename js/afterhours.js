@@ -96,6 +96,8 @@
             this.openModal('dock_decor');
           } else if (dock === 'staff') {
             this.openModal('dock_staff');
+          } else if (dock === 'pass') {
+            this.openPassModal();
           }
         });
       });
@@ -111,6 +113,42 @@
       document.getElementById('ah-modal').addEventListener('click', (e) => {
         if (e.target.id === 'ah-modal') this.closeModal();
       });
+
+      const passClose = document.getElementById('btn-pass-close');
+      if (passClose) passClose.addEventListener('click', () => this.closePassModal());
+      const passModal = document.getElementById('pass-modal');
+      if (passModal) {
+        passModal.addEventListener('click', (e) => {
+          if (e.target.id === 'pass-modal') this.closePassModal();
+        });
+      }
+      const passOne = document.getElementById('btn-pass-claim-one');
+      if (passOne) {
+        passOne.addEventListener('click', () => {
+          const st = window.WokDiner.State.getPassStatus();
+          let firstReady = null;
+          for (const t of st.tiers) {
+            if (t.decor.ready) { firstReady = t.decor.id; break; }
+            if (t.craft.ready) { firstReady = t.craft.id; break; }
+          }
+          if (firstReady && window.WokDiner.State.claimPassReward(firstReady)) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderPassModal();
+          }
+        });
+      }
+      const passAll = document.getElementById('btn-pass-claim-all');
+      if (passAll) {
+        passAll.addEventListener('click', () => {
+          const res = window.WokDiner.State.claimAllPassRewards();
+          if (res.count > 0) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.pinballWin ? window.WokDiner.Audio.pinballWin() : window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderPassModal();
+          }
+        });
+      }
     }
 
     _bindMirrorEvents() {
@@ -175,6 +213,20 @@
       if (reset2dBtn) {
         reset2dBtn.addEventListener('click', () => {
           if (this.diorama) this.diorama.reset2DView();
+        });
+      }
+
+      const zoomInBtn = document.getElementById('btn-dio-zoom-in');
+      if (zoomInBtn) {
+        zoomInBtn.addEventListener('click', () => {
+          if (this.diorama) this.diorama.stepZoom(0.25);
+        });
+      }
+
+      const zoomOutBtn = document.getElementById('btn-dio-zoom-out');
+      if (zoomOutBtn) {
+        zoomOutBtn.addEventListener('click', () => {
+          if (this.diorama) this.diorama.stepZoom(-0.25);
         });
       }
 
@@ -603,6 +655,106 @@
       if (qBadge) qBadge.classList.toggle('hidden', !(State.hasUnclaimedQuests && State.hasUnclaimedQuests()));
       const pbBtn = document.getElementById('btn-room-pinball');
       if (pbBtn) pbBtn.classList.toggle('hidden', State.getPendingPinballWeek() === null);
+      const passBadge = document.getElementById('badge-pass');
+      if (passBadge) passBadge.classList.toggle('hidden', !(State.hasUnclaimedPassRewards && State.hasUnclaimedPassRewards()));
+    }
+
+    // ==================== 木質竹節「通行證里程碑」介面 ====================
+    openPassModal() {
+      this.refreshRoomHud();
+      const modal = document.getElementById('pass-modal');
+      if (modal) modal.classList.remove('hidden');
+      this._renderPassModal();
+    }
+
+    closePassModal() {
+      const modal = document.getElementById('pass-modal');
+      if (modal) modal.classList.add('hidden');
+      this.refreshRoomHud();
+    }
+
+    _renderPassModal() {
+      const body = document.getElementById('pass-body');
+      if (!body) return;
+      const st = window.WokDiner.State.getPassStatus();
+      const pct = Math.max(0, Math.min(100, Math.round((st.points / st.maxPt) * 100)));
+
+      const renderCard = (item, track) => {
+        const cls = item.claimed ? 'is-claimed' : (item.ready ? 'is-ready' : 'is-locked');
+        const btnLabel = item.claimed ? '已領取' : (item.ready ? '✓ 可領取' : '未解鎖');
+        return `
+          <button type="button" class="pass-reward-card ${cls}" data-pass-claim="${item.id}" ${item.ready ? '' : 'disabled'}>
+            ${!item.unlocked ? '<span class="pass-lock">🔒</span>' : ''}
+            <div class="pass-card-img-wrap ${item.isGem ? 'is-gem' : ''}">
+              <img src="${item.icon}" alt="${track}">
+            </div>
+            <div class="pass-card-qty">${item.isGem ? '💎 ' : '🪙 '}${item.label}</div>
+            <div class="pass-card-status">${btnLabel}</div>
+          </button>
+        `;
+      };
+
+      const decorRow = st.tiers.map((t) => renderCard(t.decor, '裝潢')).join('');
+      const craftRow = st.tiers.map((t) => renderCard(t.craft, '手藝')).join('');
+      const nodesRow = st.tiers.map((t) => {
+        const isCurrent = t.level === Math.max(1, st.level);
+        return `
+          <div class="pass-tl-node ${t.unlocked ? 'unlocked' : ''} ${isCurrent && st.points >= t.pt ? 'is-current' : ''}">
+            <span class="pass-node-dot"></span>
+            <span class="pass-node-lv">Lv. ${t.level}</span>
+            <small>(${t.pt}pt)</small>
+          </div>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="pass-progress-panel">
+          <div class="pass-prog-text">當前進度：<b>${st.points} / ${st.nextTarget} pt</b> ・ 等級 <b>${st.level}</b></div>
+          <div class="pass-bamboo-bar">
+            <div class="pass-bamboo-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="pass-track-scroller">
+          <div class="pass-track-inner">
+            <div class="pass-track-row">
+              <div class="pass-track-tag"><span class="ptt-ico">🏮</span><span>裝潢</span></div>
+              <div class="pass-cards-row">${decorRow}</div>
+            </div>
+
+            <div class="pass-timeline-row">
+              <div class="pass-tl-origin">0 pt</div>
+              <div class="pass-tl-bamboo">
+                <div class="pass-tl-fill" style="width:${pct}%"></div>
+                <div class="pass-tl-nodes">${nodesRow}</div>
+              </div>
+            </div>
+
+            <div class="pass-track-row">
+              <div class="pass-track-tag"><span class="ptt-ico">🍳</span><span>手藝</span></div>
+              <div class="pass-cards-row">${craftRow}</div>
+            </div>
+          </div>
+        </div>
+        <div class="pass-tip-line">💡 招待客人 +3pt・完美出鍋 +5pt・買裝潢 +15pt・解鎖新菜 +20pt（可左右滑動瀏覽等級）</div>
+      `;
+
+      const hint = document.getElementById('pass-claimable-hint');
+      if (hint) hint.textContent = `當前可領取獎勵：${st.claimableCount}`;
+      const bOne = document.getElementById('btn-pass-claim-one');
+      if (bOne) bOne.disabled = st.claimableCount === 0;
+      const bAll = document.getElementById('btn-pass-claim-all');
+      if (bAll) bAll.disabled = st.claimableCount === 0;
+
+      body.querySelectorAll('[data-pass-claim]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (window.WokDiner.State.claimPassReward(btn.dataset.passClaim)) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderPassModal();
+          }
+        });
+      });
     }
 
     _startRoomLoop() {
@@ -667,7 +819,7 @@
         titleEl.textContent = `🧾 第 ${window.WokDiner.State.save.night} 晚營業結算`;
         this._renderSettlement(container);
       } else if (kind === 'quests') {
-        titleEl.textContent = '📜 待辦任務・賺金幣與稀有鑽石';
+        titleEl.textContent = '📜 每日待辦任務・賺金幣與鑽石';
         this._renderQuests(container);
       } else if (kind === 'dock_kitchen') {
         titleEl.textContent = '🥬 食材採買與灶台廚具';
@@ -683,7 +835,7 @@
         titleEl.textContent = '👧 店員幫手管理';
         this._renderDockStaff(container);
       } else if (kind === 'notebook') {
-        titleEl.textContent = '📖 書桌・熟客與手寫筆記本';
+        titleEl.textContent = '📖 書桌・熟客日記';
         this._renderNotebook(container);
       } else if (kind === 'shop') {
         titleEl.textContent = '🏮 小店模型・店面與採買';
@@ -1000,7 +1152,7 @@
 
     _renderQuests(el) {
       const State = window.WokDiner.State;
-      const { daily, milestone } = State.getQuestsStatus();
+      const { daily } = State.getQuestsStatus();
 
       const renderRow = (kind, q) => {
         const pct = Math.round((q.value / q.target) * 100);
@@ -1027,13 +1179,10 @@
 
       el.innerHTML = `
         <div class="ah-card">
-          <div class="ah-card-title"><span>🌙 今晚每日待辦</span><span style="font-size:11px;color:#fde68a;">連續 5 道 PERFECT 再送 💎 +1（稀有）</span></div>
+          <div class="ah-card-title"><span>🌙 今晚每日待辦</span><span style="font-size:11px;color:#fde68a;">連續 5 道 PERFECT 再送 💎 +1</span></div>
           ${daily.map((q) => renderRow('daily', q)).join('')}
         </div>
-        <div class="ah-card">
-          <div class="ah-card-title"><span>🏆 裝潢與手藝里程碑</span></div>
-          ${milestone.map((q) => renderRow('milestone', q)).join('')}
-        </div>
+        <p style="font-size:11.5px;color:#e7cfa8;text-align:center;margin:8px 4px 2px;">🏆 裝潢與手藝里程碑已移至休息室底部工具列「<b>里程碑</b>」喔！</p>
       `;
 
       el.querySelectorAll('[data-claim-q]').forEach((b) => {
@@ -1147,35 +1296,10 @@
     }
 
     _renderNotebook(el) {
-      const State = window.WokDiner.State;
-      const Data = window.WokDiner.Data;
-
-      el.innerHTML = `
-        <div class="ah-subtabs">
-          <button class="ah-subtab ${this.notebookSubTab === 'recipes' ? 'active' : ''}" data-sub="recipes">
-            手寫菜譜（${State.save.unlockedRecipes.length}/${Data.RECIPES.length}）
-          </button>
-          <button class="ah-subtab ${this.notebookSubTab === 'regulars' ? 'active' : ''}" data-sub="regulars">
-            熟客日記 ${State.hasPendingHiddenFeedback() ? '✨' : ''}
-          </button>
-        </div>
-        <div id="nb-subcontent" class="notebook-paper"></div>
-      `;
-
-      el.querySelectorAll('.ah-subtab').forEach((b) => {
-        b.addEventListener('click', () => {
-          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-          this.notebookSubTab = b.dataset.sub;
-          this._renderNotebook(el);
-        });
-      });
-
+      // 依玩家需求移除書桌筆記本中的「手寫菜譜」（已獨立於下方工具列），僅保留「熟客日記」
+      el.innerHTML = `<div id="nb-subcontent" class="notebook-paper"></div>`;
       const sub = el.querySelector('#nb-subcontent');
-      if (this.notebookSubTab === 'recipes') {
-        this._renderRecipesNotebook(sub);
-      } else {
-        this._renderRegularsNotebook(sub);
-      }
+      this._renderRegularsNotebook(sub);
     }
 
     _renderRecipesNotebook(sub) {

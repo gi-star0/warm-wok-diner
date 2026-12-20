@@ -1012,13 +1012,44 @@
     { id: 'd_clean_perf', title: '零失誤完成今晚（無人離席且 ≥2 道完美）', target: 1, coinReward: 500, gemReward: 2, metric: 'eveningCleanPerfect' }
   ];
 
-  // 里程碑長期任務（稀有鑽石回饋）
-  const MILESTONE_QUESTS = [
-    { id: 'm_streak5', title: '達成 5 連擊 PERFECT 出鍋', target: 5, coinReward: 800, gemReward: 5, metric: 'maxStreak' },
-    { id: 'm_part3', title: '累計購入 3 件裝潢單品', target: 3, coinReward: 800, gemReward: 4, metric: 'totalPartsBought' },
-    { id: 'm_part10', title: '累計購入 10 件裝潢單品', target: 10, coinReward: 1800, gemReward: 8, metric: 'totalPartsBought' },
-    { id: 'm_hidden2', title: '解鎖 2 道熟客隱藏菜單', target: 2, coinReward: 1200, gemReward: 6, metric: 'hiddenUnlocked' },
-    { id: 'm_fullset1', title: '集齊任一套 13/13 裝潢風格', target: 1, coinReward: 3500, gemReward: 15, metric: 'completedSetsCount' }
+  // 通行證里程碑（6 等級雙軌道：裝潢 & 手藝，從「待辦任務」獨立搬移至底部工具列「里程碑」）
+  const PASS_TIERS = [
+    {
+      level: 1,
+      pt: 35,
+      decor: { id: 'decor_1', icon: './assets/decor_maneki.png', label: '×500', coin: 500, gem: 0 },
+      craft: { id: 'craft_1', icon: './assets/ui_wok_lv1.png', label: '×400', coin: 400, gem: 0 }
+    },
+    {
+      level: 2,
+      pt: 70,
+      decor: { id: 'decor_2', icon: './assets/decor_lanterns.png', label: '×3', coin: 0, gem: 3, isGem: true },
+      craft: { id: 'craft_2', icon: './assets/ui_burner_lv2.png', label: '×2', coin: 0, gem: 2, isGem: true }
+    },
+    {
+      level: 3,
+      pt: 105,
+      decor: { id: 'decor_3', icon: './assets/decor_wood_menu.png', label: '×1200', coin: 1200, gem: 0 },
+      craft: { id: 'craft_3', icon: './assets/ui_dock_recipes.png', label: '×1000', coin: 1000, gem: 0 }
+    },
+    {
+      level: 4,
+      pt: 140,
+      decor: { id: 'decor_4', icon: './assets/ui_dock_style.png', label: '×6', coin: 0, gem: 6, isGem: true },
+      craft: { id: 'craft_4', icon: './assets/ui_gem.png', label: '×5', coin: 0, gem: 5, isGem: true }
+    },
+    {
+      level: 5,
+      pt: 175,
+      decor: { id: 'decor_5', icon: './assets/decor_plant.png', label: '×2400', coin: 2400, gem: 0 },
+      craft: { id: 'craft_5', icon: './assets/ui_coin.png', label: '×2000', coin: 2000, gem: 0 }
+    },
+    {
+      level: 6,
+      pt: 210,
+      decor: { id: 'decor_6', icon: './assets/ui_gem.png', label: '×12', coin: 0, gem: 12, isGem: true },
+      craft: { id: 'craft_6', icon: './assets/ui_wok_lv3.png', label: '×10', coin: 0, gem: 10, isGem: true }
+    }
   ];
 
   // 鑽石兌換金幣
@@ -1121,7 +1152,7 @@
     SHOP_THEMES,
     PROTAGONIST_CUSTOMIZATION,
     DAILY_QUESTS,
-    MILESTONE_QUESTS,
+    PASS_TIERS,
     DIAMOND_EXCHANGES,
     DIAMOND_DECOR_SLOTS,
     KITCHEN_UI_SKINS,

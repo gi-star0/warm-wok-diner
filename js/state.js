@@ -73,6 +73,9 @@
         dailyNight: 1,
         dailyClaimed: []
       },
+      pass: {
+        claimed: []
+      },
       bonusDay10Completed: false,
       unlockedVips: [],
       weeklyPinballCompletedWeeks: [],
@@ -165,6 +168,9 @@
       shopStyle,
       stats,
       quests,
+      pass: {
+        claimed: Array.isArray(parsed.pass && parsed.pass.claimed) ? parsed.pass.claimed : []
+      },
       weeklyPinballCompletedWeeks: Array.isArray(parsed.weeklyPinballCompletedWeeks) ? parsed.weeklyPinballCompletedWeeks : [],
       latestWeeklyRecipeId: parsed.latestWeeklyRecipeId || null,
       regulars: { ...def.regulars, ...(parsed.regulars || {}) },
@@ -495,8 +501,107 @@
     }
 
     hasUnclaimedQuests() {
-      const { daily, milestone } = this.getQuestsStatus();
-      return daily.some((q) => q.ready) || milestone.some((q) => q.ready);
+      const { daily } = this.getQuestsStatus();
+      return daily.some((q) => q.ready);
+    }
+
+    // ===== 通行證里程碑（裝潢 & 手藝 雙軌道） =====
+    getPassPoints() {
+      const st = this.save.stats || {};
+      const Data = window.WokDiner.Data;
+      const bonusRecipes = this.save.unlockedRecipes.filter((rid) => {
+        const r = Data.getRecipe(rid);
+        return r && (r.unlockType === 'hidden' || r.unlockType === 'weekly');
+      }).length;
+      const setsDone = (this.save.completedSets || []).length;
+      return (st.totalServed || 0) * 3
+        + (st.totalPerfect || 0) * 5
+        + (st.totalPartsBought || 0) * 15
+        + setsDone * 40
+        + bonusRecipes * 20
+        + Math.max(0, (this.save.night || 1) - 1) * 4;
+    }
+
+    getPassStatus() {
+      const Data = window.WokDiner.Data;
+      const tiers = Data.PASS_TIERS || [];
+      const claimedList = (this.save.pass && Array.isArray(this.save.pass.claimed)) ? this.save.pass.claimed : [];
+      const points = this.getPassPoints();
+
+      let level = 0;
+      let nextTarget = tiers.length ? tiers[0].pt : 35;
+      for (const t of tiers) {
+        if (points >= t.pt) level = t.level;
+        else { nextTarget = t.pt; break; }
+      }
+      if (tiers.length && level >= tiers[tiers.length - 1].level) {
+        nextTarget = tiers[tiers.length - 1].pt;
+      }
+
+      let claimableCount = 0;
+      const decorated = tiers.map((t) => {
+        const unlocked = points >= t.pt;
+        const dClaimed = claimedList.includes(t.decor.id);
+        const cClaimed = claimedList.includes(t.craft.id);
+        const dReady = unlocked && !dClaimed;
+        const cReady = unlocked && !cClaimed;
+        if (dReady) claimableCount += 1;
+        if (cReady) claimableCount += 1;
+        return {
+          ...t,
+          unlocked,
+          decor: { ...t.decor, unlocked, claimed: dClaimed, ready: dReady },
+          craft: { ...t.craft, unlocked, claimed: cClaimed, ready: cReady }
+        };
+      });
+
+      return { points, level, nextTarget, maxPt: tiers.length ? tiers[tiers.length - 1].pt : 210, tiers: decorated, claimableCount };
+    }
+
+    hasUnclaimedPassRewards() {
+      return this.getPassStatus().claimableCount > 0;
+    }
+
+    claimPassReward(rewardId) {
+      const status = this.getPassStatus();
+      let target = null;
+      for (const t of status.tiers) {
+        if (t.decor.id === rewardId && t.decor.ready) target = t.decor;
+        if (t.craft.id === rewardId && t.craft.ready) target = t.craft;
+      }
+      if (!target) return null;
+      if (!this.save.pass) this.save.pass = { claimed: [] };
+      this.save.pass.claimed.push(target.id);
+      if (target.coin > 0) this.addCash(target.coin);
+      if (target.gem > 0) this.addGems(target.gem);
+      this.persist();
+      return target;
+    }
+
+    claimAllPassRewards() {
+      const status = this.getPassStatus();
+      if (!this.save.pass) this.save.pass = { claimed: [] };
+      let totalCoin = 0, totalGem = 0, count = 0;
+      for (const t of status.tiers) {
+        if (t.decor.ready) {
+          this.save.pass.claimed.push(t.decor.id);
+          totalCoin += t.decor.coin || 0;
+          totalGem += t.decor.gem || 0;
+          count += 1;
+        }
+        if (t.craft.ready) {
+          this.save.pass.claimed.push(t.craft.id);
+          totalCoin += t.craft.coin || 0;
+          totalGem += t.craft.gem || 0;
+          count += 1;
+        }
+      }
+      if (count > 0) {
+        if (totalCoin > 0) this.addCash(totalCoin);
+        if (totalGem > 0) this.addGems(totalGem);
+        this.persist();
+      }
+      return { count, totalCoin, totalGem };
     }
 
     claimQuest(kind, id) {

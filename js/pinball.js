@@ -1,31 +1,28 @@
 (function () {
   window.WokDiner = window.WokDiner || {};
 
-  // 58 顆精準對應 pb_layer_pegs.png (864×1152) 的鐵釘與 7 根厚木柱（厚木柱為 +15 金色加分彈柱）
-  const PEGS_864 = [
-    {x:400,y:473,r:5,post:false}, {x:428,y:473,r:5,post:false}, {x:372,y:477,r:5,post:false},
-    {x:458,y:475,r:5,post:false}, {x:484,y:483,r:5,post:false}, {x:344,y:483,r:5,post:false},
-    {x:311,y:507,r:11,post:true}, {x:518,y:507,r:11,post:true},
-    {x:414,y:507,r:5,post:false}, {x:386,y:509,r:5,post:false}, {x:444,y:509,r:5,post:false},
-    {x:357,y:515,r:5,post:false}, {x:472,y:515,r:5,post:false},
-    {x:250,y:535,r:11,post:true}, {x:547,y:535,r:11,post:true},
-    {x:323,y:585,r:11,post:true}, {x:483,y:585,r:11,post:true},
-    {x:519,y:581,r:5,post:false}, {x:224,y:581,r:5,post:false}, {x:257,y:581,r:5,post:false},
-    {x:289,y:581,r:5,post:false}, {x:551,y:581,r:5,post:false}, {x:583,y:581,r:5,post:false},
-    {x:235,y:609,r:5,post:false}, {x:267,y:609,r:5,post:false}, {x:299,y:609,r:5,post:false},
-    {x:505,y:609,r:5,post:false}, {x:538,y:609,r:5,post:false}, {x:570,y:609,r:5,post:false},
-    {x:245,y:641,r:5,post:false}, {x:279,y:641,r:5,post:false}, {x:525,y:641,r:5,post:false},
-    {x:558,y:641,r:5,post:false},
-    {x:400,y:705,r:12,post:true},
-    {x:217,y:715,r:5,post:false}, {x:253,y:717,r:5,post:false}, {x:289,y:715,r:5,post:false},
-    {x:325,y:717,r:5,post:false}, {x:469,y:717,r:5,post:false}, {x:505,y:717,r:5,post:false},
-    {x:541,y:715,r:5,post:false}, {x:577,y:715,r:5,post:false},
-    {x:191,y:751,r:5,post:false}, {x:229,y:751,r:5,post:false}, {x:266,y:749,r:6,post:false},
-    {x:303,y:751,r:5,post:false}, {x:489,y:751,r:5,post:false}, {x:526,y:751,r:6,post:false},
-    {x:563,y:751,r:5,post:false}, {x:601,y:751,r:5,post:false},
-    {x:205,y:789,r:5,post:false}, {x:242,y:789,r:6,post:false}, {x:280,y:787,r:6,post:false},
-    {x:320,y:787,r:6,post:false}, {x:472,y:789,r:6,post:false}, {x:510,y:787,r:6,post:false},
-    {x:548,y:787,r:6,post:false}, {x:586,y:789,r:6,post:false}
+  // 寬間距手繪鐵釘與厚木加分柱（最小間距 ≥ 68px、彈珠直徑 26px，每一條路線都能順暢通過！）
+  const WIDE_PEGS_864 = [
+    { x: 300, y: 492, r: 5, post: false },
+    { x: 392, y: 482, r: 5, post: false },
+    { x: 482, y: 486, r: 5, post: false },
+    { x: 560, y: 510, r: 9, post: true },
+    { x: 256, y: 556, r: 9, post: true },
+    { x: 356, y: 558, r: 5, post: false },
+    { x: 454, y: 558, r: 5, post: false },
+    { x: 292, y: 626, r: 5, post: false },
+    { x: 398, y: 620, r: 9, post: true },
+    { x: 506, y: 624, r: 5, post: false },
+    { x: 238, y: 696, r: 5, post: false },
+    { x: 334, y: 698, r: 5, post: false },
+    { x: 468, y: 698, r: 5, post: false },
+    { x: 562, y: 694, r: 9, post: true },
+    { x: 184, y: 768, r: 5, post: false },
+    { x: 274, y: 766, r: 5, post: false },
+    { x: 360, y: 764, r: 9, post: true },
+    { x: 444, y: 766, r: 5, post: false },
+    { x: 530, y: 768, r: 5, post: false },
+    { x: 616, y: 768, r: 5, post: false }
   ];
 
   // 7 張手繪食材卡在 864×1152 座標的精準擺放位置
@@ -63,7 +60,9 @@
       this.imgs = {};
       this._loadImg('bg', './assets/pb_layer_bg.jpg');
       this._loadImg('board', './assets/pb_layer_board.png');
-      this._loadImg('pegs', './assets/pb_layer_pegs.png');
+      this._loadImg('dividers', './assets/pb_layer_dividers.png');
+      this._loadImg('nail', './assets/pb_peg_nail.png');
+      this._loadImg('post', './assets/pb_peg_post.png');
       this._loadImg('sign', './assets/pb_signboard.png');
       this._loadImg('plaque', './assets/pb_plaque_slots.png');
       this._loadImg('gauge', './assets/pb_power_gauge.png');
@@ -100,11 +99,19 @@
       this.currentTargetRecipe = null;
       this.auntieText = '往下拉動木把手，或長按「發射！」彈出彈珠吧！';
 
-      this.pegs = PEGS_864.map((p) => ({ ...p, hitFlash: 0, scoreCd: 0 }));
+      this.pegs = WIDE_PEGS_864.map((p) => ({ ...p, hitFlash: 0, scoreCd: 0 }));
       this.ball = null;
       this.trail = [];
       this.particles = [];
+      this.confetti = [];
+      this.shockwaves = [];
+      this.comboBanner = null;
+      this.shakeTime = 0;
+      this.shakeAmp = 0;
+      this.winFxTimer = 0;
       this.floatTexts = [];
+      this.fxCanvas = document.getElementById('pb-fx-canvas');
+      this.fxCtx = this.fxCanvas ? this.fxCanvas.getContext('2d') : null;
       this.flashSlotIdx = -1;
       this.flashSlotTimer = 0;
       this.boardW = 864;
@@ -284,6 +291,12 @@
       this.ball = null;
       this.trail = [];
       this.particles = [];
+      this.confetti = [];
+      this.shockwaves = [];
+      this.comboBanner = null;
+      this.shakeTime = 0;
+      this.shakeAmp = 0;
+      this.winFxTimer = 0;
       this.floatTexts = [];
       this.flashSlotIdx = -1;
       this.flashSlotTimer = 0;
@@ -320,9 +333,9 @@
       this.ball = {
         x: 706,
         y: 805,
-        vx: -210,  // 配合發射道向左傾斜角度
+        vx: -210,
         vy: -(880 + p * 340),
-        r: 17,
+        r: 13,
         spriteKey: 'm' + marbleIdx,
         inLane: true,
         laneT: 0, // 0..1 沿著發射道中心線衝進頂部拱門
@@ -454,14 +467,77 @@
       }
     }
 
+    _triggerShake(amp, dur) {
+      this.shakeAmp = Math.max(this.shakeAmp, amp);
+      this.shakeTime = Math.max(this.shakeTime, dur);
+    }
+
+    _spawnConfetti(cx, cy, count, spread) {
+      const colors = ['#fde047', '#f97316', '#f43f5e', '#4ade80', '#38bdf8', '#f472b6', '#fffef0'];
+      for (let i = 0; i < count; i++) {
+        const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * (spread || Math.PI * 1.15);
+        const spd = 160 + Math.random() * 290;
+        this.confetti.push({
+          x: cx + (Math.random() - 0.5) * 40,
+          y: cy + (Math.random() - 0.5) * 16,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 45,
+          w: 7 + Math.random() * 7,
+          h: 4 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 12,
+          sway: Math.random() * Math.PI * 2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1.5 + Math.random() * 1.2,
+          maxLife: 2.7
+        });
+      }
+    }
+
+    _spawnFirework(cx, cy, color) {
+      this.shockwaves.push({ x: cx, y: cy, r: 8, maxR: 84, color, life: 0.45, maxLife: 0.45 });
+      for (let i = 0; i < 22; i++) {
+        const ang = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.12;
+        const spd = 75 + Math.random() * 130;
+        this.particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.55 + Math.random() * 0.3,
+          maxLife: 0.85,
+          color,
+          r: 3 + Math.random() * 3.5
+        });
+      }
+    }
+
     _addFloatText(x, y, text, color) {
       this.floatTexts.push({ x, y, text, color, life: 1.25 });
     }
 
     update(dt, now) {
       if (this.flashSlotTimer > 0) this.flashSlotTimer = Math.max(0, this.flashSlotTimer - dt);
+      if (this.shakeTime > 0) {
+        this.shakeTime = Math.max(0, this.shakeTime - dt);
+        if (this.shakeTime <= 0) this.shakeAmp = 0;
+      }
+      if (this.comboBanner) {
+        this.comboBanner.life -= dt;
+        if (this.comboBanner.life <= 0) this.comboBanner = null;
+      }
 
-      // 把手彈回阻尼彈簧物理
+      if (this.phase === 'won') {
+        this.winFxTimer -= dt;
+        if (this.winFxTimer <= 0) {
+          this.winFxTimer = 0.62;
+          const fxX = 100 + Math.random() * 664;
+          const fxY = 140 + Math.random() * 260;
+          const cols = ['#fde047', '#fb7185', '#38bdf8', '#4ade80', '#f97316'];
+          this._spawnFirework(fxX, fxY, cols[Math.floor(Math.random() * cols.length)]);
+          this._spawnConfetti(fxX, fxY, 18, Math.PI * 1.4);
+        }
+      }
+
       if (this.phase !== 'charging' && this.phase !== 'dragging') {
         const k = 110, damp = 10;
         const acc = -k * this.recoilOffset - damp * this.recoilVel;
@@ -473,20 +549,36 @@
         }
       }
 
-      // 木釘閃光與得分冷卻
       this.pegs.forEach((p) => {
         if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt * 3.5);
         if (p.scoreCd > 0) p.scoreCd = Math.max(0, p.scoreCd - dt);
       });
 
-      // 粒子與飄字
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i];
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
-        pt.vy += 260 * dt;
+        pt.vy += 240 * dt;
         pt.life -= dt;
         if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+      for (let i = this.confetti.length - 1; i >= 0; i--) {
+        const cf = this.confetti[i];
+        cf.sway += dt * 7;
+        cf.x += (cf.vx + Math.sin(cf.sway) * 42) * dt;
+        cf.y += cf.vy * dt;
+        cf.vy += 320 * dt;
+        cf.vx *= 0.99;
+        cf.rot += cf.vrot * dt;
+        cf.life -= dt;
+        if (cf.life <= 0 || cf.y > 1220) this.confetti.splice(i, 1);
+      }
+      for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+        const sw = this.shockwaves[i];
+        sw.life -= dt;
+        const t = 1 - Math.max(0, sw.life / sw.maxLife);
+        sw.r = 8 + (sw.maxR - 8) * t;
+        if (sw.life <= 0) this.shockwaves.splice(i, 1);
       }
       for (let i = this.floatTexts.length - 1; i >= 0; i--) {
         const ft = this.floatTexts[i];
@@ -636,6 +728,8 @@
               peg.scoreCd = 0.45;
               this.score += 15;
               this._spawnSpark(peg.x, peg.y - 10, '#fde047', 12);
+              this.shockwaves.push({ x: peg.x, y: peg.y - 8, r: 6, maxR: 48, color: '#fde047', life: 0.34, maxLife: 0.34 });
+              this._triggerShake(3.2, 0.09);
               this._addFloatText(peg.x, peg.y - 24, '+15 ✨', '#fef08a');
               this._syncHud();
             } else {
@@ -692,8 +786,14 @@
 
       const sr = SLOT_RECTS[idx];
       const cx = sr.x + sr.w * 0.5;
-      this._spawnSpark(cx, sr.y + 30, slot.color, 20);
-      this._addFloatText(cx, sr.y - 16, wasLit ? `+${gain}` : `點亮！+${gain}`, wasLit ? '#fde68a' : '#86efac');
+      this._spawnSpark(cx, sr.y + 30, slot.color, 26);
+      this._spawnConfetti(cx, sr.y + 12, wasLit ? 14 : 34, Math.PI * 0.95);
+      this._spawnFirework(cx, sr.y - 10, wasLit ? '#fde047' : slot.color);
+      this._triggerShake(wasLit ? 4 : 6.5, wasLit ? 0.14 : 0.22);
+      this._addFloatText(cx, sr.y - 18, wasLit ? `+${gain}` : `點亮！+${gain}`, wasLit ? '#fde68a' : '#86efac');
+      if (!wasLit) {
+        this.comboBanner = { text: `🎉 點亮「${slot.name}」＋${gain}！`, color: '#fef08a', life: 1.5, maxLife: 1.5 };
+      }
 
       if (window.WokDiner.Audio && window.WokDiner.Audio.pinballSlot) {
         window.WokDiner.Audio.pinballSlot(!wasLit);
@@ -706,6 +806,12 @@
       if (litCount >= this.targetSlots || this.score >= this.targetScore) {
         this.phase = 'won';
         this.auntieText = '太厲害啦！靈光一閃～本週新菜誕生囉！';
+        this.comboBanner = { text: '🎊 靈感大爆發・過關！', color: '#fde047', life: 2.2, maxLife: 2.2 };
+        this._spawnConfetti(220, 420, 42, Math.PI * 1.2);
+        this._spawnConfetti(640, 420, 42, Math.PI * 1.2);
+        this._spawnFirework(432, 320, '#fde047');
+        this.winFxTimer = 0.45;
+        this._triggerShake(9, 0.32);
         if (!this.roundLocked) {
           this.roundLocked = true;
           this.lastResult = window.WokDiner.State.completeWeeklyPinball(this.weekNum);
@@ -752,6 +858,12 @@
       const r = this._getImgRect();
       ctx.fillStyle = '#24140b';
       ctx.fillRect(0, 0, this.w, this.h);
+
+      if (this.shakeTime > 0 && this.shakeAmp > 0) {
+        const sx = (Math.random() - 0.5) * this.shakeAmp * 2;
+        const sy = (Math.random() - 0.5) * this.shakeAmp * 2;
+        ctx.translate(sx, sy);
+      }
 
       // 目前有效的拉桿拉伸比例（蓄力／拖曳＋放開彈回震盪）
       const activePull = Math.max(-0.18, Math.min(1.0, (this.phase === 'charging' || this.phase === 'dragging') ? this.pull : this.recoilOffset));
@@ -822,22 +934,47 @@
         );
       }
 
-      // Layer 5: 58 顆手繪鐵釘／木柱／三角擋板／槽位分隔牆
-      this._drawLayer(ctx, 'pegs', r, 0, 0, 864, 1152);
+      // Layer 5: 兩側三角擋板＋6 根槽位分隔牆（pb_layer_dividers.png）＋寬間距手繪鐵釘與厚木加分柱！
+      this._drawLayer(ctx, 'dividers', r, 0, 0, 864, 1152);
 
-      // 厚木加分柱受擊金光
+      const nailE = this.imgs.nail;
+      const postE = this.imgs.post;
       this.pegs.forEach((peg) => {
-        if (!peg.post) return;
         const px = r.dx + peg.x * r.scale;
-        const py = r.dy + (peg.y - 10) * r.scale;
-        if (peg.hitFlash > 0.05) {
+        const py = r.dy + peg.y * r.scale;
+        if (peg.post) {
+          if (peg.hitFlash > 0.05) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(253, 224, 71, ${peg.hitFlash})`;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(px, py - 10 * r.scale, (18 + (1 - peg.hitFlash) * 18) * r.scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
           ctx.save();
-          ctx.strokeStyle = `rgba(253, 224, 71, ${peg.hitFlash})`;
-          ctx.lineWidth = 4;
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
           ctx.beginPath();
-          ctx.arc(px, py, (16 + (1 - peg.hitFlash) * 18) * r.scale, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.ellipse(px, py + 2 * r.scale, 15 * r.scale, 8 * r.scale, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
+          if (postE && postE.ready) {
+            const pw = 24 * r.scale, ph = 44 * r.scale;
+            ctx.drawImage(postE.img, px - pw * 0.5, py - ph + 6 * r.scale, pw, ph);
+          }
+        } else {
+          if (peg.hitFlash > 0.1) {
+            ctx.save();
+            ctx.fillStyle = `rgba(254, 240, 138, ${peg.hitFlash * 0.65})`;
+            ctx.beginPath();
+            ctx.arc(px, py - 8 * r.scale, 12 * r.scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          if (nailE && nailE.ready) {
+            const nw = 16 * r.scale, nh = 34 * r.scale;
+            ctx.drawImage(nailE.img, px - nw * 0.5, py - nh + 5 * r.scale, nw, nh);
+          }
         }
       });
 
@@ -916,7 +1053,18 @@
         ctx.drawImage(signEntry.img, (this.w - sw) * 0.5, 4, sw, sh);
       }
 
-      // Layer 8: 粒子火花與加分飄字
+      // Layer 8: 震波、火花、飄浮加分字與最上層慶祝彩帶 fx-canvas
+      this.shockwaves.forEach((sw) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(r.dx + sw.x * r.scale, r.dy + sw.y * r.scale, sw.r * r.scale, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
       this.particles.forEach((pt) => {
         ctx.save();
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
@@ -939,6 +1087,55 @@
         ctx.fillText(ft.text, r.dx + ft.x * r.scale, r.dy + ft.y * r.scale);
         ctx.restore();
       });
+
+      this._renderFxOverlay(r);
+    }
+
+    _renderFxOverlay(r) {
+      if (!this.fxCanvas || !this.fxCtx) return;
+      if (this.fxCanvas.width !== this.w * this.dpr || this.fxCanvas.height !== this.h * this.dpr) {
+        this.fxCanvas.width = this.w * this.dpr;
+        this.fxCanvas.height = this.h * this.dpr;
+      }
+      const fx = this.fxCtx;
+      fx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      fx.clearRect(0, 0, this.w, this.h);
+
+      for (const cf of this.confetti) {
+        const px = r.dx + cf.x * r.scale;
+        const py = r.dy + cf.y * r.scale;
+        fx.save();
+        fx.globalAlpha = Math.max(0, Math.min(1, cf.life / 0.6));
+        fx.translate(px, py);
+        fx.rotate(cf.rot);
+        fx.scale(1, Math.max(0.25, Math.abs(Math.cos(cf.rot * 2.2))));
+        fx.fillStyle = cf.color;
+        fx.fillRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h);
+        fx.restore();
+      }
+
+      if (this.comboBanner) {
+        const u = 1 - this.comboBanner.life / this.comboBanner.maxLife;
+        const alpha = u < 0.14 ? u / 0.14 : (u > 0.78 ? (1 - u) / 0.22 : 1);
+        fx.save();
+        fx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        const bw = Math.min(this.w - 40, 290);
+        const bx = (this.w - bw) * 0.5;
+        const by = this.h * 0.375 - Math.min(16, u * 22);
+        fx.fillStyle = 'rgba(124, 45, 18, 0.94)';
+        fx.strokeStyle = '#fde047';
+        fx.lineWidth = 2.5;
+        fx.beginPath();
+        fx.roundRect(bx, by, bw, 38, 999);
+        fx.fill();
+        fx.stroke();
+        fx.font = 'bold 15px "Noto Serif TC", serif';
+        fx.textAlign = 'center';
+        fx.textBaseline = 'middle';
+        fx.fillStyle = this.comboBanner.color;
+        fx.fillText(this.comboBanner.text, this.w * 0.5, by + 19.5);
+        fx.restore();
+      }
     }
 
     _drawMarbleSprite(ctx, r, bx, by, br, key, spin) {

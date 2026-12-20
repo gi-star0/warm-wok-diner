@@ -85,42 +85,93 @@
       this.dive2d = null;
       this.highlight = null;
       this.sparkles = [];
-      this.dragging = false;
+      this.activePointers = new Map();
+      this.pinchStartDist = 0;
+      this.pinchStartZoom = 1.0;
+      this.pinchMidX = 0;
+      this.pinchMidY = 0;
       this.lastX = 0;
       this.lastY = 0;
 
       if (this.canvas) this._bindEvents();
     }
 
+    stepZoom(delta) {
+      this.dive2d = null;
+      this.zoom2d = Math.max(0.80, Math.min(2.40, this.zoom2d + delta));
+    }
+
+    _getTwoPointerMetrics() {
+      const pts = Array.from(this.activePointers.values());
+      const a = pts[0], b = pts[1];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      return { dist: Math.max(12, dist), mx: (a.x + b.x) * 0.5, my: (a.y + b.y) * 0.5 };
+    }
+
     _bindEvents() {
       const c = this.canvas;
       c.addEventListener('pointerdown', (e) => {
-        this.dragging = true;
         this.dive2d = null;
-        this.lastX = e.clientX;
-        this.lastY = e.clientY;
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.activePointers.size === 1) {
+          this.lastX = e.clientX;
+          this.lastY = e.clientY;
+        } else if (this.activePointers.size === 2) {
+          const m = this._getTwoPointerMetrics();
+          this.pinchStartDist = m.dist;
+          this.pinchStartZoom = this.zoom2d;
+          this.pinchMidX = m.mx;
+          this.pinchMidY = m.my;
+        }
         if (c.setPointerCapture) {
           try { c.setPointerCapture(e.pointerId); } catch (_) {}
         }
       });
 
       c.addEventListener('pointermove', (e) => {
-        if (!this.dragging) return;
-        const dx = e.clientX - this.lastX;
-        const dy = e.clientY - this.lastY;
-        this.lastX = e.clientX;
-        this.lastY = e.clientY;
-        this.panX = Math.max(-140, Math.min(140, this.panX + dx));
-        this.panY = Math.max(-120, Math.min(120, this.panY + dy));
+        if (!this.activePointers.has(e.pointerId)) return;
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const limitX = 140 * this.zoom2d;
+        const limitY = 120 * this.zoom2d;
+
+        if (this.activePointers.size >= 2) {
+          const m = this._getTwoPointerMetrics();
+          if (this.pinchStartDist > 0) {
+            const ratio = m.dist / this.pinchStartDist;
+            this.zoom2d = Math.max(0.80, Math.min(2.40, this.pinchStartZoom * ratio));
+          }
+          this.panX = Math.max(-limitX, Math.min(limitX, this.panX + (m.mx - this.pinchMidX)));
+          this.panY = Math.max(-limitY, Math.min(limitY, this.panY + (m.my - this.pinchMidY)));
+          this.pinchMidX = m.mx;
+          this.pinchMidY = m.my;
+        } else {
+          const dx = e.clientX - this.lastX;
+          const dy = e.clientY - this.lastY;
+          this.lastX = e.clientX;
+          this.lastY = e.clientY;
+          this.panX = Math.max(-limitX, Math.min(limitX, this.panX + dx));
+          this.panY = Math.max(-limitY, Math.min(limitY, this.panY + dy));
+        }
       });
 
-      const stop = () => { this.dragging = false; };
+      const stop = (e) => {
+        this.activePointers.delete(e.pointerId);
+        if (this.activePointers.size === 1) {
+          const rem = Array.from(this.activePointers.values())[0];
+          this.lastX = rem.x;
+          this.lastY = rem.y;
+          this.pinchStartDist = 0;
+        } else if (this.activePointers.size === 0) {
+          this.pinchStartDist = 0;
+        }
+      };
       c.addEventListener('pointerup', stop);
       c.addEventListener('pointercancel', stop);
+      c.addEventListener('pointerleave', stop);
 
       c.addEventListener('wheel', (e) => {
         e.preventDefault();
-        this.zoom2d = Math.max(0.86, Math.min(1.75, this.zoom2d - e.deltaY * 0.0012));
+        this.zoom2d = Math.max(0.80, Math.min(2.40, this.zoom2d - e.deltaY * 0.0012));
       }, { passive: false });
     }
 

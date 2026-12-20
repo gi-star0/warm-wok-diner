@@ -97,6 +97,7 @@
       syncResetBtn();
       startBtn.addEventListener('click', () => {
         Audio.ensureContext();
+        this.enterFullscreen();
         if (!State.save.characterCreated) {
           this.afterHours.openMirror('create', () => {
             Audio.shutterOpen();
@@ -123,16 +124,47 @@
         this._advanceStory();
       });
 
-      // 新手教學本彈窗
+      // 翻頁式「實際畫面」新手教學本（大箭頭翻頁＋左右滑動＋5 頁含每 7 晚夜市彈珠台）
       const guideModal = document.getElementById('guide-modal');
+      this.guidePage = 0;
+      const totalGuidePages = 5;
+      const setGuidePage = (idx) => {
+        this.guidePage = (idx + totalGuidePages) % totalGuidePages;
+        guideModal.querySelectorAll('.guide-page').forEach((p) => {
+          p.classList.toggle('active', Number(p.dataset.gpage) === this.guidePage);
+        });
+        guideModal.querySelectorAll('.gd-dot').forEach((d) => {
+          d.classList.toggle('active', Number(d.dataset.gd) === this.guidePage);
+        });
+        const cnt = document.getElementById('guide-page-counter');
+        if (cnt) cnt.textContent = `${this.guidePage + 1} / ${totalGuidePages}`;
+      };
       const openGuide = () => {
         Audio.ensureContext();
         Audio.notebookFlip();
+        setGuidePage(0);
         guideModal.classList.remove('hidden');
       };
       document.getElementById('btn-guide').addEventListener('click', openGuide);
       document.getElementById('btn-room-guide').addEventListener('click', openGuide);
       document.getElementById('btn-guide-close').addEventListener('click', () => guideModal.classList.add('hidden'));
+      const gPrev = document.getElementById('btn-guide-prev');
+      const gNext = document.getElementById('btn-guide-next');
+      if (gPrev) gPrev.addEventListener('click', () => { Audio.notebookFlip(); setGuidePage(this.guidePage - 1); });
+      if (gNext) gNext.addEventListener('click', () => { Audio.notebookFlip(); setGuidePage(this.guidePage + 1); });
+      guideModal.querySelectorAll('.gd-dot').forEach((d) => {
+        d.addEventListener('click', () => { Audio.notebookFlip(); setGuidePage(Number(d.dataset.gd)); });
+      });
+      const gStage = guideModal.querySelector('.guide-flip-stage');
+      if (gStage) {
+        let gStartX = 0;
+        gStage.addEventListener('pointerdown', (e) => { gStartX = e.clientX; });
+        gStage.addEventListener('pointerup', (e) => {
+          const dx = e.clientX - gStartX;
+          if (dx < -40) { Audio.notebookFlip(); setGuidePage(this.guidePage + 1); }
+          else if (dx > 40) { Audio.notebookFlip(); setGuidePage(this.guidePage - 1); }
+        });
+      }
       guideModal.addEventListener('click', (e) => {
         if (e.target.id === 'guide-modal') guideModal.classList.add('hidden');
       });
@@ -194,6 +226,24 @@
         Audio.testAudio();
       });
 
+      const fsBtn = document.getElementById('btn-toggle-fullscreen');
+      if (fsBtn) {
+        fsBtn.addEventListener('click', () => {
+          this.toggleFullscreen();
+        });
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = Boolean(document.fullscreenElement);
+        document.body.classList.toggle('game-fullscreen', isFs || this.fsPreferred);
+        requestAnimationFrame(() => {
+          this.wok.resize();
+          this.dining.resize();
+          if (this.pinball && this.pinball.running) this.pinball.resize();
+          if (this.afterHours && this.afterHours.diorama) this.afterHours.diorama.resize();
+        });
+      });
+
       this._bindViewSwitch();
 
       document.getElementById('kitchen-ready-pill').addEventListener('click', () => {
@@ -240,6 +290,44 @@
           this.syncKitchenUI();
         });
       }
+    }
+
+    enterFullscreen() {
+      this.fsPreferred = true;
+      document.body.classList.add('game-fullscreen');
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req && !document.fullscreenElement) {
+        try {
+          const p = req.call(el);
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+      requestAnimationFrame(() => {
+        this.wok.resize();
+        this.dining.resize();
+        if (this.pinball && this.pinball.running) this.pinball.resize();
+        if (this.afterHours && this.afterHours.diorama) this.afterHours.diorama.resize();
+      });
+    }
+
+    toggleFullscreen() {
+      if (document.fullscreenElement) {
+        this.fsPreferred = false;
+        document.body.classList.remove('game-fullscreen');
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      } else if (document.body.classList.contains('game-fullscreen') && !document.fullscreenElement) {
+        this.fsPreferred = false;
+        document.body.classList.remove('game-fullscreen');
+      } else {
+        this.enterFullscreen();
+      }
+      requestAnimationFrame(() => {
+        this.wok.resize();
+        this.dining.resize();
+        if (this.pinball && this.pinball.running) this.pinball.resize();
+        if (this.afterHours && this.afterHours.diorama) this.afterHours.diorama.resize();
+      });
     }
 
     openWeeklyPinball(weekNum) {
