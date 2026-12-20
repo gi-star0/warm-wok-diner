@@ -2574,3 +2574,200 @@ html, body {
 .switch-side {
   font-size: 14.5px;
 }
+
+/* ===== 2D/3D 雙模式切換、13 部位分開購買與店長套裝獎勵 ===== */
+.diorama-angle-bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 96%;
+  row-gap: 5px;
+}
+
+.diorama-angle-bar .angle-pill {
+  white-space: nowrap;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.angle-pill.view-pill.active {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  color: #fff8eb;
+  border-color: #fde047;
+  font-weight: 700;
+}
+
+.dio-theme-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.dio-theme-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 3px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 214, 160, 0.25);
+  background: rgba(52, 30, 17, 0.72);
+  color: #f3d9b5;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.dio-theme-tab small {
+  font-size: 10px;
+  color: #e2be8d;
+  font-weight: 600;
+}
+
+.dio-theme-tab.active {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.85), rgba(120, 53, 15, 0.92));
+  color: #fff9ec;
+  transform: translateY(-1px);
+}
+
+.dio-theme-tab.is-complete {
+  box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.45);
+}
+
+.set-reward-card {
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  background: linear-gradient(135deg, rgba(92, 48, 22, 0.88), rgba(56, 28, 13, 0.92)) !important;
+}
+
+.set-reward-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.set-reward-thumb {
+  width: 58px;
+  height: 76px;
+  border-radius: 10px;
+  background: #f5ebd8;
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.set-reward-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.set-reward-thumb.locked img {
+  filter: grayscale(0.45) brightness(0.75);
+}
+
+.set-reward-lock {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: rgba(28, 16, 8, 0.85);
+  border-radius: 99px;
+  font-size: 11px;
+  padding: 1px 4px;
+}
+
+.set-progress-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(20, 10, 5, 0.65);
+  overflow: hidden;
+  border: 1px solid rgba(255, 220, 165, 0.25);
+  margin: 6px 0 4px;
+}
+
+.set-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  transition: width 0.35s ease;
+}
+
+.set-reward-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.part-row {
+  padding: 9px 10px;
+  gap: 8px;
+}
+
+.part-row.is-equipped {
+  border-color: #fde047;
+  background: rgba(154, 52, 18, 0.30);
+}
+
+.part-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 228, 184, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.mopt-pill.is-reward {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: linear-gradient(135deg, rgba(146, 64, 14, 0.6), rgba(92, 40, 12, 0.75));
+  color: #fef3c7;
+}
+
+.mopt-pill.is-locked {
+  opacity: 0.56;
+  background: rgba(42, 26, 16, 0.6);
+  border-style: dashed;
+}
+
+.mopt-lock-sub {
+  display: block;
+  font-size: 10px;
+  color: #e7c9a1;
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.set-banner-toast {
+  position: fixed;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  width: min(370px, 90vw);
+  background: linear-gradient(135deg, #7c2d12, #451a03);
+  border: 2px solid #fde047;
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  color: #fff8eb;
+  animation: fadeSlideDown 0.35s ease;
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
