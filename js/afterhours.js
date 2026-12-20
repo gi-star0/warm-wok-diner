@@ -225,11 +225,15 @@
     _showSetUnlockBanner(theme, rewardTop) {
       const existing = document.getElementById('set-banner-toast');
       if (existing) existing.remove();
+      const isFemale = (window.WokDiner.State.save.protagonist.gender || 'female') !== 'male';
+      const previewImg = (isFemale && rewardTop && rewardTop.femaleFullSprite)
+        ? rewardTop.femaleFullSprite
+        : (rewardTop && rewardTop.overlay ? rewardTop.overlay : null);
       const div = document.createElement('div');
       div.id = 'set-banner-toast';
       div.className = 'set-banner-toast';
       div.innerHTML = `
-        ${rewardTop && rewardTop.overlay ? `<img src="${rewardTop.overlay}" style="width:42px;height:56px;object-fit:contain;background:#fff4df;border-radius:8px;padding:2px;" alt="">` : '<span style="font-size:28px;">🎉</span>'}
+        ${previewImg ? `<img src="${previewImg}" style="width:46px;height:62px;object-fit:cover;object-position:center top;background:#fff4df;border-radius:8px;padding:1px;" alt="">` : '<span style="font-size:28px;">🎉</span>'}
         <div style="flex:1;">
           <div style="font-weight:800;color:#fde047;font-size:13.5px;">🎊 集齊「${theme.name}」13/13 全套！</div>
           <div style="font-size:12px;margin-top:2px;">已解鎖店長限定特殊服裝：<b>${rewardTop ? rewardTop.name : theme.setRewardLabel}</b>（可至鏡子換穿）</div>
@@ -282,6 +286,8 @@
           ? 0
           : parts.reduce((sum, p) => sum + (Data.getPartPrice ? Data.getPartPrice(activeTheme.id, p.id) : p.basePrice), 0);
 
+        const isFemale = (save.protagonist && save.protagonist.gender || 'female') !== 'male';
+        const rewardThumbSrc = (isFemale && activeTheme.setRewardFemaleImg) ? activeTheme.setRewardFemaleImg : activeTheme.setRewardImg;
         const rewardCardHtml = activeTheme.id === 'classic'
           ? `
             <div class="ah-card set-reward-card">
@@ -301,7 +307,7 @@
             <div class="ah-card set-reward-card">
               <div class="set-reward-head">
                 <div class="set-reward-thumb ${prog.completed ? '' : 'locked'}">
-                  ${activeTheme.setRewardImg ? `<img src="${activeTheme.setRewardImg}" alt="${activeTheme.setRewardLabel}">` : '<span style="font-size:24px;">🎁</span>'}
+                  ${rewardThumbSrc ? `<img src="${rewardThumbSrc}" alt="${activeTheme.setRewardLabel}" style="object-position:center top;">` : '<span style="font-size:24px;">🎁</span>'}
                   ${prog.completed ? '' : '<span class="set-reward-lock">🔒</span>'}
                 </div>
                 <div style="flex:1;min-width:0;">

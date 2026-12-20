@@ -57,7 +57,10 @@
     './assets/diorama_dining_2d_industrial.jpg',
     './assets/overlay_apron_girly.png',
     './assets/overlay_apron_minimal.png',
-    './assets/overlay_apron_industrial.png'
+    './assets/overlay_apron_industrial.png',
+    './assets/char_protag_female_set_girly.png',
+    './assets/char_protag_female_set_industrial.png',
+    './assets/char_protag_female_set_minimal.png'
   ];
 
   const spriteCache = new Map();
@@ -116,10 +119,11 @@
     const accObj = cust.accessories.find((a) => a.id === cfg.accessory) || cust.accessories[0];
     const hairColor = cfg.hairColor || '#543522';
 
-    const img = getSprite(hairObj.sprite);
-    const hairMask = getSprite(hairObj.hairMask);
-    const apronOverlay = topObj.overlay ? getSprite(topObj.overlay) : null;
-    const accOverlay = accObj.overlay ? getSprite(accObj.overlay) : null;
+    const fullCostumeImg = (isFemale && topObj.femaleFullSprite) ? getSprite(topObj.femaleFullSprite) : null;
+    const img = fullCostumeImg || getSprite(hairObj.sprite);
+    const hairMask = fullCostumeImg ? null : getSprite(hairObj.hairMask);
+    const apronOverlay = (!fullCostumeImg && topObj.overlay) ? getSprite(topObj.overlay) : null;
+    const accOverlay = (!fullCostumeImg && accObj.overlay) ? getSprite(accObj.overlay) : null;
 
     const breathe = Math.sin((time || 0) * 0.0025) * 1.4;
     const baseH = 166 * scale;

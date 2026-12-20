@@ -721,7 +721,7 @@
     { id: 'chair_7', name: '7 號高腳椅（右門口）', category: 'chair', icon: '🪑', basePrice: 1600, desc: '靠近入口拉門的右側座位。' }
   ];
 
-  // 4 套完整 2D 手繪／3D 同步店面風格（每一項分開購買，均 NT$ 1,000 起跳；集齊 13 件贈送店長限定特殊服裝！）
+  // 4 套完整 2D 手繪／3D 同步店面風格（每一項分開購買，均 NT$ 1,000 起跳；少女粉甜風為最高階最貴！集齊 13 件贈送店長限定特殊服裝）
   const SHOP_THEMES = [
     {
       id: 'classic',
@@ -749,34 +749,6 @@
       }
     },
     {
-      id: 'girly',
-      name: '少女粉甜風',
-      icon: '🎀',
-      dioramaImg: './assets/diorama_dining_2d_girly.jpg',
-      desc: '奶油櫻花粉牆面、蕾絲愛心掛飾、粉白蝴蝶結吧台與草莓軟墊高腳椅。',
-      buffLabel: '全套小費 +12%',
-      buff: { tipBonus: 0.12 },
-      setRewardTopId: 'set_girly',
-      setRewardLabel: '🎀 少女粉甜店長圍裙',
-      setRewardImg: './assets/overlay_apron_girly.png',
-      partPrices: {
-        chair_1: 1000, chair_2: 1100, chair_3: 1200, chair_4: 1300,
-        chair_5: 1400, chair_6: 1500, chair_7: 1600,
-        wok_station: 1800, door: 2000, lights: 2200,
-        floor: 2500, wallpaper: 2800, counter: 3200
-      },
-      colors: {
-        wallMain: '#f5cfd6', wallAlt: '#e9b8c3', wainscot: '#fff3f5',
-        floorA: '#fce9ed', floorB: '#ecc9d2', floorAccent: '#ffffff',
-        tableTop: '#f8d7df', tableSide: '#e2b1c0', fascia: '#fff0f5', fasciaDot: '#f48fb1',
-        chairTop: '#f48fb1', chairEdge: '#c45b7d', chairLeg: '#e8d5d8',
-        lampGlow: 'rgba(255, 188, 212, 0.55)', lampBody: '#ffccd5',
-        doorFrame: '#d8b4be', doorGlass: 'rgba(255, 224, 236, 0.36)',
-        wokAccent: '#f2e8eb', riceCooker: '#f9b8c8',
-        diningWash: 'rgba(255, 172, 198, 0.14)', chairCushion: '#f48fb1'
-      }
-    },
-    {
       id: 'minimal',
       name: '日系簡約風',
       icon: '🌿',
@@ -785,13 +757,14 @@
       buffLabel: '全套耐心 +8s',
       buff: { patienceBonus: 8 },
       setRewardTopId: 'set_minimal',
-      setRewardLabel: '🌿 日系無印亞麻圍裙',
+      setRewardLabel: '🌸 日系和服店長套裝',
+      setRewardFemaleImg: './assets/char_protag_female_set_minimal.png',
       setRewardImg: './assets/overlay_apron_minimal.png',
       partPrices: {
-        chair_1: 1200, chair_2: 1300, chair_3: 1400, chair_4: 1500,
-        chair_5: 1600, chair_6: 1700, chair_7: 1800,
-        wok_station: 2000, door: 2200, lights: 2500,
-        floor: 2800, wallpaper: 3200, counter: 3600
+        chair_1: 1000, chair_2: 1100, chair_3: 1200, chair_4: 1300,
+        chair_5: 1400, chair_6: 1500, chair_7: 1600,
+        wok_station: 1800, door: 2000, lights: 2200,
+        floor: 2500, wallpaper: 2800, counter: 3200
       },
       colors: {
         wallMain: '#ebe4d6', wallAlt: '#dfd5c3', wainscot: '#d6c8b0',
@@ -810,16 +783,17 @@
       icon: '⚙️',
       dioramaImg: './assets/diorama_dining_2d_industrial.jpg',
       desc: '紅磚外露鐵管牆、深灰清水模地磚、鉚釘胡桃木吧台與愛迪生鐵籠燈。',
-      buffLabel: '全套小費 +15%',
-      buff: { tipBonus: 0.15 },
+      buffLabel: '全套小費 +14%',
+      buff: { tipBonus: 0.14 },
       setRewardTopId: 'set_industrial',
-      setRewardLabel: '⚙️ 工業職人皮革圍裙',
+      setRewardLabel: '⚙️ 工業丹寧店長套裝',
+      setRewardFemaleImg: './assets/char_protag_female_set_industrial.png',
       setRewardImg: './assets/overlay_apron_industrial.png',
       partPrices: {
-        chair_1: 1400, chair_2: 1500, chair_3: 1600, chair_4: 1700,
-        chair_5: 1800, chair_6: 1900, chair_7: 2000,
-        wok_station: 2200, door: 2500, lights: 2800,
-        floor: 3200, wallpaper: 3600, counter: 4000
+        chair_1: 1200, chair_2: 1300, chair_3: 1400, chair_4: 1500,
+        chair_5: 1600, chair_6: 1700, chair_7: 1800,
+        wok_station: 2000, door: 2200, lights: 2500,
+        floor: 2800, wallpaper: 3200, counter: 3600
       },
       colors: {
         wallMain: '#8c422c', wallAlt: '#5e2f22', wainscot: '#4b5057',
@@ -831,10 +805,39 @@
         wokAccent: '#4b5057', riceCooker: '#3b4046',
         diningWash: 'rgba(30, 38, 48, 0.18)', chairCushion: '#6b3f24'
       }
+    },
+    {
+      id: 'girly',
+      name: '少女粉甜風',
+      icon: '🎀',
+      dioramaImg: './assets/diorama_dining_2d_girly.jpg',
+      desc: '最高階夢幻裝潢！奶油櫻花粉牆面、蕾絲愛心掛飾、粉白蝴蝶結吧台與草莓軟墊高腳椅。',
+      buffLabel: '全套小費 +18%',
+      buff: { tipBonus: 0.18 },
+      setRewardTopId: 'set_girly',
+      setRewardLabel: '🎀 少女粉甜店長套裝',
+      setRewardFemaleImg: './assets/char_protag_female_set_girly.png',
+      setRewardImg: './assets/overlay_apron_girly.png',
+      partPrices: {
+        chair_1: 1500, chair_2: 1600, chair_3: 1700, chair_4: 1800,
+        chair_5: 1900, chair_6: 2000, chair_7: 2100,
+        wok_station: 2400, door: 2800, lights: 3200,
+        floor: 3600, wallpaper: 4000, counter: 4500
+      },
+      colors: {
+        wallMain: '#f5cfd6', wallAlt: '#e9b8c3', wainscot: '#fff3f5',
+        floorA: '#fce9ed', floorB: '#ecc9d2', floorAccent: '#ffffff',
+        tableTop: '#f8d7df', tableSide: '#e2b1c0', fascia: '#fff0f5', fasciaDot: '#f48fb1',
+        chairTop: '#f48fb1', chairEdge: '#c45b7d', chairLeg: '#e8d5d8',
+        lampGlow: 'rgba(255, 188, 212, 0.55)', lampBody: '#ffccd5',
+        doorFrame: '#d8b4be', doorGlass: 'rgba(255, 224, 236, 0.36)',
+        wokAccent: '#f2e8eb', riceCooker: '#f9b8c8',
+        diningWash: 'rgba(255, 172, 198, 0.14)', chairCushion: '#f48fb1'
+      }
     }
   ];
 
-  // 主角客製化選項（3 款基礎免費＋3 款集齊風格全套解鎖的店長限定特殊圍裙）
+  // 主角客製化選項（3 款基礎免費＋3 款集齊風格全套解鎖的店長限定特殊服裝）
   const PROTAGONIST_CUSTOMIZATION = {
     genders: [
       { id: 'female', name: '女老闆娘' },
@@ -859,9 +862,9 @@
       { id: 'classic', name: '經典款', overlay: null },
       { id: 'floral', name: '紅花布圍裙', overlay: './assets/overlay_apron_floral.png' },
       { id: 'craft', name: '職人專業風', overlay: './assets/overlay_apron_craft.png' },
-      { id: 'set_girly', name: '🎀 少女粉甜店長圍裙', overlay: './assets/overlay_apron_girly.png', unlockTheme: 'girly', setReward: true },
-      { id: 'set_minimal', name: '🌿 日系無印亞麻圍裙', overlay: './assets/overlay_apron_minimal.png', unlockTheme: 'minimal', setReward: true },
-      { id: 'set_industrial', name: '⚙️ 工業職人皮革圍裙', overlay: './assets/overlay_apron_industrial.png', unlockTheme: 'industrial', setReward: true }
+      { id: 'set_minimal', name: '🌸 日系和服店長套裝', overlay: './assets/overlay_apron_minimal.png', femaleFullSprite: './assets/char_protag_female_set_minimal.png', unlockTheme: 'minimal', setReward: true },
+      { id: 'set_industrial', name: '⚙️ 工業丹寧店長套裝', overlay: './assets/overlay_apron_industrial.png', femaleFullSprite: './assets/char_protag_female_set_industrial.png', unlockTheme: 'industrial', setReward: true },
+      { id: 'set_girly', name: '🎀 少女粉甜店長套裝', overlay: './assets/overlay_apron_girly.png', femaleFullSprite: './assets/char_protag_female_set_girly.png', unlockTheme: 'girly', setReward: true }
     ],
     accessories: [
       { id: 'classic', name: '經典款', overlay: null },
