@@ -281,8 +281,8 @@
             <span class="hs-tag hs-wood-plank hs-wood-bed">木床・開始新的一天</span>
           </button>
 
-          <!-- 底部暖木 4 大手繪圖示快捷列 -->
-          <nav id="room-dock" class="room-dock" aria-label="休息室快捷功能">
+          <!-- 底部暖木 5 大手繪圖示快捷列（含全新「里程碑」通行證） -->
+          <nav id="room-dock" class="room-dock room-dock-5" aria-label="休息室快捷功能">
             <button class="dock-btn" data-dock="kitchen">
               <img src="./assets/ui_dock_kitchen.png" alt="食材廚具">
               <span>食材廚具</span>
@@ -299,10 +299,15 @@
               <img src="./assets/ui_dock_staff.png" alt="店員幫手">
               <span>店員幫手</span>
             </button>
+            <button class="dock-btn" data-dock="pass">
+              <img src="./assets/ui_dock_pass.png" alt="通行證里程碑">
+              <span>里程碑</span>
+              <span id="badge-pass" class="dock-badge-dot hidden"></span>
+            </button>
           </nav>
         </div>
 
-        <!-- 房間物件彈出面板（今日結算／待辦任務／手寫筆記本） -->
+        <!-- 房間物件彈出面板（今日結算／待辦任務／熟客日記） -->
         <div id="ah-modal" class="ah-modal hidden" role="dialog" aria-modal="true">
           <div class="ah-modal-card">
             <header class="ah-modal-header">
@@ -313,6 +318,27 @@
             <footer id="ah-modal-footer" class="ah-modal-footer hidden">
               <button id="btn-modal-ok" class="btn-warm-primary">收好帳本・回房休息</button>
             </footer>
+          </div>
+        </div>
+
+        <!-- 獨立木質竹節「通行證里程碑」介面（還原參考圖：裝潢＆手藝雙軌道＋領取＆一鍵領取） -->
+        <div id="pass-modal" class="ah-modal pass-modal hidden" role="dialog" aria-modal="true" aria-label="通行證里程碑">
+          <div class="pass-board">
+            <button id="btn-pass-close" class="pass-close-btn" aria-label="關閉里程碑">✕</button>
+            <div class="pass-header">
+              <h3 class="pass-title">通行證里程碑</h3>
+              <div class="pass-bow" aria-hidden="true">🎀</div>
+            </div>
+            <div id="pass-body" class="pass-body"></div>
+            <div class="pass-footer">
+              <div class="pass-footer-left">
+                <button id="btn-pass-claim-one" class="pass-btn-wood" type="button">領取</button>
+              </div>
+              <div class="pass-footer-right">
+                <span id="pass-claimable-hint" class="pass-claim-hint">當前可領取獎勵：0</span>
+                <button id="btn-pass-claim-all" class="pass-btn-red" type="button">一鍵領取</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -370,9 +396,11 @@
 
         <div id="diorama-stage">
           <canvas id="diorama-canvas"></canvas>
-          <div id="diorama-hint-pill" class="diorama-hint-pill">👆 拖曳平移・滾輪縮放・逐件打造專屬店面</div>
+          <div id="diorama-hint-pill" class="diorama-hint-pill">👆 單指拖曳・雙指縮放・逐件打造專屬店面</div>
           <div class="diorama-angle-bar">
+            <button id="btn-dio-zoom-out" class="angle-pill" aria-label="縮小">➖</button>
             <button id="btn-dio-reset" class="angle-pill">重設視角</button>
+            <button id="btn-dio-zoom-in" class="angle-pill" aria-label="放大">➕</button>
             <button id="btn-diorama-toggle" class="angle-pill toggle">收起面板</button>
           </div>
         </div>
@@ -387,80 +415,74 @@
         </div>
       </section>
 
-      <!-- 5. 圖片式新手掌勺教學本（4 張插畫步驟卡＋圖解圖例） -->
+      <!-- 5. 翻頁式「實際遊戲畫面」新手教學說明書（大箭頭翻頁、含每 7 晚夜市彈珠台、移除鏡子/書桌/模型） -->
       <div id="guide-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="新手掌勺教學本">
-        <div class="ah-modal-card">
+        <div class="ah-modal-card guide-flip-card">
           <header class="ah-modal-header">
-            <h3>📖 圖解新手教學本</h3>
+            <h3>📖 圖解新手教學本 <span id="guide-page-counter" class="guide-page-counter">1 / 5</span></h3>
             <button id="btn-guide-close" class="btn-modal-close" aria-label="關閉教學本">✕</button>
           </header>
-          <div class="ah-scroll guide-visual-scroll">
-            <div class="guide-visual-card">
-              <div class="gv-img-wrap">
-                <img src="./assets/guide_step1.jpg" alt="點單開火熱鍋">
-                <span class="gv-step-pill">STEP 1</span>
+          <div class="guide-flip-stage">
+            <div class="guide-page active" data-gpage="0">
+              <div class="gp-shot-wrap">
+                <img src="./assets/guide_real_1.jpg" alt="實際畫面：看點單與開火熱鍋">
+                <span class="gp-step-badge">第 1 頁・看點單與開火</span>
+                <span class="gp-callout" style="top:14%;left:8%;">① 上方客人點單</span>
+                <span class="gp-callout" style="bottom:28%;right:8%;">② 選理想火力</span>
               </div>
-              <div class="gv-body">
-                <div class="gv-tags"><span>📋 看點單</span><b>→</b><span>🔥 選爐火</span></div>
-                <p>點上方客人訂單，按下理想火力熱鍋（關火不會熟喔！）。</p>
-              </div>
+              <p class="gp-caption">看上方點單氣泡，按下「小火～猛火」開火熱鍋（關火不會熟喔！）。</p>
             </div>
 
-            <div class="guide-visual-card">
-              <div class="gv-img-wrap">
-                <img src="./assets/guide_step2.jpg" alt="依序下料與液體繞圈">
-                <span class="gv-step-pill">STEP 2</span>
+            <div class="guide-page" data-gpage="1">
+              <div class="gp-shot-wrap">
+                <img src="./assets/guide_real_2.jpg" alt="實際畫面：依序下料與液體繞圈">
+                <span class="gp-step-badge">第 2 頁・依序下 4 碗備料</span>
+                <span class="gp-callout" style="bottom:24%;left:10%;">③ 依序點 1→2→3→4</span>
               </div>
-              <div class="gv-body">
-                <div class="gv-tags"><span>🥣 1→2→3→4</span><b>→</b><span>🥚 繞3圈</span></div>
-                <p>依序點選 4 碗備料，蛋液與醬汁會繞 3 圈均勻淋入鍋內。</p>
-              </div>
+              <p class="gp-caption">按順序點亮起的 4 碗備料；蛋液與醬汁會繞 3 圈均勻淋進大炒鍋！</p>
             </div>
 
-            <div class="guide-visual-card">
-              <div class="gv-img-wrap">
-                <img src="./assets/guide_step3.jpg" alt="滑動攪拌與翻鍋抓 PERFECT">
-                <span class="gv-step-pill">STEP 3</span>
+            <div class="guide-page" data-gpage="2">
+              <div class="gp-shot-wrap">
+                <img src="./assets/guide_real_3.jpg" alt="實際畫面：攪拌翻鍋抓 PERFECT 起鍋">
+                <span class="gp-step-badge">第 3 頁・翻鍋抓 PERFECT</span>
+                <span class="gp-callout" style="top:24%;left:12%;">④ 進金色區起鍋</span>
+                <span class="gp-callout" style="bottom:16%;left:12%;">🌀 鍋內攪拌＋翻鍋</span>
               </div>
-              <div class="gv-body">
-                <div class="gv-tags"><span>🌀 畫圈攪拌</span><b>→</b><span>🍳 上滑翻鍋</span><b>→</b><span>✨ 起鍋</span></div>
-                <p>鍋內攪拌並上滑翻出鍋氣，指針進金色 <b>PERFECT</b> 區立刻起鍋！</p>
-              </div>
+              <p class="gp-caption">手指在鍋內畫圈攪拌並上滑翻鍋，指針一進金色 <b>PERFECT</b> 區就按「起鍋」！</p>
             </div>
 
-            <div class="guide-visual-card">
-              <div class="gv-img-wrap">
-                <img src="./assets/guide_step4.jpg" alt="切外場端菜給客人">
-                <span class="gv-step-pill">STEP 4</span>
+            <div class="guide-page" data-gpage="3">
+              <div class="gp-shot-wrap">
+                <img src="./assets/guide_real_4.jpg" alt="實際畫面：切換外場端菜上桌">
+                <span class="gp-step-badge">第 4 頁・外場端菜上桌</span>
+                <span class="gp-callout" style="top:30%;right:10%;">⑤ 點盤再點客人</span>
+                <span class="gp-callout" style="bottom:8%;right:10%;">底部滑動切外場</span>
               </div>
-              <div class="gv-body">
-                <div class="gv-tags"><span>🏮 切外場</span><b>→</b><span>🍽️ 點盤再點客人</span></div>
-                <p>趁熱送給對應客人免生氣離開，賣相油亮會爆出驚豔小費！</p>
-              </div>
+              <p class="gp-caption">切換至「外場・吧台」，選盤子再輕點對應客人上菜，油亮好味會爆小費！</p>
             </div>
 
-            <div class="guide-mini-grid">
-              <div class="guide-mini-tile">
-                <span class="gm-ico">🪞</span>
-                <b>鏡子・換裝</b>
-                <small>換髮型、店長套裝與幫手制服</small>
+            <div class="guide-page" data-gpage="4">
+              <div class="gp-shot-wrap">
+                <img src="./assets/guide_real_5.jpg" alt="實際畫面：每七晚古早味夜市彈珠台">
+                <span class="gp-step-badge is-weekly">第 5 頁・每 7 晚夜市彈珠台</span>
+                <span class="gp-callout" style="bottom:18%;right:6%;">⬇️ 往下拉木把手</span>
+                <span class="gp-callout" style="bottom:32%;left:8%;">點亮 3 格解鎖新菜</span>
               </div>
-              <div class="guide-mini-tile">
-                <span class="gm-ico">📖</span>
-                <b>書桌・筆記本</b>
-                <small>熟客好感解鎖隱藏菜單</small>
-              </div>
-              <div class="guide-mini-tile">
-                <span class="gm-ico">🏮</span>
-                <b>模型・裝潢</b>
-                <small>13部位混搭與鑽石內場UI</small>
-              </div>
-              <div class="guide-mini-tile is-weekly">
-                <span class="gm-ico">🔴</span>
-                <b>每 7 晚彈珠台</b>
-                <small>打彈珠免費重玩解鎖每週新菜</small>
-              </div>
+              <p class="gp-caption">每滿 7 晚打「<b>古早味夜市彈珠台</b>」，點亮 3 格或達 200 分免費解鎖每週新菜＋鑽石！</p>
             </div>
+          </div>
+
+          <div class="guide-flip-nav">
+            <button id="btn-guide-prev" class="guide-arrow-btn" type="button" aria-label="上一頁">◀</button>
+            <div id="guide-dots" class="guide-dots">
+              <button type="button" class="gd-dot active" data-gd="0" aria-label="第1頁"></button>
+              <button type="button" class="gd-dot" data-gd="1" aria-label="第2頁"></button>
+              <button type="button" class="gd-dot" data-gd="2" aria-label="第3頁"></button>
+              <button type="button" class="gd-dot" data-gd="3" aria-label="第4頁"></button>
+              <button type="button" class="gd-dot" data-gd="4" aria-label="第5頁"></button>
+            </div>
+            <button id="btn-guide-next" class="guide-arrow-btn" type="button" aria-label="下一頁">▶</button>
           </div>
         </div>
       </div>
@@ -497,7 +519,10 @@
                 <span>音效音量</span>
                 <input id="set-sfx-vol" type="range" min="0" max="100" value="85">
               </label>
-              <button id="btn-test-sound" class="btn-buy" style="align-self:flex-start;">🔔 試聽風鈴與音效</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="btn-test-sound" class="btn-buy">🔔 試聽風鈴與音效</button>
+                <button id="btn-toggle-fullscreen" class="btn-buy">⛶ 切換全螢幕</button>
+              </div>
             </div>
           </div>
         </div>
@@ -569,6 +594,9 @@
             <button id="btn-pb-fail-close" class="btn-ghost-subtle" type="button" style="margin-top:8px;">先回休息室</button>
           </div>
         </div>
+
+        <!-- 慶祝彩帶與歡呼橫幅專用透明頂層畫布（浮於勝利卡之上，不擋點擊） -->
+        <canvas id="pb-fx-canvas" class="pb-fx-canvas"></canvas>
       </section>
     </div>
   </div>
