@@ -3138,3 +3138,396 @@ html, body {
 .ah-modal {
   z-index: 60;
 }
+
+/* =====================================================================
+   鑽石限定・3 套內場 UI 介面造型（日系簡約／復古工業／可愛甜美）
+   ===================================================================== */
+.kui-shop-card {
+  border-color: rgba(125, 211, 252, 0.72) !important;
+  background: linear-gradient(135deg, rgba(30, 58, 95, 0.78), rgba(20, 32, 54, 0.9)) !important;
+}
+.kui-row {
+  align-items: center;
+  gap: 10px;
+}
+.kui-thumb {
+  width: 52px;
+  height: 78px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1.5px solid rgba(186, 230, 253, 0.65);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+  background: #2b1a10;
+}
+.kui-thumb-classic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  background: linear-gradient(180deg, #5c3419, #2e180b);
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+/* ---------- 1. 🌿 日系簡約內場 UI (💎 120) ---------- */
+#screen-play.ui-skin-minimal #top-hud {
+  background: linear-gradient(180deg, #f7f2e8 0%, #ebe2d2 100%);
+  border-bottom: 2px solid #d5c7af;
+  color: #4b3626;
+}
+#screen-play.ui-skin-minimal .hud-sign-pill,
+#screen-play.ui-skin-minimal .hud-currency-pill,
+#screen-play.ui-skin-minimal #top-hud .btn-icon {
+  background: #fbf8f3;
+  border-color: #d6c8b2;
+  color: #4b3626;
+  box-shadow: 0 1px 4px rgba(80, 55, 30, 0.10);
+}
+#screen-play.ui-skin-minimal .hud-currency-pill.gem {
+  border-color: #7dd3fc;
+  color: #0369a1;
+  background: #f0f9ff;
+}
+#screen-play.ui-skin-minimal #hud-night-label {
+  color: #4b3626;
+  font-weight: 800;
+}
+#screen-play.ui-skin-minimal .lantern-dot.lit {
+  background: #dc6f4c;
+  box-shadow: 0 0 6px rgba(220, 111, 76, 0.5);
+}
+#screen-play.ui-skin-minimal .order-bubble,
+#screen-play.ui-skin-minimal .window-order-card {
+  background: #faf6ee;
+  border-color: #cbbba0;
+  color: #3f2b1c;
+  box-shadow: 0 4px 10px rgba(30, 18, 8, 0.25);
+}
+#screen-play.ui-skin-minimal #kitchen-controls,
+#screen-play.ui-skin-minimal #serving-tray-wrap {
+  background: linear-gradient(180deg, #f4eee2 0%, #e9dfd0 100%);
+  border-top: 2px solid #d5c5ab;
+  color: #4a3525;
+}
+#screen-play.ui-skin-minimal .panel-label,
+#screen-play.ui-skin-minimal .serving-tray-header {
+  color: #6b533e;
+}
+#screen-play.ui-skin-minimal #kitchen-order-strip button {
+  background: #fffdf9;
+  border-color: #d6c6ac;
+  color: #5b4330;
+}
+#screen-play.ui-skin-minimal #kitchen-order-strip button.active {
+  background: #ede3d3;
+  border-color: #b78d5f;
+  color: #3b2618;
+}
+#screen-play.ui-skin-minimal .k-order-chip,
+#screen-play.ui-skin-minimal .order-chip {
+  background: #fffdf9;
+  border-color: #d6c6ac;
+  color: #5b4330;
+}
+#screen-play.ui-skin-minimal .k-order-chip.active,
+#screen-play.ui-skin-minimal .order-chip.active {
+  background: #ede3d3;
+  border-color: #b78d5f;
+  color: #3b2618;
+}
+#screen-play.ui-skin-minimal .fire-btn {
+  background: #faf6ee;
+  border-color: #d4c4aa;
+  color: #4c3727;
+  box-shadow: 0 2px 0 #d4c4aa;
+}
+#screen-play.ui-skin-minimal .fire-btn.active {
+  background: #2c374c !important;
+  border-color: #1e2636 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+#screen-play.ui-skin-minimal .ing-bowl {
+  background: #fbf8f3;
+  border: 1.5px solid #d6c8b2;
+  color: #463222;
+}
+#screen-play.ui-skin-minimal .ing-bowl .bowl-step {
+  color: #9c8266;
+  font-weight: 700;
+}
+#screen-play.ui-skin-minimal .ing-bowl.next-up {
+  border-color: #d4a359;
+  box-shadow: 0 0 10px rgba(212, 163, 89, 0.45);
+  background: #fffdf7;
+}
+#screen-play.ui-skin-minimal #btn-toss-assist {
+  background: #e6d7c1;
+  border: 1.5px solid #cbb596;
+  color: #3f2b1c;
+}
+#screen-play.ui-skin-minimal #btn-plate-dish {
+  background: #faf6ee;
+  border: 1.5px solid #c9b79c;
+  color: #3f2b1c;
+}
+#screen-play.ui-skin-minimal #btn-trash-wok {
+  background: #8c8a77;
+  border: 1.5px solid #757362;
+  color: #ffffff;
+}
+#screen-play.ui-skin-minimal #bottom-tabs {
+  background: #f0e8da;
+  border-top: 2px solid #d4c4aa;
+}
+#screen-play.ui-skin-minimal .view-switch {
+  background: #e5dac7;
+  border-color: #c8b698;
+}
+#screen-play.ui-skin-minimal #view-switch-thumb {
+  background: linear-gradient(135deg, #e07652, #cf5f3d);
+}
+#screen-play.ui-skin-minimal .switch-side {
+  color: #5b4330;
+}
+#screen-play.ui-skin-minimal .switch-side.active {
+  color: #ffffff;
+}
+
+/* ---------- 2. ⚙️ 復古工業內場 UI (💎 168) ---------- */
+#screen-play.ui-skin-industrial #top-hud {
+  background: linear-gradient(180deg, #3c342d 0%, #231d19 100%);
+  border-bottom: 2.5px solid #75583a;
+  box-shadow: inset 0 -1px 0 #14100d;
+}
+#screen-play.ui-skin-industrial .hud-sign-pill,
+#screen-play.ui-skin-industrial .hud-currency-pill,
+#screen-play.ui-skin-industrial #top-hud .btn-icon {
+  background: linear-gradient(180deg, #3a322c, #241e1a);
+  border: 1.8px solid #8a6c48;
+  color: #f4e2c2;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.14), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+#screen-play.ui-skin-industrial #kitchen-controls,
+#screen-play.ui-skin-industrial #serving-tray-wrap {
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,0.06) 0 4px, transparent 4px 10px),
+              linear-gradient(180deg, #4b423a 0%, #2b2520 100%);
+  border-top: 3px solid #7d6346;
+  box-shadow: inset 0 2px 0 rgba(255, 210, 155, 0.15);
+}
+#screen-play.ui-skin-industrial .k-order-chip,
+#screen-play.ui-skin-industrial .order-chip {
+  background: linear-gradient(180deg, #4b423a, #2c2621);
+  border: 1.8px solid #8c6e4b;
+  color: #ebd6b5;
+}
+#screen-play.ui-skin-industrial .k-order-chip.active,
+#screen-play.ui-skin-industrial .order-chip.active {
+  border-color: #d9a054;
+  background: linear-gradient(180deg, #634d34, #3d2e1e);
+  color: #fff3d6;
+}
+#screen-play.ui-skin-industrial .fire-btn {
+  position: relative;
+  background: linear-gradient(180deg, #4a423b 0%, #2c2621 100%);
+  border: 1.8px solid #6f5f4f;
+  color: #f0dfbe;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+#screen-play.ui-skin-industrial .fire-btn::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8a5628;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+#screen-play.ui-skin-industrial .fire-btn.active {
+  background: linear-gradient(180deg, #5e4429 0%, #3a2919 100%) !important;
+  border-color: #e59b3c !important;
+  color: #fff5d6 !important;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 224, 150, 0.25) !important;
+}
+#screen-play.ui-skin-industrial .fire-btn.active::before {
+  background: #fb923c;
+  box-shadow: 0 0 6px #fb923c;
+}
+#screen-play.ui-skin-industrial .ing-bowl {
+  background: linear-gradient(180deg, #4d453d 0%, #2d2722 100%);
+  border: 2px solid #756555;
+  box-shadow: inset 0 1px 0 rgba(255, 228, 188, 0.12), 0 2px 6px rgba(0, 0, 0, 0.48);
+  color: #f2e2c6;
+}
+#screen-play.ui-skin-industrial .ing-bowl.next-up {
+  border-color: #d99a45;
+  box-shadow: 0 0 12px rgba(217, 154, 69, 0.5);
+}
+#screen-play.ui-skin-industrial #btn-toss-assist {
+  background: repeating-linear-gradient(-45deg, #3c342e 0 8px, #584930 8px 14px);
+  border: 2px solid #9d7e4a;
+  color: #fff1d4;
+}
+#screen-play.ui-skin-industrial #btn-plate-dish {
+  background: linear-gradient(180deg, #946f3d 0%, #5e4422 100%);
+  border: 2px solid #cfa360;
+  color: #fff8e6;
+}
+#screen-play.ui-skin-industrial #btn-trash-wok {
+  background: linear-gradient(180deg, #524a42 0%, #342f2a 100%);
+  border: 2px solid #78695a;
+  color: #ece0cc;
+}
+#screen-play.ui-skin-industrial #bottom-tabs {
+  background: #27211d;
+  border-top: 2.5px solid #755b3f;
+}
+#screen-play.ui-skin-industrial .view-switch {
+  background: #362f29;
+  border-color: #7c6449;
+}
+#screen-play.ui-skin-industrial #view-switch-thumb {
+  background: linear-gradient(180deg, #b8783e 0%, #7d4c24 100%);
+  border: 1px solid #e0ad6b;
+}
+
+/* ---------- 3. 🎀 可愛甜美內場 UI (最高價 💎 228) ---------- */
+#screen-play.ui-skin-girly #top-hud {
+  background: linear-gradient(180deg, #ffe2ed 0%, #ffc4da 100%);
+  border-bottom: 2.5px solid #f48fb1;
+  color: #9d3258;
+}
+#screen-play.ui-skin-girly .hud-sign-pill,
+#screen-play.ui-skin-girly .hud-currency-pill,
+#screen-play.ui-skin-girly #top-hud .btn-icon {
+  background: linear-gradient(180deg, #fff7fa, #ffe3ee);
+  border: 1.8px solid #f08ab0;
+  color: #9d3258;
+  box-shadow: 0 2px 6px rgba(214, 78, 128, 0.16);
+}
+#screen-play.ui-skin-girly .hud-currency-pill.gem {
+  background: #f0f9ff;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+#screen-play.ui-skin-girly #hud-night-label {
+  color: #b83b68;
+  font-weight: 900;
+}
+#screen-play.ui-skin-girly .lantern-dot.lit {
+  background: #ec4899;
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.6);
+}
+#screen-play.ui-skin-girly .order-bubble,
+#screen-play.ui-skin-girly .window-order-card {
+  position: relative;
+  background: #fff6f9;
+  border: 2px solid #f497b6;
+  color: #7d2544;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(219, 86, 134, 0.25);
+}
+#screen-play.ui-skin-girly .order-bubble::before,
+#screen-play.ui-skin-girly .window-order-card::before {
+  content: '🎀';
+  position: absolute;
+  top: -10px;
+  left: -6px;
+  font-size: 14px;
+}
+#screen-play.ui-skin-girly #kitchen-controls,
+#screen-play.ui-skin-girly #serving-tray-wrap {
+  background: linear-gradient(180deg, #fff5f8 0%, #ffe6ef 100%);
+  border-top: 2.5px solid #f497b6;
+  outline: 1.5px dashed #f4a3bf;
+  outline-offset: -5px;
+  color: #8f2d50;
+}
+#screen-play.ui-skin-girly .panel-label,
+#screen-play.ui-skin-girly .serving-tray-header {
+  color: #b8426b;
+  font-weight: 800;
+}
+#screen-play.ui-skin-girly #kitchen-order-strip button,
+#screen-play.ui-skin-girly .k-order-chip,
+#screen-play.ui-skin-girly .order-chip {
+  background: #fff8fb;
+  border: 1.8px solid #f4a3bf;
+  color: #a6345d;
+}
+#screen-play.ui-skin-girly #kitchen-order-strip button.active,
+#screen-play.ui-skin-girly .k-order-chip.active,
+#screen-play.ui-skin-girly .order-chip.active {
+  background: linear-gradient(135deg, #f472a2, #e05288);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(224, 82, 136, 0.35);
+}
+#screen-play.ui-skin-girly .fire-btn {
+  background: linear-gradient(180deg, #fff5f9 0%, #ffd5e4 100%);
+  border: 1.8px solid #f29bb9;
+  color: #9f2d55;
+  box-shadow: 0 2px 0 #f29bb9, inset 0 1px 0 #ffffff;
+}
+#screen-play.ui-skin-girly .fire-btn.active {
+  background: linear-gradient(180deg, #f472a2 0%, #dc4a7f 100%) !important;
+  border-color: #fde047 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+#screen-play.ui-skin-girly .ing-bowl {
+  background: linear-gradient(180deg, #ffffff 0%, #ffeef4 100%);
+  border: 2px solid #f49fbe;
+  color: #8c284b;
+  box-shadow: 0 2px 6px rgba(220, 90, 138, 0.14);
+}
+#screen-play.ui-skin-girly .ing-bowl .bowl-step {
+  background: #f472a2;
+  color: #ffffff;
+  border-radius: 99px;
+  padding: 0 5px;
+  font-size: 9px;
+  font-weight: 800;
+}
+#screen-play.ui-skin-girly .ing-bowl.next-up {
+  border-color: #facc15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+  background: #fffdf5;
+}
+#screen-play.ui-skin-girly #btn-toss-assist,
+#screen-play.ui-skin-girly #btn-plate-dish,
+#screen-play.ui-skin-girly #btn-trash-wok {
+  background: linear-gradient(180deg, #ffa4c4 0%, #eb6495 100%);
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #d44d80, 0 4px 10px rgba(212, 77, 128, 0.25);
+  text-shadow: 0 1px 2px rgba(130, 25, 65, 0.45);
+}
+#screen-play.ui-skin-girly #btn-toss-assist:disabled,
+#screen-play.ui-skin-girly #btn-plate-dish:disabled,
+#screen-play.ui-skin-girly #btn-trash-wok:disabled {
+  background: #fbd3e2;
+  color: #9f3359;
+  border-color: #f4a3bf;
+  text-shadow: none;
+  opacity: 0.72;
+}
+#screen-play.ui-skin-girly #bottom-tabs {
+  background: #ffeaf2;
+  border-top: 2px solid #f49fbe;
+}
+#screen-play.ui-skin-girly .view-switch {
+  background: #fff7fa;
+  border: 2px solid #f29ab9;
+}
+#screen-play.ui-skin-girly #view-switch-thumb {
+  background: linear-gradient(180deg, #ff8db5 0%, #e65287 100%);
+  border: 1.5px solid #ffd5e5;
+}
+#screen-play.ui-skin-girly .switch-side {
+  color: #b03a64;
+}
+#screen-play.ui-skin-girly .switch-side.active {
+  color: #ffffff;
+}
