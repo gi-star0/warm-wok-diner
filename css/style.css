@@ -3841,43 +3841,48 @@ html, body {
   box-shadow: 0 6px 20px rgba(185, 28, 28, 0.45);
 }
 
-/* 3. 第一天「女老闆娘」螢幕實戰教學與發光目標框 */
+/* 3. 第一天「女老闆娘」螢幕實戰教學（純去背人物放大 1 倍）與發光目標框 */
 .boss-coach {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 4px;
+  right: 10px;
   z-index: 44;
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 2px;
   pointer-events: none;
   transition: top 0.25s ease, bottom 0.25s ease;
 }
 .boss-coach.pos-top {
-  top: 212px;
+  top: 162px;
 }
 .boss-coach.pos-bottom {
-  bottom: 152px;
+  bottom: 146px;
 }
 .coach-portrait-wrap {
-  width: 58px;
-  height: 70px;
-  border-radius: 13px;
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, #fff3da, #e5be85);
-  border: 2.5px solid #fde047;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+  width: 118px;
+  height: 152px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
   flex-shrink: 0;
+  pointer-events: none;
+  margin-left: -4px;
+  margin-bottom: -8px;
 }
 .coach-portrait-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  object-fit: contain;
+  object-position: bottom center;
   display: block;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.58));
 }
 .coach-bubble {
   flex: 1;
+  margin-bottom: 18px;
   background: linear-gradient(180deg, #fff9ec, #f3e0be);
   border: 2.2px solid #b45309;
   border-radius: 14px;
@@ -3986,14 +3991,14 @@ html, body {
 }
 .pb-mission-plaque {
   position: absolute;
-  top: 17.5%;
-  left: 11%;
-  right: 11%;
+  top: 118px;
+  left: 8%;
+  right: 8%;
   z-index: 3;
-  background: linear-gradient(180deg, rgba(84, 42, 20, 0.97), rgba(56, 26, 12, 0.97));
+  background: linear-gradient(180deg, rgba(84, 42, 20, 0.96), rgba(56, 26, 12, 0.96));
   border: 2.2px solid #f0c278;
   border-radius: 12px;
-  padding: 6px 10px 7px;
+  padding: 5px 10px 6px;
   text-align: center;
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.55);
   pointer-events: none;
@@ -4032,28 +4037,28 @@ html, body {
 }
 .pb-auntie-bubble {
   position: absolute;
-  top: 26.8%;
-  left: 20.5%;
-  right: 11%;
+  top: 178px;
+  left: 20%;
+  right: 8%;
   z-index: 3;
   background: #fff9ed;
   border: 2.2px solid #6b3e1e;
   border-radius: 12px;
-  padding: 7px 10px;
+  padding: 6px 10px;
   font-size: 11.5px;
   font-weight: 800;
   color: #3b200e;
-  line-height: 1.32;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+  line-height: 1.3;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 .pb-launch-btn {
   position: absolute;
-  right: 14px;
-  bottom: 18px;
+  left: 16px;
+  bottom: 16px;
   z-index: 5;
-  min-width: 122px;
-  padding: 12px 16px;
+  min-width: 124px;
+  padding: 10px 14px;
   border-radius: 16px;
   border: 2.5px solid #fde047;
   background: linear-gradient(180deg, #dc2626, #991b1b);
