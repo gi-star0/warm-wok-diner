@@ -3209,6 +3209,10 @@ html, body {
   border-top: 2px solid #d5c5ab;
   color: #4a3525;
 }
+#screen-play.ui-skin-minimal #serving-tray,
+#screen-play.ui-skin-minimal #serving-tray * {
+  color: #5b4330;
+}
 #screen-play.ui-skin-minimal .panel-label,
 #screen-play.ui-skin-minimal .serving-tray-header {
   color: #6b533e;
@@ -3444,6 +3448,10 @@ html, body {
   outline-offset: -5px;
   color: #8f2d50;
 }
+#screen-play.ui-skin-girly #serving-tray,
+#screen-play.ui-skin-girly #serving-tray * {
+  color: #8f2d50;
+}
 #screen-play.ui-skin-girly .panel-label,
 #screen-play.ui-skin-girly .serving-tray-header {
   color: #b8426b;
@@ -3530,4 +3538,106 @@ html, body {
 }
 #screen-play.ui-skin-girly .switch-side.active {
   color: #ffffff;
+}
+
+/* =====================================================================
+   木板材質標籤（鏡子／書桌／模型／木床，移除 emoji）& 3 分頁模型工坊
+   ===================================================================== */
+.hs-tag.hs-wood-plank {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 15px;
+  border-radius: 6px;
+  font-family: "Noto Serif TC", serif;
+  font-weight: 800;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: #fff3d8;
+  text-shadow: 0 1px 2px rgba(28, 12, 4, 0.85);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 210, 155, 0.06) 0px,
+      rgba(255, 210, 155, 0.06) 2px,
+      transparent 2px,
+      transparent 9px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.08) 0px,
+      rgba(0, 0, 0, 0.08) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    linear-gradient(180deg, #9b6637 0%, #744621 52%, #553114 100%);
+  border: 2px solid #3c210c;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 224, 178, 0.42),
+    inset 0 -2px 0 rgba(36, 17, 6, 0.65),
+    0 5px 12px rgba(0, 0, 0, 0.52);
+}
+
+.hs-tag.hs-wood-plank::before,
+.hs-tag.hs-wood-plank::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  margin-top: -2.25px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d6b286, #3d220d);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+.hs-tag.hs-wood-plank::before { left: 5px; }
+.hs-tag.hs-wood-plank::after  { right: 5px; }
+
+.hs-tag.hs-wood-plank.hs-wood-bed {
+  padding: 7px 17px;
+  font-size: 13px;
+  color: #fff8e6;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 170, 0.08) 0px,
+      rgba(255, 224, 170, 0.08) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, #b8783e 0%, #8a5121 54%, #643712 100%);
+  border-color: #f0c278;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 238, 198, 0.55),
+    inset 0 -2px 0 rgba(48, 22, 6, 0.65),
+    0 5px 14px rgba(0, 0, 0, 0.58),
+    0 0 14px rgba(245, 180, 78, 0.25);
+}
+
+.dio-tabs-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.dio-tabs-3 .dio-tab {
+  font-size: 12px;
+  padding: 8px 4px;
+  white-space: nowrap;
+}
+
+.staff-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.staff-portrait {
+  width: 62px;
+  height: 82px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #f5ebd8;
+  border: 1.5px solid #c99d66;
+  flex-shrink: 0;
 }
