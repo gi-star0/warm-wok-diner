@@ -18,7 +18,7 @@
     return {
       night: 1,
       cash: 150,
-      gems: 10,
+      gems: 3,
       unlockedRecipes: ['scallion_beef', 'shacha_spinach', 'caipu_egg'],
       wokLevel: 1,
       burnerLevel: 1,
@@ -431,7 +431,7 @@
       return true;
     }
 
-    // ===== 完美連擊統計（每 3 連擊獎勵 💎 +2） & 待辦任務系統 =====
+    // ===== 完美連擊統計（每 5 連擊獎勵稀有 💎 +1） & 待辦任務系統 =====
     recordDishOutcome(tier) {
       const st = this.save.stats;
       st.totalServed = (st.totalServed || 0) + 1;
@@ -440,8 +440,8 @@
         st.totalPerfect = (st.totalPerfect || 0) + 1;
         st.currentStreak = (st.currentStreak || 0) + 1;
         if (st.currentStreak > (st.maxStreak || 0)) st.maxStreak = st.currentStreak;
-        if (st.currentStreak > 0 && st.currentStreak % 3 === 0) {
-          streakGemBonus = 2;
+        if (st.currentStreak > 0 && st.currentStreak % 5 === 0) {
+          streakGemBonus = 1;
           this.addGems(streakGemBonus);
         }
       } else {
@@ -458,6 +458,7 @@
       if (metric === 'eveningServed') return ev.servedCount || 0;
       if (metric === 'eveningPerfect') return ev.perfectCount || 0;
       if (metric === 'eveningClean') return (ev.servedCount > 0 && ev.lostCount === 0) ? 1 : 0;
+      if (metric === 'eveningCleanPerfect') return (ev.servedCount >= 2 && ev.lostCount === 0 && (ev.perfectCount || 0) >= 2) ? 1 : 0;
       if (metric === 'maxStreak') return st.maxStreak || 0;
       if (metric === 'totalPartsBought') return st.totalPartsBought || 0;
       if (metric === 'completedSetsCount') return (this.save.completedSets || []).length;
@@ -600,7 +601,7 @@
       this.save.bonusDay10Completed = true;
       this.save.unlockedVips = ['teacher', 'principal', 'star', 'president'];
       this.addCash(1200);
-      this.addGems(20);
+      this.addGems(10);
       this.persist();
       return true;
     }

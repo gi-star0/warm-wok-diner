@@ -620,7 +620,7 @@
         this.floatingTexts.push({
           x: sx,
           y: this.h * 0.43,
-          text: `💎 +${outcome.streakGemBonus} 完美連擊！`,
+          text: `💎 +${outcome.streakGemBonus} 五連完美鑽石！`,
           color: '#7dd3fc',
           life: 2.3
         });

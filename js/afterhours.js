@@ -46,6 +46,7 @@
 
       document.getElementById('hotspot-desk').addEventListener('click', () => {
         if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+        this.notebookSubTab = 'regulars';
         this.openModal('notebook');
       });
 
@@ -77,18 +78,14 @@
         btn.addEventListener('click', () => {
           if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
           const dock = btn.dataset.dock;
-          if (dock === 'recipes') {
-            this.notebookSubTab = 'recipes';
-            this.openModal('notebook');
-          } else if (dock === 'kitchen') {
-            this.dioramaTab = 'kitchen';
-            this.openDioramaStudio();
+          if (dock === 'kitchen') {
+            this.openModal('dock_kitchen');
+          } else if (dock === 'recipes') {
+            this.openModal('dock_recipes');
           } else if (dock === 'style') {
-            this.dioramaTab = 'style';
-            this.openDioramaStudio();
+            this.openModal('dock_decor');
           } else if (dock === 'staff') {
-            this.dioramaTab = 'decor';
-            this.openDioramaStudio();
+            this.openModal('dock_staff');
           }
         });
       });
@@ -578,6 +575,9 @@
 
     refreshRoomHud() {
       const State = window.WokDiner.State;
+      const month = ((Math.floor((State.save.night - 1) / 30)) % 12) + 1;
+      const monthEl = document.getElementById('room-cal-month');
+      if (monthEl) monthEl.textContent = `${month}月`;
       const nightEl = document.getElementById('room-cal-night');
       if (nightEl) nightEl.textContent = `第 ${State.save.night} 晚`;
       document.getElementById('ah-title').textContent = `第 ${State.save.night} 晚・回房休息`;
@@ -655,15 +655,292 @@
         titleEl.textContent = `🧾 第 ${window.WokDiner.State.save.night} 晚營業結算`;
         this._renderSettlement(container);
       } else if (kind === 'quests') {
-        titleEl.textContent = '📜 待辦任務・賺金幣與鑽石';
+        titleEl.textContent = '📜 待辦任務・賺金幣與稀有鑽石';
         this._renderQuests(container);
+      } else if (kind === 'dock_kitchen') {
+        titleEl.textContent = '🥬 食材採買與灶台廚具';
+        this._renderDockKitchen(container);
+      } else if (kind === 'dock_recipes') {
+        titleEl.textContent = '📖 手寫菜譜圖鑑';
+        container.innerHTML = '<div id="dock-nb-recipes" class="notebook-paper"></div>';
+        this._renderRecipesNotebook(container.querySelector('#dock-nb-recipes'));
+      } else if (kind === 'dock_decor') {
+        titleEl.textContent = '🏮 風格裝潢・店面加成小物';
+        this._renderDockDecor(container);
+      } else if (kind === 'dock_staff') {
+        titleEl.textContent = '👧 店員幫手管理';
+        this._renderDockStaff(container);
       } else if (kind === 'notebook') {
-        titleEl.textContent = '📖 書桌・手寫筆記本';
+        titleEl.textContent = '📖 書桌・熟客與手寫筆記本';
         this._renderNotebook(container);
       } else if (kind === 'shop') {
         titleEl.textContent = '🏮 小店模型・店面與採買';
         this._renderShop(container);
       }
+    }
+
+    _renderDockKitchen(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const save = State.save;
+      const rerender = () => { this.refreshRoomHud(); this._renderDockKitchen(el); };
+
+      const shopRecipes = Data.RECIPES.filter((r) => r.unlockType === 'shop');
+      const recipeRows = shopRecipes.map((r) => {
+        const owned = save.unlockedRecipes.includes(r.id);
+        return `
+          <div class="shop-row">
+            <div class="shop-row-info">
+              <h4>${r.name}（售價 NT$ ${r.price}）</h4>
+              <p>${r.unlockDesc}</p>
+            </div>
+            <button class="btn-buy ${owned ? 'owned' : ''}" data-dk-recipe="${r.id}" ${owned || save.cash < r.unlockCost ? 'disabled' : ''}>
+              ${owned ? '已上架' : `NT$ ${r.unlockCost}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const nextWok = Data.WOK_UPGRADES.find((w) => w.level === save.wokLevel + 1);
+      const curWok = Data.WOK_UPGRADES[save.wokLevel - 1];
+      const nextBurner = Data.BURNER_UPGRADES.find((b) => b.level === save.burnerLevel + 1);
+      const curBurner = Data.BURNER_UPGRADES[save.burnerLevel - 1];
+
+      el.innerHTML = `
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🥬 採買新食材（解鎖菜單）</span><span style="font-size:11px;color:#fde68a;">🪙 ${save.cash}</span></div>
+          ${recipeRows}
+        </div>
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🔥 灶台與大炒鍋升級</span></div>
+          <div class="shop-row">
+            <div class="shop-row-info">
+              <h4>炒鍋：${curWok.name}</h4>
+              <p>${nextWok ? `下一階「${nextWok.name}」：${nextWok.desc}` : '已達最高手打鍛造鐵鍋！'}</p>
+            </div>
+            ${nextWok ? `<button class="btn-buy" id="dk-up-wok" ${save.cash < nextWok.cost ? 'disabled' : ''}>NT$ ${nextWok.cost}</button>` : '<button class="btn-buy owned" disabled>已滿級</button>'}
+          </div>
+          <div class="shop-row">
+            <div class="shop-row-info">
+              <h4>爐具：${curBurner.name}</h4>
+              <p>${nextBurner ? `下一階「${nextBurner.name}」：${nextBurner.desc}` : '已達最高快速猛火爐！'}</p>
+            </div>
+            ${nextBurner ? `<button class="btn-buy" id="dk-up-burner" ${save.cash < nextBurner.cost ? 'disabled' : ''}>NT$ ${nextBurner.cost}</button>` : '<button class="btn-buy owned" disabled>已滿級</button>'}
+          </div>
+        </div>
+      `;
+
+      el.querySelectorAll('[data-dk-recipe]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const r = Data.getRecipe(b.dataset.dkRecipe);
+          if (r && State.spendCash(r.unlockCost)) {
+            save.unlockedRecipes.push(r.id);
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            rerender();
+          }
+        });
+      });
+      const upWok = el.querySelector('#dk-up-wok');
+      if (upWok && nextWok) {
+        upWok.addEventListener('click', () => {
+          if (State.spendCash(nextWok.cost)) {
+            save.wokLevel = nextWok.level;
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            rerender();
+          }
+        });
+      }
+      const upBurner = el.querySelector('#dk-up-burner');
+      if (upBurner && nextBurner) {
+        upBurner.addEventListener('click', () => {
+          if (State.spendCash(nextBurner.cost)) {
+            save.burnerLevel = nextBurner.level;
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            rerender();
+          }
+        });
+      }
+    }
+
+    _renderDockDecor(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const save = State.save;
+      const rerender = () => { this.refreshRoomHud(); this._renderDockDecor(el); };
+
+      const decorRows = Data.DECOR_ITEMS.map((d) => {
+        const owned = save.unlockedDecor.includes(d.id);
+        const active = save.activeDecor.includes(d.id);
+        return `
+          <div class="shop-row ${active ? 'is-equipped' : ''}">
+            ${d.img ? `<img src="${d.img}" alt="${d.name}" class="shop-decor-thumb">` : ''}
+            <div class="shop-row-info">
+              <h4>${d.icon} ${d.name} <span class="buff-pill">✨ ${d.buffLabel}</span></h4>
+              <p>${d.desc}</p>
+            </div>
+            ${owned
+              ? `<button class="btn-buy ${active ? 'owned' : ''}" data-dd-toggle="${d.id}">${active ? '擺設中' : '已收起'}</button>`
+              : `<button class="btn-buy" data-dd-buy="${d.id}" ${save.cash < d.cost ? 'disabled' : ''}>NT$ ${d.cost}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      const gemRows = (Data.DIAMOND_DECOR_SLOTS || []).map((s) => {
+        const own = (save.unlockedDiamondItems || []).includes(s.id);
+        const act = (save.activeDiamondItems || []).includes(s.id);
+        return `
+          <div class="shop-row ${act ? 'is-equipped' : ''}">
+            <div class="part-swatch" style="background:linear-gradient(135deg,#dbeafe,#93c5fd);">${s.icon}</div>
+            <div class="shop-row-info">
+              <h4>${s.name} <span class="buff-pill">${s.buffLabel}</span></h4>
+              <p>${s.desc}</p>
+            </div>
+            ${own
+              ? `<button class="btn-buy ${act ? 'owned' : ''}" data-dd-gtoggle="${s.id}">${act ? '啟用中' : '已收起'}</button>`
+              : `<button class="btn-buy btn-gem" data-dd-gbuy="${s.id}" ${(save.gems || 0) < s.gemCost ? 'disabled' : ''}>💎 ${s.gemCost}</button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="ah-card">
+          <div class="ah-card-title"><span>🏮 加成小物（擺設即生效）</span><span style="font-size:11px;color:#fde68a;">🪙 ${save.cash}</span></div>
+          <p style="font-size:11px;color:#e7c9a1;margin:0 0 8px;">小店 13 部位硬裝與鑽石內場 UI 請點房間內的「<b>模型・店面採購</b>」。</p>
+          ${decorRows}
+        </div>
+        <div class="ah-card set-reward-card" style="border-color:#7dd3fc !important;">
+          <div class="ah-card-title"><span>✨ 稀有鑽石加成小物</span><span style="font-size:11px;color:#bae6fd;">💎 ${save.gems || 0}</span></div>
+          ${gemRows}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-dd-buy]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const d = Data.DECOR_ITEMS.find((x) => x.id === b.dataset.ddBuy);
+          if (d && State.spendCash(d.cost)) {
+            save.unlockedDecor.push(d.id);
+            save.activeDecor.push(d.id);
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            rerender();
+          }
+        });
+      });
+      el.querySelectorAll('[data-dd-toggle]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const id = b.dataset.ddToggle;
+          const idx = save.activeDecor.indexOf(id);
+          if (idx >= 0) save.activeDecor.splice(idx, 1);
+          else save.activeDecor.push(id);
+          State.persist();
+          rerender();
+        });
+      });
+      el.querySelectorAll('[data-dd-gbuy]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (State.buyDiamondSlot(b.dataset.ddGbuy)) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            rerender();
+          }
+        });
+      });
+      el.querySelectorAll('[data-dd-gtoggle]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (State.toggleDiamondSlot(b.dataset.ddGtoggle)) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            rerender();
+          }
+        });
+      });
+    }
+
+    _renderDockStaff(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const save = State.save;
+      const rerender = () => { this.refreshRoomHud(); this._renderDockStaff(el); };
+
+      const cards = Data.HELPERS.map((h) => {
+        const hired = save.unlockedHelpers.includes(h.id);
+        const outfits = Data.OUTFITS[h.id] || [];
+        const ownedOutfits = save.unlockedOutfits[h.id] || [];
+        const eqOutfit = save.equippedOutfits[h.id];
+        const eqObj = outfits.find((o) => o.id === eqOutfit) || outfits[0];
+
+        const outfitRows = hired ? outfits.map((o) => {
+          const own = ownedOutfits.includes(o.id);
+          const eq = eqOutfit === o.id;
+          return `
+            <div class="shop-row ${eq ? 'is-equipped' : ''}" style="padding:7px 9px;">
+              <div class="shop-row-info"><h4 style="font-size:12.5px;">${o.name}</h4></div>
+              ${own
+                ? `<button class="btn-buy ${eq ? 'owned' : ''}" data-ds-eq="${h.id}:${o.id}" ${eq ? 'disabled' : ''}>${eq ? '穿戴中' : '換上'}</button>`
+                : `<button class="btn-buy" data-ds-buy="${h.id}:${o.id}" ${save.cash < o.cost ? 'disabled' : ''}>NT$ ${o.cost}</button>`
+              }
+            </div>
+          `;
+        }).join('') : '';
+
+        return `
+          <div class="ah-card">
+            <div class="staff-card">
+              <img class="staff-portrait" src="${eqObj && eqObj.sprite ? eqObj.sprite : h.sprite}" alt="${h.name}">
+              <div style="flex:1;min-width:0;">
+                <h4 style="margin:0;color:#fde68a;font-size:14px;">${h.name}・<small style="color:#e7c9a1;font-weight:500;">${h.relation}</small></h4>
+                ${h.buffLabel ? `<span class="buff-pill" style="margin-top:3px;display:inline-block;">${h.buffLabel}</span>` : ''}
+                <p style="font-size:11.5px;color:#f3d9b5;margin:5px 0 6px;line-height:1.45;">${h.desc}</p>
+                ${!hired
+                  ? `<button class="btn-buy" id="ds-hire-${h.id}" ${save.cash < h.unlockCost ? 'disabled' : ''}>紅包 NT$ ${h.unlockCost} 邀請幫忙</button>`
+                  : `<span style="font-size:11px;color:#86efac;font-weight:700;">✅ 店內幫忙中</span>`
+                }
+              </div>
+            </div>
+            ${hired ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">${outfitRows}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      el.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px;">${cards}</div>`;
+
+      const hireXz = el.querySelector('#ds-hire-xiaozhen');
+      if (hireXz) {
+        const xz = Data.HELPERS.find((x) => x.id === 'xiaozhen');
+        hireXz.addEventListener('click', () => {
+          if (xz && State.spendCash(xz.unlockCost)) {
+            save.unlockedHelpers.push('xiaozhen');
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            rerender();
+          }
+        });
+      }
+      el.querySelectorAll('[data-ds-eq]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [hid, oid] = b.dataset.dsEq.split(':');
+          save.equippedOutfits[hid] = oid;
+          State.persist();
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          rerender();
+        });
+      });
+      el.querySelectorAll('[data-ds-buy]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [hid, oid] = b.dataset.dsBuy.split(':');
+          const o = (Data.OUTFITS[hid] || []).find((x) => x.id === oid);
+          if (o && State.spendCash(o.cost)) {
+            save.unlockedOutfits[hid].push(oid);
+            save.equippedOutfits[hid] = oid;
+            State.persist();
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            rerender();
+          }
+        });
+      });
     }
 
     _renderQuests(el) {
@@ -695,7 +972,7 @@
 
       el.innerHTML = `
         <div class="ah-card">
-          <div class="ah-card-title"><span>🌙 今晚每日待辦</span><span style="font-size:11px;color:#fde68a;">連續 3 道 PERFECT 再送 💎 +2</span></div>
+          <div class="ah-card-title"><span>🌙 今晚每日待辦</span><span style="font-size:11px;color:#fde68a;">連續 5 道 PERFECT 再送 💎 +1（稀有）</span></div>
           ${daily.map((q) => renderRow('daily', q)).join('')}
         </div>
         <div class="ah-card">

@@ -869,20 +869,20 @@
     ]
   };
 
-  // 每日待辦任務（每晚打烊後自動刷新，獎勵金幣＋鑽石）
+  // 每日待辦任務（每晚打烊後自動刷新；鑽石稀有珍貴，需穩定出餐與完美火候）
   const DAILY_QUESTS = [
-    { id: 'd_serve2', title: '今晚招待滿 2 位客人', target: 2, coinReward: 250, gemReward: 3, metric: 'eveningServed' },
-    { id: 'd_perfect2', title: '今晚炒出 2 道 PERFECT', target: 2, coinReward: 400, gemReward: 5, metric: 'eveningPerfect' },
-    { id: 'd_clean', title: '零客訴結束今晚（無人離席）', target: 1, coinReward: 350, gemReward: 4, metric: 'eveningClean' }
+    { id: 'd_serve3', title: '今晚招待滿 3 位客人', target: 3, coinReward: 300, gemReward: 1, metric: 'eveningServed' },
+    { id: 'd_perfect3', title: '今晚炒出 3 道 PERFECT 鍋氣料理', target: 3, coinReward: 450, gemReward: 2, metric: 'eveningPerfect' },
+    { id: 'd_clean_perf', title: '零失誤完成今晚（無人離席且 ≥2 道完美）', target: 1, coinReward: 500, gemReward: 2, metric: 'eveningCleanPerfect' }
   ];
 
-  // 里程碑長期任務
+  // 里程碑長期任務（稀有鑽石回饋）
   const MILESTONE_QUESTS = [
-    { id: 'm_streak3', title: '達成 3 連擊 PERFECT 出鍋', target: 3, coinReward: 600, gemReward: 8, metric: 'maxStreak' },
-    { id: 'm_part1', title: '購入第 1 件裝潢單品', target: 1, coinReward: 500, gemReward: 6, metric: 'totalPartsBought' },
-    { id: 'm_part5', title: '累計購入 5 件裝潢單品', target: 5, coinReward: 1200, gemReward: 12, metric: 'totalPartsBought' },
-    { id: 'm_hidden1', title: '解鎖 1 道熟客隱藏菜單', target: 1, coinReward: 800, gemReward: 10, metric: 'hiddenUnlocked' },
-    { id: 'm_fullset1', title: '集齊任一套 13/13 裝潢風格', target: 1, coinReward: 3000, gemReward: 25, metric: 'completedSetsCount' }
+    { id: 'm_streak5', title: '達成 5 連擊 PERFECT 出鍋', target: 5, coinReward: 800, gemReward: 5, metric: 'maxStreak' },
+    { id: 'm_part3', title: '累計購入 3 件裝潢單品', target: 3, coinReward: 800, gemReward: 4, metric: 'totalPartsBought' },
+    { id: 'm_part10', title: '累計購入 10 件裝潢單品', target: 10, coinReward: 1800, gemReward: 8, metric: 'totalPartsBought' },
+    { id: 'm_hidden2', title: '解鎖 2 道熟客隱藏菜單', target: 2, coinReward: 1200, gemReward: 6, metric: 'hiddenUnlocked' },
+    { id: 'm_fullset1', title: '集齊任一套 13/13 裝潢風格', target: 1, coinReward: 3500, gemReward: 15, metric: 'completedSetsCount' }
   ];
 
   // 鑽石兌換金幣
