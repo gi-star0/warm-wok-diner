@@ -75,6 +75,8 @@
       },
       bonusDay10Completed: false,
       unlockedVips: [],
+      weeklyPinballCompletedWeeks: [],
+      latestWeeklyRecipeId: null,
       tutorialDone: false,
       characterCreated: false,
       protagonist: {
@@ -163,6 +165,8 @@
       shopStyle,
       stats,
       quests,
+      weeklyPinballCompletedWeeks: Array.isArray(parsed.weeklyPinballCompletedWeeks) ? parsed.weeklyPinballCompletedWeeks : [],
+      latestWeeklyRecipeId: parsed.latestWeeklyRecipeId || null,
       regulars: { ...def.regulars, ...(parsed.regulars || {}) },
       protagonist: { ...def.protagonist, ...(parsed.protagonist || {}) },
       audio: { ...def.audio, ...(parsed.audio || {}) }
@@ -604,6 +608,52 @@
       this.addGems(10);
       this.persist();
       return true;
+    }
+
+    // ===== 每週（滿 7 晚）古早味夜市彈珠台 & 每週新菜色 =====
+    getPendingPinballWeek() {
+      const n = this.save.night || 1;
+      if (n < 7 || n % 7 !== 0) return null;
+      const week = Math.floor(n / 7);
+      const done = Array.isArray(this.save.weeklyPinballCompletedWeeks) ? this.save.weeklyPinballCompletedWeeks : [];
+      return done.includes(week) ? null : week;
+    }
+
+    getNextPinballRecipe() {
+      const Data = window.WokDiner.Data;
+      const list = Data.getWeeklyRecipes ? Data.getWeeklyRecipes() : [];
+      return list.find((r) => !this.save.unlockedRecipes.includes(r.id)) || null;
+    }
+
+    getNightsUntilNextPinball() {
+      if (this.getPendingPinballWeek() !== null) return 0;
+      const rem = (this.save.night || 1) % 7;
+      return rem === 0 ? 7 : 7 - rem;
+    }
+
+    completeWeeklyPinball(weekNum) {
+      if (!Array.isArray(this.save.weeklyPinballCompletedWeeks)) {
+        this.save.weeklyPinballCompletedWeeks = [];
+      }
+      if (!this.save.weeklyPinballCompletedWeeks.includes(weekNum)) {
+        this.save.weeklyPinballCompletedWeeks.push(weekNum);
+      }
+      const nextRecipe = this.getNextPinballRecipe();
+      let bonusCash = 0;
+      let bonusGems = 2;
+      if (nextRecipe) {
+        if (!this.save.unlockedRecipes.includes(nextRecipe.id)) {
+          this.save.unlockedRecipes.push(nextRecipe.id);
+        }
+        this.save.latestWeeklyRecipeId = nextRecipe.id;
+      } else {
+        bonusCash = 1200;
+        bonusGems = 3;
+        this.addCash(bonusCash);
+      }
+      this.addGems(bonusGems);
+      this.persist();
+      return { recipe: nextRecipe, bonusCash, bonusGems };
     }
 
     spendCash(amount) {

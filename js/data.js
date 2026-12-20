@@ -64,6 +64,7 @@
       unlockType: 'shop',
       unlockCost: 380,
       unlockDesc: '進貨台灣黑麻油、紅標米酒與九層塔，解鎖經典台式下飯菜！',
+      shortDesc: '麻油塔香・經典下飯',
       idealFire: 3,
       targetToss: 3,
       cookTime: 13,
@@ -84,6 +85,7 @@
       unlockType: 'shop',
       unlockCost: 420,
       unlockDesc: '備妥燈籠乾辣椒、花椒與脆花生，炒出香麻帶甜的熱炒招牌！',
+      shortDesc: '香麻脆花生・人氣招牌',
       idealFire: 3,
       targetToss: 4,
       cookTime: 11.5,
@@ -104,6 +106,7 @@
       unlockType: 'shop',
       unlockCost: 340,
       unlockDesc: '每日漁港直送吐沙大蛤蜊，鮮甜米酒氣最受宵夜族喜愛！',
+      shortDesc: '鮮甜米酒氣・宵夜首選',
       idealFire: 4,
       targetToss: 3,
       cookTime: 9,
@@ -194,6 +197,128 @@
       idealFire: 3,
       targetToss: 3,
       cookTime: 13.5
+    },
+
+    // ===== 6 道每週「古早味夜市彈珠台」解鎖新菜色（每滿 7 晚刷新 1 道） =====
+    {
+      id: 'weekly_golden_tofu',
+      name: '金沙嫩豆腐',
+      price: 235,
+      unlockType: 'weekly',
+      weekIndex: 1,
+      shortDesc: '鹹蛋黃裹酥嫩豆腐',
+      tip: '中火把鹹蛋黃炒至細緻起泡，再輕輕裹上金黃嫩豆腐，撒蔥花立刻起鍋！',
+      plateColor: '#f5efe6',
+      dishImg: './assets/food/dish_weekly_tofu.png',
+      steps: [
+        { role: 'aroma', name: '鹹蛋黃蒜末', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#facc15', shape: 'minced' },
+        { role: 'main', name: '脆皮嫩豆腐', img: './assets/food/ing_egg.png', icon: '🟨', color: '#fde047', cookedColor: '#eab308', shape: 'chunk' },
+        { role: 'sauce', name: '鮮味金沙露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#d97706', shape: 'sauce', isLiquid: true, liquidColor: '#f59e0b' },
+        { role: 'garnish', name: '翠綠蔥花', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#3ea34b', shape: 'scallion' }
+      ],
+      idealFire: 2,
+      targetToss: 2,
+      cookTime: 10.5
+    },
+    {
+      id: 'weekly_pineapple_shrimp',
+      name: '鳳梨蝦球',
+      price: 260,
+      unlockType: 'weekly',
+      weekIndex: 2,
+      shortDesc: '酸甜鳳梨・酥脆鮮蝦',
+      tip: '大火把金黃蝦球快翻鎖脆，拌入酸甜鳳梨丁與滑順沙拉醬最對大人小孩胃口！',
+      plateColor: '#f6ede0',
+      dishImg: './assets/food/dish_weekly_shrimp.png',
+      steps: [
+        { role: 'aroma', name: '嫩薑米酒香', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#f5deb3', shape: 'ginger' },
+        { role: 'main', name: '酥炸大蝦球', img: './assets/food/ing_chicken.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
+        { role: 'sauce', name: '鳳梨美乃滋', img: './assets/food/ing_sauce.png', icon: '🍍', color: '#fde68a', shape: 'sauce', isLiquid: true, liquidColor: '#fef08a' },
+        { role: 'garnish', name: '鮮切鳳梨粒', img: './assets/food/ing_peanut.png', icon: '✨', color: '#facc15', shape: 'diced' }
+      ],
+      idealFire: 3,
+      targetToss: 3,
+      cookTime: 11
+    },
+    {
+      id: 'weekly_hakka_stirfry',
+      name: '經典客家小炒',
+      price: 250,
+      unlockType: 'weekly',
+      weekIndex: 3,
+      shortDesc: '豆干肉絲・魷魚焦香',
+      tip: '五花肉與豆干先煸到金黃帶焦香，大火下魷魚、醬油米酒與芹菜紅椒快炒四次！',
+      plateColor: '#eae3d3',
+      dishImg: './assets/food/dish_weekly_hakka.png',
+      steps: [
+        { role: 'aroma', name: '蒜片紅椒絲', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#dc2626', shape: 'chili' },
+        { role: 'main', name: '五花豆干魷魚', img: './assets/food/ing_beef.png', icon: '🥓', color: '#8f3026', cookedColor: '#5c2c1d', shape: 'slice' },
+        { role: 'sauce', name: '醬油烏醋露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#451a03', shape: 'sauce', isLiquid: true, liquidColor: '#692a10' },
+        { role: 'garnish', name: '翠綠芹菜段', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#2f9e44', shape: 'scallion' }
+      ],
+      idealFire: 3,
+      targetToss: 4,
+      cookTime: 12
+    },
+    {
+      id: 'weekly_kungpao_egg',
+      name: '宮保脆皮蛋',
+      price: 230,
+      unlockType: 'weekly',
+      weekIndex: 4,
+      shortDesc: '香辣花生・焦脆皮蛋',
+      tip: '乾辣椒與花椒爆出麻香後下酥皮蛋，淋上糖醋宮保醬快速收汁，花生最後下才脆口！',
+      plateColor: '#f3ede1',
+      dishImg: './assets/food/dish_weekly_century_egg.png',
+      steps: [
+        { role: 'aroma', name: '乾辣椒花椒', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#b91c1c', shape: 'chili' },
+        { role: 'main', name: '脆皮切半皮蛋', img: './assets/food/ing_egg.png', icon: '🥚', color: '#52525b', cookedColor: '#3f3f46', shape: 'chunk' },
+        { role: 'sauce', name: '宮保糖醋汁', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#6b2310', shape: 'sauce', isLiquid: true, liquidColor: '#92400e' },
+        { role: 'garnish', name: '香酥花生米', img: './assets/food/ing_peanut.png', icon: '🥜', color: '#d4a373', shape: 'peanut' }
+      ],
+      idealFire: 3,
+      targetToss: 3,
+      cookTime: 10.5
+    },
+    {
+      id: 'weekly_salt_squid',
+      name: '椒鹽酥龍珠',
+      price: 270,
+      unlockType: 'weekly',
+      weekIndex: 5,
+      shortDesc: '猛火蒜酥・彈牙下酒',
+      tip: '猛火快炒酥脆龍珠與椒鹽粉，起鍋前撒滿蒜酥、辣椒圈與蔥花，夜市人氣第一名！',
+      plateColor: '#f3efe6',
+      dishImg: './assets/food/dish_weekly_squid.png',
+      steps: [
+        { role: 'aroma', name: '蒜末紅辣椒', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
+        { role: 'main', name: '彈牙酥龍珠', img: './assets/food/ing_clams.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
+        { role: 'sauce', name: '椒鹽米酒露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#78350f', shape: 'sauce', isLiquid: true, liquidColor: '#d97706' },
+        { role: 'garnish', name: '蒜酥九層塔', img: './assets/food/ing_basil.png', icon: '🌿', color: '#2b7a3d', shape: 'basil' }
+      ],
+      idealFire: 4,
+      targetToss: 3,
+      cookTime: 9.5
+    },
+    {
+      id: 'weekly_scallion_pork',
+      name: '蔥爆松阪豬',
+      price: 285,
+      unlockType: 'weekly',
+      weekIndex: 6,
+      shortDesc: '脆嫩松阪・蔥香白芝麻',
+      tip: '猛火把松阪豬兩面逼出焦脆油脂，大火下大量蔥段與芝麻醬汁快翻，肉質Q脆無敵！',
+      plateColor: '#f5efe6',
+      dishImg: './assets/food/dish_weekly_pork.png',
+      steps: [
+        { role: 'aroma', name: '爆香蔥白蒜', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
+        { role: 'main', name: '厚切松阪豬', img: './assets/food/ing_beef.png', icon: '🥩', color: '#e07a5f', cookedColor: '#9b4222', shape: 'slice' },
+        { role: 'sauce', name: '香油醬露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#5b2814', shape: 'sauce', isLiquid: true, liquidColor: '#7a3316' },
+        { role: 'garnish', name: '蔥段白芝麻', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#3ea34b', shape: 'scallion' }
+      ],
+      idealFire: 4,
+      targetToss: 3,
+      cookTime: 11
     }
   ];
 
@@ -439,15 +564,26 @@
 
   // 廚具升級（正回饋：鐵鍋加寬 PERFECT 區＋防燒焦，爐具加速熱鍋＋提升鍋氣小費）
   const WOK_UPGRADES = [
-    { level: 1, name: '家傳黑鐵圓底鍋', cost: 0, desc: '樸實耐用的台灣老黑鐵鍋，聚熱還算穩定。', heatTransfer: 1.0, nonstick: 1.0, perfectExpand: 0 },
-    { level: 2, name: '師傅手打養油鐵鍋', cost: 350, desc: '開鍋養出烏亮油膜，PERFECT 區間加寬、更不易沾鍋燒焦。', heatTransfer: 1.08, nonstick: 1.38, perfectExpand: 0.045 },
-    { level: 3, name: '夜市名攤鍛打大炒鍋', cost: 720, desc: '輕巧蓄熱極佳！大幅加寬 PERFECT 黃金區並大幅降低燒焦速度。', heatTransfer: 1.14, nonstick: 1.80, perfectExpand: 0.09 }
+    { level: 1, name: '家傳黑鐵圓底鍋', cost: 0, img: './assets/ui_wok_lv1.png', shortDesc: '經典耐用・聚熱穩定', desc: '樸實耐用的台灣老黑鐵鍋，聚熱還算穩定。', heatTransfer: 1.0, nonstick: 1.0, perfectExpand: 0 },
+    { level: 2, name: '師傅手打養油鐵鍋', cost: 350, img: './assets/ui_wok_lv2.png', shortDesc: 'PERFECT區加寬・更防焦', desc: '開鍋養出烏亮油膜，PERFECT 區間加寬、更不易沾鍋燒焦。', heatTransfer: 1.08, nonstick: 1.38, perfectExpand: 0.045 },
+    { level: 3, name: '夜市名攤鍛打大炒鍋', cost: 720, img: './assets/ui_wok_lv3.png', shortDesc: '黄金區大加寬・極不易焦', desc: '輕巧蓄熱極佳！大幅加寬 PERFECT 黃金區並大幅降低燒焦速度。', heatTransfer: 1.14, nonstick: 1.80, perfectExpand: 0.09 }
   ];
 
   const BURNER_UPGRADES = [
-    { level: 1, name: '傳統單環瓦斯爐', cost: 0, desc: '穩定親切的家常火力，小火慢煎與中火炒都順手。', power: 1.0, preheatMult: 1.0, tipBonus: 0 },
-    { level: 2, name: '雙環銅芯快炒爐', cost: 400, desc: '熱鍋速度提升 45%，炒出美味料理額外 +8% 鍋氣小費！', power: 1.08, preheatMult: 1.45, tipBonus: 0.08 },
-    { level: 3, name: '高壓噴射猛火快速爐', cost: 820, desc: '瞬間升溫免久等，完美出鍋額外 +16% 鍋氣小費！', power: 1.15, preheatMult: 1.90, tipBonus: 0.16 }
+    { level: 1, name: '傳統單環瓦斯爐', cost: 0, img: './assets/ui_burner_lv1.png', shortDesc: '穩定家常火力', desc: '穩定親切的家常火力，小火慢煎與中火炒都順手。', power: 1.0, preheatMult: 1.0, tipBonus: 0 },
+    { level: 2, name: '雙環銅芯快炒爐', cost: 400, img: './assets/ui_burner_lv2.png', shortDesc: '熱鍋 +45%・小費 +8%', desc: '熱鍋速度提升 45%，炒出美味料理額外 +8% 鍋氣小費！', power: 1.08, preheatMult: 1.45, tipBonus: 0.08 },
+    { level: 3, name: '高壓噴射猛火快速爐', cost: 820, img: './assets/ui_burner_lv3.png', shortDesc: '瞬間猛火・小費 +16%', desc: '瞬間升溫免久等，完美出鍋額外 +16% 鍋氣小費！', power: 1.15, preheatMult: 1.90, tipBonus: 0.16 }
+  ];
+
+  // 古早味夜市彈珠台：7 格食材靈感槽位
+  const PINBALL_SLOTS = [
+    { id: 'basil', name: '九層塔', img: './assets/food/ing_basil.png', icon: '🌿', color: '#4ade80', score: 65 },
+    { id: 'garlic', name: '蒜碎', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#fde68a', score: 55 },
+    { id: 'shacha', name: '沙茶', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#fbbf24', score: 75 },
+    { id: 'cilantro', name: '香菜', img: './assets/food/ing_spinach.png', icon: '🌱', color: '#86efac', score: 60 },
+    { id: 'chili', name: '辣椒', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#f87171', score: 70 },
+    { id: 'sesame', name: '麻油', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#fcd34d', score: 80 },
+    { id: 'shallot', name: '紅蔥頭', img: './assets/food/ing_ginger.png', icon: '🧅', color: '#f9a8d4', score: 65 }
   ];
 
   // 店面暖光裝飾（手繪水彩原圖＋真實經營增益 Buff）
@@ -989,8 +1125,12 @@
     DIAMOND_EXCHANGES,
     DIAMOND_DECOR_SLOTS,
     KITCHEN_UI_SKINS,
+    PINBALL_SLOTS,
     getPartPrice,
     getNightEvent,
+    getWeeklyRecipes() {
+      return RECIPES.filter((r) => r.unlockType === 'weekly').sort((a, b) => (a.weekIndex || 0) - (b.weekIndex || 0));
+    },
     getRecipe(id) {
       return RECIPES.find((r) => r.id === id);
     },

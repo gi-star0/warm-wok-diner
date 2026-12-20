@@ -290,10 +290,13 @@
 
         const favUnlocked = unlocked.filter((r) => customer.favorites.includes(r.id));
         const hiddenUnlocked = unlocked.filter((r) => r.unlockType === 'hidden');
+        const weeklyLatest = State.save.latestWeeklyRecipeId ? Data.getRecipe(State.save.latestWeeklyRecipeId) : null;
         const highPriceUnlocked = unlocked.filter((r) => r.price >= 180);
         const decorBuffs = State.getActiveDecorBuffs();
 
-        if (decorBuffs.highPriceBias > 0 && highPriceUnlocked.length > 0 && Math.random() < decorBuffs.highPriceBias) {
+        if (weeklyLatest && unlocked.some((r) => r.id === weeklyLatest.id) && Math.random() < 0.28) {
+          recipe = weeklyLatest;
+        } else if (decorBuffs.highPriceBias > 0 && highPriceUnlocked.length > 0 && Math.random() < decorBuffs.highPriceBias) {
           recipe = highPriceUnlocked[Math.floor(Math.random() * highPriceUnlocked.length)];
         } else if (hiddenUnlocked.length > 0 && Math.random() < 0.36) {
           recipe = hiddenUnlocked[Math.floor(Math.random() * hiddenUnlocked.length)];
@@ -882,6 +885,20 @@
           ctx.beginPath();
           ctx.ellipse(plateX, plateY, 32, 16, 0, 0, Math.PI * 2);
           ctx.stroke();
+
+          // 第一天新手引導：在可上菜的盤位正上方畫清晰跳動提示（避開客人對話氣泡）
+          if (window.WokDiner.State.save.night === 1 && !window.WokDiner.State.save.tutorialDone) {
+            const bob = Math.sin(time * 0.008) * 5;
+            ctx.save();
+            ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 3.5;
+            ctx.strokeText('👇 點這裡上菜！', plateX, plateY - 26 + bob);
+            ctx.fillText('👇 點這裡上菜！', plateX, plateY - 26 + bob);
+            ctx.restore();
+          }
         }
 
         Chars.drawCustomer(ctx, curX, curY, charScale, seat.customer, mood, time);

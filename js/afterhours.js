@@ -74,6 +74,16 @@
         });
       }
 
+      const pinballBtn = document.getElementById('btn-room-pinball');
+      if (pinballBtn) {
+        pinballBtn.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          if (this.callbacks.onOpenPinball) {
+            this.callbacks.onOpenPinball(window.WokDiner.State.getPendingPinballWeek() || Math.max(1, Math.floor(window.WokDiner.State.save.night / 7)));
+          }
+        });
+      }
+
       document.querySelectorAll('[data-dock]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
@@ -591,6 +601,8 @@
       document.getElementById('badge-notebook').classList.toggle('hidden', !State.hasPendingHiddenFeedback());
       const qBadge = document.getElementById('badge-quests');
       if (qBadge) qBadge.classList.toggle('hidden', !(State.hasUnclaimedQuests && State.hasUnclaimedQuests()));
+      const pbBtn = document.getElementById('btn-room-pinball');
+      if (pbBtn) pbBtn.classList.toggle('hidden', State.getPendingPinballWeek() === null);
     }
 
     _startRoomLoop() {
@@ -689,10 +701,14 @@
       const recipeRows = shopRecipes.map((r) => {
         const owned = save.unlockedRecipes.includes(r.id);
         return `
-          <div class="shop-row">
+          <div class="shop-row shop-visual-row ${owned ? 'is-equipped' : ''}">
+            <div class="shop-thumb-box dish">
+              <img src="${r.dishImg}" alt="${r.name}">
+              <span class="shop-thumb-badge">$${r.price}</span>
+            </div>
             <div class="shop-row-info">
-              <h4>${r.name}（售價 NT$ ${r.price}）</h4>
-              <p>${r.unlockDesc}</p>
+              <h4>${r.name}</h4>
+              <p class="shop-short-desc">${r.shortDesc || r.unlockDesc}</p>
             </div>
             <button class="btn-buy ${owned ? 'owned' : ''}" data-dk-recipe="${r.id}" ${owned || save.cash < r.unlockCost ? 'disabled' : ''}>
               ${owned ? '已上架' : `NT$ ${r.unlockCost}`}
@@ -703,32 +719,71 @@
 
       const nextWok = Data.WOK_UPGRADES.find((w) => w.level === save.wokLevel + 1);
       const curWok = Data.WOK_UPGRADES[save.wokLevel - 1];
+      const showWok = nextWok || curWok;
       const nextBurner = Data.BURNER_UPGRADES.find((b) => b.level === save.burnerLevel + 1);
       const curBurner = Data.BURNER_UPGRADES[save.burnerLevel - 1];
+      const showBurner = nextBurner || curBurner;
+
+      const weeklyList = Data.getWeeklyRecipes ? Data.getWeeklyRecipes() : [];
+      const pendingWk = State.getPendingPinballWeek();
+      const nightsLeft = State.getNightsUntilNextPinball();
+      const weeklyGrid = weeklyList.map((r) => {
+        const unlocked = save.unlockedRecipes.includes(r.id);
+        return `
+          <div class="weekly-mini-card ${unlocked ? 'unlocked' : 'locked'}">
+            <img src="${r.dishImg}" alt="${r.name}">
+            <span>${unlocked ? r.name : `第${r.weekIndex}週`}</span>
+          </div>
+        `;
+      }).join('');
 
       el.innerHTML = `
         <div class="ah-card">
-          <div class="ah-card-title"><span>🥬 採買新食材（解鎖菜單）</span><span style="font-size:11px;color:#fde68a;">🪙 ${save.cash}</span></div>
+          <div class="ah-card-title"><span>🥬 解鎖新菜單</span><span style="font-size:11px;color:#fde68a;">🪙 ${save.cash}</span></div>
           ${recipeRows}
         </div>
         <div class="ah-card">
-          <div class="ah-card-title"><span>🔥 灶台與大炒鍋升級</span></div>
-          <div class="shop-row">
+          <div class="ah-card-title"><span>🔥 炒鍋與爐具升級</span></div>
+          <div class="shop-row shop-visual-row">
+            <div class="shop-thumb-box equip">
+              <img src="${showWok.img}" alt="${showWok.name}">
+              <span class="shop-thumb-badge">Lv.${showWok.level}</span>
+            </div>
             <div class="shop-row-info">
-              <h4>炒鍋：${curWok.name}</h4>
-              <p>${nextWok ? `下一階「${nextWok.name}」：${nextWok.desc}` : '已達最高手打鍛造鐵鍋！'}</p>
+              <h4>${showWok.name}</h4>
+              <p class="shop-short-desc">${nextWok ? nextWok.shortDesc : '已達最高手打鍛造鐵鍋'}</p>
             </div>
             ${nextWok ? `<button class="btn-buy" id="dk-up-wok" ${save.cash < nextWok.cost ? 'disabled' : ''}>NT$ ${nextWok.cost}</button>` : '<button class="btn-buy owned" disabled>已滿級</button>'}
           </div>
-          <div class="shop-row">
+          <div class="shop-row shop-visual-row">
+            <div class="shop-thumb-box equip">
+              <img src="${showBurner.img}" alt="${showBurner.name}">
+              <span class="shop-thumb-badge">Lv.${showBurner.level}</span>
+            </div>
             <div class="shop-row-info">
-              <h4>爐具：${curBurner.name}</h4>
-              <p>${nextBurner ? `下一階「${nextBurner.name}」：${nextBurner.desc}` : '已達最高快速猛火爐！'}</p>
+              <h4>${showBurner.name}</h4>
+              <p class="shop-short-desc">${nextBurner ? nextBurner.shortDesc : '已達最高快速猛火爐'}</p>
             </div>
             ${nextBurner ? `<button class="btn-buy" id="dk-up-burner" ${save.cash < nextBurner.cost ? 'disabled' : ''}>NT$ ${nextBurner.cost}</button>` : '<button class="btn-buy owned" disabled>已滿級</button>'}
           </div>
         </div>
+        <div class="ah-card weekly-showcase-card">
+          <div class="ah-card-title">
+            <span>🔴 每週彈珠台新菜（1週1道）</span>
+            <span style="font-size:11px;color:#fde047;">${pendingWk !== null ? '可挑戰!' : `剩 ${nightsLeft} 晚`}</span>
+          </div>
+          <div class="weekly-mini-grid">${weeklyGrid}</div>
+          ${pendingWk !== null ? `<button class="btn-warm-primary" id="dk-go-pinball" style="margin-top:8px;padding:9px 12px;font-size:13px;">🔴 立刻去玩古早味夜市彈珠台！</button>` : ''}
+        </div>
       `;
+
+      const goPb = el.querySelector('#dk-go-pinball');
+      if (goPb) {
+        goPb.addEventListener('click', () => {
+          this.closeModal();
+          if (this.callbacks.onOpenPinball) this.callbacks.onOpenPinball(pendingWk);
+        });
+      }
 
       el.querySelectorAll('[data-dk-recipe]').forEach((b) => {
         b.addEventListener('click', () => {
@@ -1039,7 +1094,23 @@
         `;
       }
 
+      let pinballBanner = '';
+      const pendingWeek = State.getPendingPinballWeek();
+      if (pendingWeek !== null) {
+        const nextR = State.getNextPinballRecipe();
+        pinballBanner = `
+          <div class="ah-card weekly-pinball-banner">
+            <div class="ah-card-title"><span>🎉 滿第 ${pendingWeek} 週・夜市彈珠台登場！</span></div>
+            <p style="font-size:12.5px;color:#fef3c7;line-height:1.5;margin-bottom:8px;">
+              辛苦一週啦！去巷口玩「<b>古早味夜市彈珠台</b>」，免費無限重玩，${nextR ? `解鎖本週新菜「<b>${nextR.name}</b>」` : '領取週年大獎'}＋稀有鑽石 💎！
+            </p>
+            <button id="btn-settle-pinball" class="btn-warm-primary" style="padding:10px 12px;font-size:13.5px;">🔴 立刻去打彈珠解鎖新菜！</button>
+          </div>
+        `;
+      }
+
       el.innerHTML = `
+        ${pinballBanner}
         <div class="notebook-paper">
           <div class="nb-heading">
             <span>🏮 第 ${State.save.night} 晚營業帳本</span>
@@ -1057,6 +1128,14 @@
           ${dishesHtml}
         </div>
       `;
+
+      const pbGo = el.querySelector('#btn-settle-pinball');
+      if (pbGo) {
+        pbGo.addEventListener('click', () => {
+          this.closeModal();
+          if (this.callbacks.onOpenPinball) this.callbacks.onOpenPinball(pendingWeek);
+        });
+      }
 
       const goBtn = el.querySelector('#btn-go-notebook');
       if (goBtn) {
@@ -1108,18 +1187,22 @@
         if (!unlocked) {
           const hint = r.unlockType === 'hidden'
             ? `熟客「${Data.getCustomer(r.fromRegular).name}」常來並吃得開心後，會提供靈感解鎖`
-            : `可點擊房間右下角「模型・店面採買」進貨解鎖（NT$ ${r.unlockCost}）`;
+            : (r.unlockType === 'weekly'
+              ? `滿第 ${r.weekIndex} 週（第 ${r.weekIndex * 7} 晚）玩「古早味夜市彈珠台」解鎖！`
+              : `可點擊「食材廚具」進貨解鎖（NT$ ${r.unlockCost}）`);
           return `
-            <div class="recipe-nb-item" style="opacity:0.62;">
-              <div style="width:58px;height:58px;border-radius:10px;background:#d6c7ad;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">❓</div>
+            <div class="recipe-nb-item" style="opacity:0.66;">
+              <div style="width:58px;height:58px;border-radius:10px;background:${r.unlockType === 'weekly' ? '#fee2e2' : '#d6c7ad'};display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">${r.unlockType === 'weekly' ? '🔴' : '❓'}</div>
               <div class="recipe-nb-meta">
-                <h4>尚未收錄的私房菜</h4>
+                <h4>${r.unlockType === 'weekly' ? `第 ${r.weekIndex} 週限定新菜` : '尚未收錄的私房菜'}</h4>
                 <p>${hint}</p>
               </div>
             </div>
           `;
         }
-        const badge = r.unlockType === 'hidden' ? '<span class="tag-hidden">隱藏菜單</span>' : '';
+        const badge = r.unlockType === 'hidden'
+          ? '<span class="tag-hidden">隱藏菜單</span>'
+          : (r.unlockType === 'weekly' ? '<span class="tag-weekly">每週新菜</span>' : '');
         const stepsTxt = r.steps.map((s) => s.name).join(' → ');
         return `
           <div class="recipe-nb-item">

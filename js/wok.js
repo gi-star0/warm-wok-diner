@@ -27,7 +27,10 @@
     './assets/food/dish_caipu_egg.png', './assets/food/dish_sanbei_chicken.png',
     './assets/food/dish_kungpao_chicken.png', './assets/food/dish_ginger_clams.png',
     './assets/food/dish_pickled_beef.png', './assets/food/dish_garlic_spicy_spinach.png',
-    './assets/food/dish_basil_caipu_egg.png', './assets/food/dish_sesame_sanbei.png'
+    './assets/food/dish_basil_caipu_egg.png', './assets/food/dish_sesame_sanbei.png',
+    './assets/food/dish_weekly_tofu.png', './assets/food/dish_weekly_shrimp.png',
+    './assets/food/dish_weekly_hakka.png', './assets/food/dish_weekly_century_egg.png',
+    './assets/food/dish_weekly_squid.png', './assets/food/dish_weekly_pork.png'
   ].forEach((p) => getFoodSprite(p));
 
   class WokEngine {

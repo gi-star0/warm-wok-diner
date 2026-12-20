@@ -480,6 +480,47 @@
         this._tone(f, f, 0.36, 'triangle', 0.085, i * 0.055);
       });
     }
+
+    // ===== 古早味夜市彈珠台音效 =====
+    pinballTick(power) {
+      const f = 320 + Math.round((power || 0) * 420);
+      this._tone(f, f + 40, 0.035, 'triangle', 0.045, 0);
+    }
+
+    pinballLaunch(power) {
+      const p = Math.max(0.2, Math.min(1, power || 0.7));
+      this._tone(160, 520 + p * 220, 0.14, 'sawtooth', 0.10, 0);
+      this._noiseBurst(0.11, 'bandpass', 900, 2200, 0.10);
+    }
+
+    pinballPeg(isGold) {
+      if (isGold) {
+        this._tone(987.77, 1318.5, 0.13, 'sine', 0.09, 0);
+      } else {
+        const f = 520 + Math.random() * 240;
+        this._tone(f, f * 0.85, 0.045, 'triangle', 0.055, 0);
+      }
+    }
+
+    pinballSlot(isNew) {
+      if (isNew) {
+        this._tone(659.25, 659.25, 0.12, 'triangle', 0.11, 0);
+        this._tone(987.77, 1318.5, 0.24, 'sine', 0.12, 0.06);
+      } else {
+        this._tone(440, 523.25, 0.14, 'sine', 0.08, 0);
+      }
+    }
+
+    pinballWin() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        this._tone(f, f, 0.34, 'triangle', 0.10, i * 0.065);
+      });
+    }
+
+    pinballFail() {
+      this._tone(330, 261.63, 0.20, 'triangle', 0.09, 0);
+      this._tone(246.94, 196, 0.28, 'sine', 0.08, 0.14);
+    }
   }
 
   window.WokDiner.Audio = new SoundEngine();

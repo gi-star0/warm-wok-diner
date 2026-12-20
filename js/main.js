@@ -10,6 +10,10 @@
       this.toastTimer = null;
       this.storyQueue = [];
       this.storyOnDone = null;
+      this.coachDismissed = false;
+      this.coachCelebrateUntil = 0;
+      this.coachFirstDishServed = false;
+      this.pinballSkippedWeek = null;
 
       this.wok = new window.WokDiner.WokEngine(document.getElementById('wok-canvas'), {
         onStateChange: () => this.syncKitchenUI()
@@ -41,7 +45,18 @@
 
       this.afterHours = new window.WokDiner.AfterHoursUI({
         onSignboardChange: () => this.syncSignboards(),
-        onSleepNextNight: () => this.startNextDayFromBed()
+        onSleepNextNight: () => this.startNextDayFromBed(),
+        onOpenPinball: (weekNum) => this.openWeeklyPinball(weekNum)
+      });
+
+      this.pinball = new window.WokDiner.PinballGame(document.getElementById('pinball-canvas'), {
+        onClose: () => {
+          this.afterHours.refreshRoomHud();
+        },
+        onWinClaimed: () => {
+          this.afterHours.refreshRoomHud();
+          this.showToast('🎉 新菜已收進手寫菜譜，明晚客人就會來點喔！');
+        }
       });
 
       this._bindUI();
@@ -214,6 +229,23 @@
       document.getElementById('btn-close-shop').addEventListener('click', () => {
         this.closeShopForNight();
       });
+
+      const coachSkip = document.getElementById('btn-coach-skip');
+      if (coachSkip) {
+        coachSkip.addEventListener('click', () => {
+          this.coachDismissed = true;
+          this._clearCoachHighlights();
+          const el = document.getElementById('boss-coach');
+          if (el) el.classList.add('hidden');
+          this.syncKitchenUI();
+        });
+      }
+    }
+
+    openWeeklyPinball(weekNum) {
+      if (!this.pinball) return;
+      this.pinballSkippedWeek = weekNum;
+      this.pinball.open(weekNum);
     }
 
     playStorySequence(lines, onDone) {
@@ -381,6 +413,8 @@
       const State = window.WokDiner.State;
       const isBonus = State.isBonusDay10();
       State.resetEveningStats();
+      this.coachFirstDishServed = false;
+      this.coachCelebrateUntil = 0;
       this.wok.activeOrder = null;
       this.wok.setFire(0);
       this.wok._resetCookingMetrics();
@@ -456,6 +490,11 @@
       const State = window.WokDiner.State;
       const Audio = window.WokDiner.Audio;
       Audio.ensureContext();
+      const pendingWeek = State.getPendingPinballWeek();
+      if (pendingWeek !== null && this.pinballSkippedWeek !== pendingWeek) {
+        this.openWeeklyPinball(pendingWeek);
+        return;
+      }
       State.save.night += 1;
       State.save.tutorialDone = true;
       State.persist();
@@ -663,13 +702,14 @@
       document.getElementById('btn-plate-dish').disabled = !this.wok.activeOrder || this.wok.stepIndex < 3;
       document.getElementById('btn-trash-wok').disabled = this.wok.stepIndex === 0;
 
-      // 第一天顯示系統提示，第二天起隱藏
+      // 改用第一天「女老闆娘」螢幕實戰手把手教學，隱藏舊的純文字提示條
       const whisperWrap = document.getElementById('chef-whisper-wrap');
-      const isDay1 = State.save.night === 1;
-      whisperWrap.classList.toggle('hidden', !isDay1);
-      if (isDay1) {
+      const showLegacyWhisper = State.save.night === 1 && !this._isBossCoachActive();
+      whisperWrap.classList.toggle('hidden', !showLegacyWhisper);
+      if (showLegacyWhisper) {
         document.getElementById('chef-whisper').textContent = this.wok.getChefWhisper();
       }
+      this._updateBossCoach();
 
       this._syncTossPrompt();
       this._syncCookProgress();
@@ -799,14 +839,151 @@
           this._syncCookProgress();
           this._syncTossPrompt();
           this._syncOrderPatienceBars();
-          if (window.WokDiner.State.save.night === 1) {
+          if (window.WokDiner.State.save.night === 1 && !this._isBossCoachActive()) {
             document.getElementById('chef-whisper').textContent = this.wok.getChefWhisper();
           }
         }
+        this._updateBossCoach(now);
         this.dining.render(now);
       }
 
       requestAnimationFrame((t) => this._loop(t));
+    }
+
+    _isBossCoachActive() {
+      const State = window.WokDiner.State;
+      if (this.currentScreen !== 'play') return false;
+      if (State.save.night !== 1 || State.save.tutorialDone) return false;
+      if (this.coachDismissed) return false;
+      if (this.coachCelebrateUntil > 0) return true;
+      return !this.coachFirstDishServed;
+    }
+
+    _clearCoachHighlights() {
+      document.querySelectorAll('.coach-pulse-target').forEach((el) => {
+        el.classList.remove('coach-pulse-target');
+      });
+    }
+
+    _getCoachPortraitSrc() {
+      const p = window.WokDiner.State.save.protagonist || {};
+      const cust = window.WokDiner.Data.PROTAGONIST_CUSTOMIZATION || {};
+      if (p.top && p.top.startsWith('set_')) {
+        const t = (cust.tops || []).find((x) => x.id === p.top);
+        if (t && t.femaleFullSprite) return t.femaleFullSprite;
+      }
+      const hs = (cust.femaleHairStyles || []).find((x) => x.id === p.hairStyle);
+      return (hs && hs.sprite) || './assets/char_protag_female.png';
+    }
+
+    _updateBossCoach(nowOpt) {
+      const box = document.getElementById('boss-coach');
+      if (!box) return;
+      const now = nowOpt || performance.now();
+      const State = window.WokDiner.State;
+      const storyOpen = !document.getElementById('story-overlay').classList.contains('hidden');
+
+      // 偵測第一盤菜是否已經順利送到客人手中
+      if (!this.coachFirstDishServed && State.save.night === 1) {
+        const anyServed = this.dining.seats.some((s) => s && (s.phase === 'seeing' || s.phase === 'eating' || s.phase === 'feedback'))
+          || State.evening.servedCount > 0;
+        if (anyServed) {
+          this.coachFirstDishServed = true;
+          this.coachCelebrateUntil = now + 3400;
+        }
+      }
+      if (this.coachCelebrateUntil > 0 && now > this.coachCelebrateUntil) {
+        this.coachCelebrateUntil = 0;
+      }
+
+      if (!this._isBossCoachActive() || storyOpen) {
+        box.classList.add('hidden');
+        this._clearCoachHighlights();
+        return;
+      }
+
+      const portrait = document.getElementById('coach-portrait');
+      const src = this._getCoachPortraitSrc();
+      if (portrait && portrait.getAttribute('src') !== src) portrait.src = src;
+
+      const stepEl = document.getElementById('coach-step-badge');
+      const textEl = document.getElementById('coach-text');
+      let stepLabel = '';
+      let msg = '';
+      let targetEl = null;
+      let pos = 'pos-top';
+
+      if (this.coachCelebrateUntil > 0) {
+        stepLabel = '老闆娘認證 ✨';
+        msg = '做得超棒！看客人開心的表情～後面就交給妳自由發揮囉！';
+        pos = 'pos-top';
+      } else if (this.dining.readyTray.length > 0) {
+        if (this.activeView === 'kitchen') {
+          stepLabel = '教學 7/8';
+          msg = '菜出鍋啦！快點底部「外場・吧台」去端給客人吧！';
+          targetEl = document.getElementById('tab-dining');
+          pos = 'pos-top';
+        } else {
+          stepLabel = '教學 8/8';
+          const selected = this.dining.selectedTrayId;
+          if (!selected) {
+            msg = '先點一下出餐口的盤子，再點客人座位上菜！';
+            targetEl = document.querySelector('#serving-tray [data-tray-id]');
+          } else {
+            msg = '最後一步！輕點盤位上方「👇 點這裡上菜！」把熱炒端給客人吧！';
+          }
+          pos = 'pos-bottom';
+        }
+      } else if (!this.wok.activeOrder) {
+        stepLabel = '準備開灶';
+        msg = '歡迎開張！客人正在推門進來，稍微等一下下喔～';
+        pos = 'pos-top';
+      } else if (this.activeView === 'dining') {
+        stepLabel = '教學 1/8';
+        msg = '有客人點單囉！快切回「內場・掌勺」開火炒菜吧！';
+        targetEl = document.getElementById('tab-kitchen');
+        pos = 'pos-top';
+      } else if (this.wok.fireLevel === 0) {
+        const ideal = this.wok.activeOrder.recipe.idealFire || 3;
+        stepLabel = '教學 1/8';
+        msg = `先按下方「${['關','小火','中火','大火','猛火'][ideal]}」開火熱鍋吧！`;
+        targetEl = document.querySelector(`.fire-btn[data-fire="${ideal}"]`);
+        pos = 'pos-top';
+      } else if (this.wok.stepIndex < 4) {
+        const sIdx = this.wok.stepIndex;
+        const stepObj = this.wok.activeOrder.recipe.steps[sIdx];
+        stepLabel = `教學 ${2 + sIdx}/8`;
+        if (stepObj && stepObj.isLiquid) {
+          msg = `點亮起的第 ${sIdx + 1} 碗「${stepObj.name}」，會繞 3 圈淋下去喔！`;
+        } else {
+          msg = `點亮起的第 ${sIdx + 1} 碗「${stepObj ? stepObj.name : '食材'}」下鍋！`;
+        }
+        targetEl = document.querySelector(`#bowl-rack [data-step-idx="${sIdx}"]`);
+        pos = 'pos-top';
+      } else {
+        const ps = this.wok.getProgressState();
+        if (ps.inPerfect || ps.overcooked) {
+          stepLabel = '教學 6/8';
+          msg = ps.inPerfect
+            ? '✨ 進到金色 PERFECT 區啦！快按「起鍋」裝盤！'
+            : '⚠️ 快焦了！趕快按「起鍋」救回這道菜！';
+          targetEl = document.getElementById('btn-plate-dish');
+          pos = 'pos-top';
+        } else {
+          stepLabel = '教學 5/8';
+          msg = '在鍋內畫圈攪拌，再點「翻鍋」（或向上滑）逼出鍋氣！';
+          targetEl = document.getElementById('btn-toss-assist');
+          pos = 'pos-top';
+        }
+      }
+
+      box.classList.remove('hidden', 'pos-top', 'pos-bottom');
+      box.classList.add(pos);
+      if (stepEl && stepEl.textContent !== stepLabel) stepEl.textContent = stepLabel;
+      if (textEl && textEl.textContent !== msg) textEl.textContent = msg;
+
+      this._clearCoachHighlights();
+      if (targetEl) targetEl.classList.add('coach-pulse-target');
     }
   }
 
