@@ -2771,3 +2771,370 @@ html, body {
   from { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
   to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
+
+/* =====================================================================
+   手繪暖木羊皮紙 UI 全面改版（對齊參考圖：日曆＋雙貨幣＋待辦任務＋4 大木質快捷列）
+   ===================================================================== */
+
+/* 遊戲中頂部雙貨幣列 */
+.hud-currency-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(64, 37, 19, 0.96), rgba(40, 22, 11, 0.96));
+  border: 1.5px solid rgba(212, 160, 88, 0.65);
+  color: #fff6e2;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hud-currency-pill img {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+}
+.hud-currency-pill.gem {
+  border-color: rgba(125, 211, 252, 0.72);
+  color: #e0f2fe;
+}
+#top-hud {
+  background: linear-gradient(180deg, rgba(78, 46, 24, 0.97), rgba(46, 26, 13, 0.95));
+  border-bottom: 2px solid rgba(202, 146, 76, 0.55);
+}
+
+/* 休息室頂部 HUD */
+#room-topbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 25;
+  pointer-events: none;
+}
+#room-topbar > * {
+  pointer-events: auto;
+}
+
+/* 左上撕頁日曆 */
+.room-calendar-badge {
+  position: relative;
+  min-width: 116px;
+  background: linear-gradient(180deg, #fff5e1 0%, #f1dcb8 100%);
+  border: 2.5px solid #6b3d1e;
+  border-radius: 11px;
+  box-shadow: 0 5px 14px rgba(18, 9, 4, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  padding: 9px 11px 7px;
+  transform: rotate(-1.5deg);
+}
+.room-calendar-badge .cal-rings {
+  position: absolute;
+  top: -7px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+}
+.room-calendar-badge .cal-rings i {
+  width: 8px;
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #9a6035, #522d14);
+  border: 1.5px solid #301909;
+  display: block;
+}
+.cal-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+}
+.cal-month {
+  font-family: "Noto Serif TC", serif;
+  font-size: 16px;
+  font-weight: 900;
+  color: #7c2d12;
+}
+.cal-night {
+  font-family: "Noto Serif TC", serif;
+  font-size: 16px;
+  font-weight: 900;
+  color: #3a2010;
+}
+
+/* 右上雙貨幣與圓形木質鈕 */
+.room-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+.room-currency-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cozy-currency-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, rgba(84, 50, 26, 0.96), rgba(48, 27, 13, 0.96));
+  border: 2px solid #c99652;
+  border-radius: 99px;
+  padding: 2px 11px 2px 3px;
+  color: #fff6e3;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 224, 168, 0.35);
+  white-space: nowrap;
+}
+.cozy-currency-pill img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+.cozy-currency-pill.gem {
+  border-color: #7dd3fc;
+  color: #e0f2fe;
+}
+.cozy-currency-pill.sm {
+  font-size: 11.5px;
+  padding: 1px 8px 1px 2px;
+  gap: 3px;
+}
+.cozy-currency-pill.sm img {
+  width: 19px;
+  height: 19px;
+}
+
+.room-utility-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.room-round-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(180deg, #6f4222, #432512);
+  border: 1.8px solid #d4a35e;
+  border-radius: 99px;
+  padding: 4px 8px 4px 10px;
+  color: #fff3da;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+  cursor: pointer;
+}
+.room-round-btn:active {
+  transform: scale(0.95);
+}
+.room-round-btn .r-ico {
+  font-style: normal;
+  font-size: 13px;
+  background: rgba(255, 232, 185, 0.16);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 左上角「待辦任務」手繪捲軸 */
+.room-quest-btn {
+  position: absolute;
+  left: 10px;
+  top: 72px;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+.room-quest-btn img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  transition: transform 0.18s ease;
+}
+.room-quest-btn:hover img,
+.room-quest-btn:active img {
+  transform: scale(1.08);
+}
+.room-quest-btn .quest-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff4dd;
+  text-shadow: 0 1px 4px #1f1108, 0 0 6px #1f1108;
+  background: rgba(58, 32, 15, 0.85);
+  border: 1px solid rgba(212, 163, 94, 0.6);
+  border-radius: 99px;
+  padding: 1px 8px;
+}
+.quest-badge-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #fff7e6;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+  animation: pulseDot 1.3s ease-in-out infinite;
+}
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+
+/* 懸掛暖木說明牌 */
+.room-wood-ribbon {
+  position: absolute;
+  top: 112px;
+  left: 54%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: linear-gradient(180deg, #6e4120 0%, #442510 100%);
+  border: 2px solid #c99450;
+  border-radius: 10px;
+  padding: 5px 12px;
+  color: #ffefd0;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 224, 178, 0.25);
+  pointer-events: none;
+}
+
+/* 羊皮紙互動熱點標籤 & 暖木床牌 */
+.room-hotspot {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.hs-mirror { left: 6%;  top: 23%; width: 36%; height: 27%; }
+.hs-desk   { left: 48%; top: 24%; width: 41%; height: 25%; }
+.hs-model  { left: 47%; top: 50%; width: 36%; height: 18%; align-items: flex-start; padding-top: 4px; padding-bottom: 0; }
+.hs-bed    { left: 2%;  top: 56%; width: 48%; height: 27%; }
+
+.hs-tag.hs-parchment {
+  background: linear-gradient(180deg, #fff8ea 0%, #f1dec0 100%);
+  color: #3d2210;
+  border: 2px solid #8a562c;
+  border-radius: 11px;
+  font-family: "Noto Serif TC", serif;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 5px 11px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 #ffffff;
+}
+.hs-tag.hs-tag-bed {
+  background: linear-gradient(180deg, #9c6232 0%, #643717 100%);
+  color: #fff6e0;
+  border: 2px solid #e0b068;
+  border-radius: 11px;
+  font-family: "Noto Serif TC", serif;
+  font-weight: 800;
+  font-size: 12.5px;
+  padding: 6px 13px;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 224, 168, 0.35);
+}
+
+/* 底部暖木 4 大手繪圖示快捷列（高度還原參考圖） */
+.room-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 76px;
+  z-index: 28;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  padding: 0 6px 8px;
+  background: linear-gradient(180deg, #a86c3b 0%, #6c3f1d 42%, #4a2811 100%);
+  border-top: 3px solid #d9a460;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 228, 178, 0.38);
+}
+.dock-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.dock-btn img {
+  width: 58px;
+  height: 58px;
+  margin-top: -22px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(18, 9, 4, 0.65));
+  transition: transform 0.16s ease;
+}
+.dock-btn span {
+  font-family: "Noto Serif TC", serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff2d6;
+  text-shadow: 0 1px 3px #2b1407;
+  white-space: nowrap;
+}
+.dock-btn:active img,
+.dock-btn:hover img {
+  transform: translateY(-4px) scale(1.06);
+}
+
+/* 2D 店面工坊雙貨幣與 5 分頁 */
+.dio-currency-pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dio-tabs-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.dio-tabs-5 .dio-tab {
+  font-size: 11px;
+  padding: 7px 2px;
+  white-space: nowrap;
+}
+.btn-buy.btn-gem {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  border-color: #bae6fd;
+  color: #f0f9ff;
+}
+.btn-buy.btn-gem:disabled {
+  opacity: 0.45;
+}
+.quest-row {
+  align-items: center;
+}
+.room-guide-pill {
+  display: none;
+}
+
+/* 確保休息室彈窗（帳單／待辦任務／筆記本）層級高於快捷列與任務捲軸 */
+#ah-modal,
+.ah-modal {
+  z-index: 60;
+}
