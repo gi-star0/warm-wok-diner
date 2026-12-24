@@ -130,7 +130,19 @@
                 </div>
               </div>
 
-              <div id="active-dish-plaque" class="active-dish-plaque hidden">正在製作：—</div>
+              <div id="active-dish-plaque" class="active-dish-plaque hidden">
+                <div id="active-dish-title" class="active-dish-title">正在製作：—</div>
+                <div id="dish-recipe-strip" class="dish-recipe-strip"></div>
+              </div>
+              <!-- LV.30 技能：小幫手神助攻遞料（點一下直接入鍋） -->
+              <button type="button" id="helper-hand-pass" class="helper-hand-pass hidden" aria-label="接過小幫手遞來的食材">
+                <span class="hhp-bubble">接著下這個！</span>
+                <div class="hhp-plate-stage">
+                  <img class="hhp-hand-svg" src="./assets/ui_helper_hand.svg" alt="">
+                  <img id="hhp-ing-img" class="hhp-ing-img" src="" alt="">
+                </div>
+                <span id="hhp-ing-name" class="hhp-ing-name">—</span>
+              </button>
               <div id="swipe-hint-pill" class="hidden">🔥 趁熱向上滑動翻鍋！</div>
               <!-- 精簡版菜譜浮動提示卡（不擋炒鍋） -->
               <div id="mini-recipe-card" class="mini-recipe-card hidden">
@@ -636,6 +648,7 @@
               <div class="dev-btn-grid">
                 <button type="button" class="btn-buy" data-dev-act="pinball">開夜市彈珠台</button>
                 <button type="button" class="btn-buy" data-dev-act="worry">開煩惱聊天</button>
+                <button type="button" class="btn-buy" data-dev-act="cycleskin">切換內場皮膚</button>
                 <button type="button" class="btn-buy" data-dev-act="endnight">結束今晚進休息室</button>
               </div>
             </div>
