@@ -160,18 +160,13 @@
               </div>
 
               <div id="kitchen-bottom-deck">
-                <!-- 可收合三分類食材盤（醬料／海鮮肉類／蔬菜/配料） -->
+                <!-- 可收合四分類具象化備料檯（醬料／爆香辛料／肉蛋海鮮／青菜配料） -->
                 <div id="pantry-panel" class="pantry-panel">
-                  <div class="pantry-tab-row">
-                    <div class="pantry-tabs" role="tablist">
-                      <button type="button" class="pantry-tab active" data-pcat="sauce" role="tab">🫙 醬料</button>
-                      <button type="button" class="pantry-tab" data-pcat="protein" role="tab">🥩 海鮮肉類</button>
-                      <button type="button" class="pantry-tab" data-pcat="veggie" role="tab">🥬 蔬菜/配料</button>
-                    </div>
-                    <div class="pantry-top-actions">
-                      <button type="button" id="btn-mini-recipe" class="pantry-mini-btn">📖 查看食譜</button>
-                      <button type="button" id="btn-pantry-collapse" class="pantry-mini-btn pantry-col-btn" aria-label="收合或展開食材盤">▼</button>
-                    </div>
+                  <div class="pantry-tabs pantry-tabs-4" role="tablist">
+                    <button type="button" class="pantry-tab active" data-pcat="sauce" role="tab">🫙 醬料</button>
+                    <button type="button" class="pantry-tab" data-pcat="aroma" role="tab">🧄 爆香辛料</button>
+                    <button type="button" class="pantry-tab" data-pcat="protein" role="tab">🥩 肉蛋海鮮</button>
+                    <button type="button" class="pantry-tab" data-pcat="veggie" role="tab">🥬 青菜配料</button>
                   </div>
                   <div id="pantry-body" class="pantry-body">
                     <div class="pantry-status-row">
@@ -183,9 +178,15 @@
                           <span class="pslot"></span><span class="pslot"></span><span class="pslot"></span><span class="pslot"></span>
                         </div>
                         <span id="pantry-count" class="pantry-count">0/4</span>
+                        <button type="button" id="btn-mini-recipe" class="pantry-mini-btn">📖 食譜</button>
+                        <button type="button" id="btn-pantry-collapse" class="pantry-mini-btn pantry-col-btn" aria-label="收合或展開備料檯">▼</button>
                       </div>
                     </div>
-                    <div id="pantry-grid" class="pantry-grid"></div>
+                    <div id="pantry-scene" class="pantry-scene" data-scene="sauce">
+                      <div id="pantry-scene-bg" class="pantry-scene-bg"></div>
+                      <span id="pantry-scene-tag" class="pantry-scene-tag">木質調味瓶架</span>
+                      <div id="pantry-props" class="pantry-props"></div>
+                    </div>
                   </div>
                 </div>
                 <div id="wok-actions">
@@ -251,7 +252,7 @@
           </div>
         </div>
 
-        <!-- 底部平滑變色滑動開關（中央附「⏸ 暫停」膠囊） -->
+        <!-- 底部平滑變色雙欄滑動開關 -->
         <nav id="bottom-tabs" aria-label="視角切換滑動開關">
           <div id="view-switch" class="view-switch state-kitchen" role="tablist">
             <div id="view-switch-thumb" aria-hidden="true"></div>
@@ -260,9 +261,6 @@
               <span class="tab-label">內場・掌勺</span>
               <span id="badge-kitchen" class="tab-badge hidden"></span>
             </button>
-            <button id="btn-play-pause" class="switch-pause-btn" type="button" aria-label="暫停或繼續遊戲">
-              <span>⏸ 暫停</span>
-            </button>
             <button id="tab-dining" class="switch-side" data-view="dining" role="tab" aria-selected="false">
               <span class="tab-icon">🏮</span>
               <span class="tab-label">外場・吧台</span>
@@ -270,16 +268,6 @@
             </button>
           </div>
         </nav>
-
-        <!-- 遊戲暫停遮罩 -->
-        <div id="pause-overlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-label="遊戲暫停">
-          <div class="pause-card">
-            <div class="pause-icon">⏸</div>
-            <h3>休息喘口氣</h3>
-            <p>爐火與客人耐心都已暫停計時囉。</p>
-            <button id="btn-resume-play" type="button" class="btn-warm-primary">▶ 繼續營業</button>
-          </div>
-        </div>
       </section>
 
       <!-- 3. 打烊後互動休息室場景（還原手繪暖木羊皮紙 UI：日曆＋雙貨幣＋待辦任務＋4 大木質快捷列） -->
@@ -584,7 +572,7 @@
       <div id="settings-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="音樂與音效設定">
         <div class="ah-modal-card">
           <header class="ah-modal-header">
-            <h3>⚙️ 聲音與復古收音機設定</h3>
+            <h3>⚙️ 聲音與復古收音機設定 <span id="settings-pause-badge" class="settings-pause-badge hidden">已暫停</span></h3>
             <button id="btn-settings-close" class="btn-modal-close" aria-label="關閉設定">✕</button>
           </header>
           <div class="ah-scroll">
