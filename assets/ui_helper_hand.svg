@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 96" fill="none">
+  <defs>
+    <linearGradient id="sleeve" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b5a7a"/>
+      <stop offset="100%" stop-color="#22364d"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbd9bd"/>
+      <stop offset="100%" stop-color="#e5ae87"/>
+    </linearGradient>
+    <linearGradient id="plateRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffaf0"/>
+      <stop offset="100%" stop-color="#e8d6b8"/>
+    </linearGradient>
+    <radialGradient id="plateGlow" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- 盤面柔光 -->
+  <ellipse cx="48" cy="36" rx="44" ry="26" fill="url(#plateGlow)"/>
+  <!-- 小手從右邊伸進來 -->
+  <!-- 手腕／袖子 -->
+  <path d="M96 52 L130 46 L130 82 L94 78 Z" fill="url(#sleeve)" stroke="#2a1d14" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M96 52 L106 50 L105 80 L94 78 Z" fill="#f3e6cf" stroke="#2a1d14" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- 手掌托住小陶碟 -->
+  <path d="M97 57 C88 53 76 53 64 56 L42 62 C36 64 36 72 44 73 L66 72 C74 75 88 76 96 73 Z" fill="url(#skin)" stroke="#3d2415" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- 溫暖指節 -->
+  <path d="M35 61 C30 61 28 66 34 68 L48 69" fill="url(#skin)" stroke="#3d2415" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M39 53 C31 53 26 57 32 61 L44 62" fill="url(#skin)" stroke="#3d2415" stroke-width="2.1" stroke-linecap="round"/>
+  <!-- 米白復古小陶碟 -->
+  <ellipse cx="48" cy="54" rx="40" ry="14" fill="#d9c09b" stroke="#4a2e19" stroke-width="2.5"/>
+  <ellipse cx="48" cy="48" rx="42" ry="15" fill="url(#plateRim)" stroke="#4a2e19" stroke-width="2.5"/>
+  <ellipse cx="48" cy="47.5" rx="31" ry="9.5" fill="#fffdf7" stroke="#c8ab80" stroke-width="1.6"/>
+  <!-- 陶碟藍色復古細圈 -->
+  <ellipse cx="48" cy="48" rx="36.5" ry="12" fill="none" stroke="#6b8ba4" stroke-width="1.2" opacity="0.55"/>
+  <!-- 大拇指搭在碟緣 -->
+  <path d="M84 56 C86 48 80 42 73 45 C68 47 68 53 74 56" fill="url(#skin)" stroke="#3d2415" stroke-width="2.3" stroke-linecap="round"/>
+</svg>
