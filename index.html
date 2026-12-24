@@ -160,12 +160,12 @@
               </div>
 
               <div id="kitchen-bottom-deck">
-                <!-- 可收合四分類具象化備料檯（醬料／爆香辛料／肉蛋海鮮／青菜配料） -->
+                <!-- 可收合四分類具象化備料檯（依菜譜順序：爆香辛料 → 肉蛋海鮮 → 醬料 → 青菜配料） -->
                 <div id="pantry-panel" class="pantry-panel">
                   <div class="pantry-tabs pantry-tabs-4" role="tablist">
-                    <button type="button" class="pantry-tab active" data-pcat="sauce" role="tab">🫙 醬料</button>
-                    <button type="button" class="pantry-tab" data-pcat="aroma" role="tab">🧄 爆香辛料</button>
+                    <button type="button" class="pantry-tab active" data-pcat="aroma" role="tab">🧄 爆香辛料</button>
                     <button type="button" class="pantry-tab" data-pcat="protein" role="tab">🥩 肉蛋海鮮</button>
+                    <button type="button" class="pantry-tab" data-pcat="sauce" role="tab">🫙 醬料</button>
                     <button type="button" class="pantry-tab" data-pcat="veggie" role="tab">🥬 青菜配料</button>
                   </div>
                   <div id="pantry-body" class="pantry-body">
@@ -182,9 +182,9 @@
                         <button type="button" id="btn-pantry-collapse" class="pantry-mini-btn pantry-col-btn" aria-label="收合或展開備料檯">▼</button>
                       </div>
                     </div>
-                    <div id="pantry-scene" class="pantry-scene" data-scene="sauce">
+                    <div id="pantry-scene" class="pantry-scene" data-scene="aroma">
                       <div id="pantry-scene-bg" class="pantry-scene-bg"></div>
-                      <span id="pantry-scene-tag" class="pantry-scene-tag">木質調味瓶架</span>
+                      <span id="pantry-scene-tag" class="pantry-scene-tag">老木砧板切料檯</span>
                       <div id="pantry-props" class="pantry-props"></div>
                     </div>
                   </div>
@@ -411,15 +411,6 @@
               </div>
             </div>
             <div id="pass-body" class="pass-body"></div>
-            <div class="pass-footer">
-              <div class="pass-footer-left">
-                <button id="btn-pass-claim-one" class="pass-btn-wood" type="button">領取</button>
-              </div>
-              <div class="pass-footer-right">
-                <span id="pass-claimable-hint" class="pass-claim-hint">當前可領取獎勵：0</span>
-                <button id="btn-pass-claim-all" class="pass-btn-red" type="button">一鍵領取</button>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -506,31 +497,31 @@
           <div class="guide-flip-stage">
             <div class="guide-page active" data-gpage="0">
               <div class="gp-shot-wrap">
-                <img src="./assets/guide_real_1.jpg" alt="實際畫面：看點單與開火熱鍋">
+                <img src="./assets/guide_real_1.jpg" alt="實際畫面：木質點單夾板與開火熱鍋">
                 <span class="gp-step-badge">第 1 頁・看點單與開火</span>
-                <span class="gp-callout" style="top:14%;left:8%;">① 上方客人點單</span>
-                <span class="gp-callout" style="bottom:28%;right:8%;">② 選理想火力</span>
+                <span class="gp-callout" style="top:14%;left:8%;">① 上方夾板點單</span>
+                <span class="gp-callout" style="bottom:36%;right:6%;">② 選理想火力</span>
               </div>
-              <p class="gp-caption">看上方點單氣泡，按下「小火～猛火」開火熱鍋（關火不會熟喔！）。</p>
+              <p class="gp-caption">看上方木夾板手寫點單，按下「小火～猛火」開火熱鍋；開右上「設定」會自動暫停喔！</p>
             </div>
 
             <div class="guide-page" data-gpage="1">
               <div class="gp-shot-wrap">
-                <img src="./assets/guide_real_2.jpg" alt="實際畫面：依序下料與液體繞圈">
-                <span class="gp-step-badge">第 2 頁・依序下 4 碗備料</span>
-                <span class="gp-callout" style="bottom:24%;left:10%;">③ 依序點 1→2→3→4</span>
+                <img src="./assets/guide_real_2.jpg" alt="實際畫面：四分類具象化備料檯">
+                <span class="gp-step-badge">第 2 頁・依菜譜順序備料</span>
+                <span class="gp-callout" style="bottom:28%;left:8%;">③ 爆香→肉蛋→醬料→青菜</span>
               </div>
-              <p class="gp-caption">按順序點亮起的 4 碗備料；蛋液與醬汁會繞 3 圈均勻淋進大炒鍋！</p>
+              <p class="gp-caption">分頁已照菜譜順序排好！直接點檯面上的具象化食材下鍋，醬汁與蛋液會繞 3 圈淋下去！</p>
             </div>
 
             <div class="guide-page" data-gpage="2">
               <div class="gp-shot-wrap">
-                <img src="./assets/guide_real_3.jpg" alt="實際畫面：攪拌翻鍋抓 PERFECT 起鍋">
+                <img src="./assets/guide_real_3.jpg" alt="實際畫面：火候進度條與鍋緣光暈">
                 <span class="gp-step-badge">第 3 頁・翻鍋抓 PERFECT</span>
-                <span class="gp-callout" style="top:24%;left:12%;">④ 進金色區起鍋</span>
-                <span class="gp-callout" style="bottom:16%;left:12%;">🌀 鍋內攪拌＋翻鍋</span>
+                <span class="gp-callout" style="top:28%;left:10%;">④ 進金色區起鍋</span>
+                <span class="gp-callout" style="bottom:12%;left:10%;">🔥 翻鍋・起鍋</span>
               </div>
-              <p class="gp-caption">手指在鍋內畫圈攪拌並上滑翻鍋，指針一進金色 <b>PERFECT</b> 區就按「起鍋」！</p>
+              <p class="gp-caption">鍋內畫圈攪拌並點「翻鍋」（或上滑），鍋緣亮起金翠光、指針進 <b>PERFECT</b> 區就立刻起鍋！</p>
             </div>
 
             <div class="guide-page" data-gpage="3">
@@ -540,7 +531,7 @@
                 <span class="gp-callout" style="top:30%;right:10%;">⑤ 點盤再點客人</span>
                 <span class="gp-callout" style="bottom:8%;right:10%;">底部滑動切外場</span>
               </div>
-              <p class="gp-caption">切換至「外場・吧台」，選盤子再輕點對應客人上菜，油亮好味會爆小費！</p>
+              <p class="gp-caption">滑動切換至「外場・吧台」，選好盤子再輕點對應客人座位上菜，油亮好味會爆小費！</p>
             </div>
 
             <div class="guide-page" data-gpage="4">
