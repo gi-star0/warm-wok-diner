@@ -19,7 +19,7 @@
       night: 1,
       cash: 150,
       gems: 3,
-      unlockedRecipes: ['scallion_beef', 'shacha_spinach', 'caipu_egg'],
+      unlockedRecipes: ['scallion_beef'],
       wokLevel: 1,
       burnerLevel: 1,
       unlockedDecor: [],
@@ -862,6 +862,21 @@
     getUnlockedRecipeObjects() {
       const Data = window.WokDiner.Data;
       return this.save.unlockedRecipes.map((id) => Data.getRecipe(id)).filter(Boolean);
+    }
+
+    // 依營業天數逐一自動解鎖菜譜（第 2 天沙茶空心菜、第 3 天古早味菜脯蛋）
+    checkDailyRecipeUnlocks() {
+      const Data = window.WokDiner.Data;
+      const n = this.save.night || 1;
+      const newlyUnlocked = [];
+      (Data.RECIPES || []).forEach((r) => {
+        if (r.unlockType === 'day' && (r.unlockDay || 99) <= n && !this.save.unlockedRecipes.includes(r.id)) {
+          this.save.unlockedRecipes.push(r.id);
+          newlyUnlocked.push(r);
+        }
+      });
+      if (newlyUnlocked.length > 0) this.persist();
+      return newlyUnlocked;
     }
 
     hasPendingHiddenFeedback() {

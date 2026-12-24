@@ -1416,7 +1416,7 @@
       const unlockedList = Data.RECIPES.filter((r) => State.save.unlockedRecipes.includes(r.id));
       const lockedList = Data.RECIPES.filter((r) => !State.save.unlockedRecipes.includes(r.id));
       const list = this.recipeBookTab === 'unlocked' ? unlockedList : lockedList;
-      const pageSize = 4;
+      const pageSize = 3;
       const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
       this.recipeBookPage = Math.max(0, Math.min(totalPages - 1, this.recipeBookPage));
       const slice = list.slice(this.recipeBookPage * pageSize, (this.recipeBookPage + 1) * pageSize);
@@ -1425,17 +1425,19 @@
         ? '<p style="font-size:12.5px;color:#785337;text-align:center;padding:18px 0;">全部菜色都已收進妳的菜譜裡囉！</p>'
         : slice.map((r) => {
           if (this.recipeBookTab === 'locked') {
-            const hint = r.unlockType === 'hidden'
-              ? `熟客「${Data.getCustomer(r.fromRegular).name}」吃開心會分享`
-              : (r.unlockType === 'weekly'
-                ? `第 ${r.weekIndex * 7} 晚夜市彈珠台解鎖`
-                : `食材廚具進貨 NT$ ${r.unlockCost}`);
+            const hint = r.unlockType === 'day'
+              ? `營業滿第 ${r.unlockDay} 天自動解鎖（或 3 靈感碎片搶先解鎖）`
+              : (r.unlockType === 'hidden'
+                ? `熟客「${Data.getCustomer(r.fromRegular).name}」吃開心會分享`
+                : (r.unlockType === 'weekly'
+                  ? `第 ${r.weekIndex * 7} 晚夜市彈珠台解鎖`
+                  : `食材廚具進貨 NT$ ${r.unlockCost}`));
             const canShard = shards >= 3;
             return `
               <div class="recipe-nb-item">
                 <img class="silhouette-img" src="${r.dishImg}" alt="未解鎖菜譜">
                 <div class="recipe-nb-meta" style="flex:1;min-width:0;">
-                  <h4>靈感剪影・${r.unlockType === 'weekly' ? `第${r.weekIndex}週新菜` : '私房秘方'}</h4>
+                  <h4>靈感剪影・${r.unlockType === 'day' ? `第${r.unlockDay}天菜色` : (r.unlockType === 'weekly' ? `第${r.weekIndex}週新菜` : '私房秘方')}</h4>
                   <p>${hint}</p>
                   <button type="button" class="btn-buy" data-shard-unlock="${r.id}" style="margin-top:4px;min-height:30px;padding:4px 9px;font-size:11px;" ${canShard ? '' : 'disabled'}>✨ 3 靈感碎片解鎖</button>
                 </div>

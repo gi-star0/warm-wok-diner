@@ -16,7 +16,6 @@
       this.pinballSkippedWeek = null;
       this.pantryCategory = 'sauce';
       this.pantryCollapsed = false;
-      this.isPaused = false;
 
       this.wok = new window.WokDiner.WokEngine(document.getElementById('wok-canvas'), {
         onStateChange: () => this.syncKitchenUI(),
@@ -93,7 +92,7 @@
       const startBtn = document.getElementById('btn-start-game');
       const resetBtn = document.getElementById('btn-reset-save');
       const syncResetBtn = () => {
-        const isFresh = State.save.night === 1 && !State.save.characterCreated && State.save.cash === 150 && State.save.unlockedRecipes.length === 3;
+        const isFresh = State.save.night === 1 && !State.save.characterCreated && State.save.cash === 150 && State.save.unlockedRecipes.length === 1;
         resetBtn.classList.toggle('hidden', isFresh);
       };
       if (State.save.night > 1 || State.save.characterCreated) {
@@ -179,6 +178,9 @@
       const openSettings = () => {
         Audio.ensureContext();
         this._syncAudioSettings();
+        const badge = document.getElementById('settings-pause-badge');
+        if (badge) badge.classList.toggle('hidden', this.currentScreen !== 'play');
+        if (this.currentScreen === 'play') Audio.updateCookingLoop(0, 0, 0, false);
         settingsModal.classList.remove('hidden');
       };
       document.getElementById('btn-settings').addEventListener('click', openSettings);
@@ -324,36 +326,6 @@
       }
       if (mrcClose && mrcCard) {
         mrcClose.addEventListener('click', () => mrcCard.classList.add('hidden'));
-      }
-
-      // 暫停／繼續營業按鈕
-      const pauseBtn = document.getElementById('btn-play-pause');
-      const resumeBtn = document.getElementById('btn-resume-play');
-      const setPaused = (val) => {
-        this.isPaused = Boolean(val);
-        const ov = document.getElementById('pause-overlay');
-        if (ov) ov.classList.toggle('hidden', !this.isPaused);
-        if (pauseBtn) {
-          pauseBtn.innerHTML = this.isPaused ? '<span>▶ 繼續</span>' : '<span>⏸ 暫停</span>';
-          pauseBtn.classList.toggle('is-paused', this.isPaused);
-        }
-        if (window.WokDiner.Audio) {
-          window.WokDiner.Audio.updateCookingLoop(this.isPaused ? 0 : this.wok.fireLevel, this.wok.oilTemp, 0, !this.isPaused && this.activeView === 'kitchen');
-        }
-      };
-      this.setPaused = setPaused;
-      if (pauseBtn) {
-        pauseBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          Audio.ensureContext();
-          setPaused(!this.isPaused);
-        });
-      }
-      if (resumeBtn) {
-        resumeBtn.addEventListener('click', () => {
-          Audio.ensureContext();
-          setPaused(false);
-        });
       }
 
       // 開發測試與跳天面板（設定頁按鈕＋Ctrl+Shift+D）
@@ -523,13 +495,16 @@
     _renderPantry() {
       const State = window.WokDiner.State;
       const Data = window.WokDiner.Data;
-      const grid = document.getElementById('pantry-grid');
+      const propsEl = document.getElementById('pantry-props');
+      const sceneEl = document.getElementById('pantry-scene');
+      const sceneBg = document.getElementById('pantry-scene-bg');
+      const sceneTag = document.getElementById('pantry-scene-tag');
       const inWok = document.getElementById('pantry-in-wok');
-      if (!grid || !inWok) return;
+      if (!propsEl || !inWok) return;
 
       const added = this.wok.addedIngredientIds || [];
       if (added.length === 0) {
-        inWok.innerHTML = '<span class="piw-empty">鍋內食材：尚未下料</span>';
+        inWok.innerHTML = '<span class="piw-empty">鍋內：尚未下料</span>';
       } else {
         inWok.innerHTML = '<span class="piw-label">鍋內：</span>' + added.map((id) => {
           const ing = Data.getIngredient(id);
@@ -556,19 +531,36 @@
         tab.classList.toggle('has-rec', recCats.includes(cat));
       });
 
+      const catObj = (Data.INGREDIENT_CATEGORIES || []).find((c) => c.id === this.pantryCategory) || { id: 'sauce', bg: './assets/pantry_bg_sauce.jpg', sceneLabel: '木質調味瓶架' };
+      if (sceneEl && sceneEl.dataset.scene !== catObj.id) {
+        sceneEl.dataset.scene = catObj.id;
+        sceneEl.classList.remove('scene-swap');
+        void sceneEl.offsetWidth;
+        sceneEl.classList.add('scene-swap');
+      }
+      if (sceneBg && catObj.bg) {
+        const targetBg = `url("${catObj.bg}")`;
+        if (sceneBg.style.backgroundImage !== targetBg) sceneBg.style.backgroundImage = targetBg;
+      }
+      if (sceneTag) sceneTag.textContent = catObj.sceneLabel || '';
+
       const list = (Data.INGREDIENTS || []).filter((i) => i.category === this.pantryCategory);
-      grid.innerHTML = list.map((ing) => {
+      propsEl.dataset.scene = catObj.id;
+      propsEl.innerHTML = list.map((ing) => {
         const isAdded = added.includes(ing.id);
         const isRec = missingIds.includes(ing.id);
         return `
-          <button type="button" class="pantry-ing-btn ${isAdded ? 'is-added' : ''} ${isRec ? 'is-rec' : ''}" data-ing-id="${ing.id}" ${!this.wok.activeOrder ? 'disabled' : ''}>
-            <img src="${ing.img}" alt="${ing.name}">
-            <span>${ing.name}</span>
+          <button type="button" class="pantry-prop-btn ${isAdded ? 'is-added' : ''} ${isRec ? 'is-rec' : ''}" data-ing-id="${ing.id}" ${!this.wok.activeOrder ? 'disabled' : ''}>
+            <div class="prop-sprite-wrap">
+              <img src="${ing.img}" alt="${ing.name}">
+              ${isAdded ? '<span class="prop-check">✓</span>' : ''}
+            </div>
+            <span class="prop-tag">${ing.name}</span>
           </button>
         `;
       }).join('');
 
-      grid.querySelectorAll('[data-ing-id]').forEach((btn) => {
+      propsEl.querySelectorAll('[data-ing-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
           window.WokDiner.Audio.ensureContext();
           this.wok.addIngredientById(btn.dataset.ingId);
@@ -667,7 +659,6 @@
       });
 
       switchEl.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('#btn-play-pause')) return;
         isDragging = true;
         dragStartX = e.clientX;
       });
@@ -789,8 +780,7 @@
       State.resetEveningStats();
       this.coachFirstDishServed = false;
       this.coachCelebrateUntil = 0;
-      if (this.setPaused) this.setPaused(false);
-      else this.isPaused = false;
+      const newRecipes = State.checkDailyRecipeUnlocks ? State.checkDailyRecipeUnlocks() : [];
       this.wok.activeOrder = null;
       this.wok.setFire(0);
       this.wok._resetCookingMetrics();
@@ -800,6 +790,11 @@
       this._showScreen('play');
       this.switchView('kitchen');
       this._showDayBanner(isBonus);
+      if (newRecipes.length > 0) {
+        window.setTimeout(() => {
+          this.showToast(`🎉 新菜上架！解鎖「${newRecipes.map((r) => r.name).join('、')}」`);
+        }, 2500);
+      }
 
       const pendingChapter = State.getPendingChapter ? State.getPendingChapter() : null;
       if (pendingChapter && pendingChapter.intro) {
@@ -1211,10 +1206,16 @@
       this.lastTime = now;
 
       if (this.currentScreen === 'play') {
-        const storyOpen = !document.getElementById('story-overlay').classList.contains('hidden');
-        if (!storyOpen && !this.isPaused) {
+        const isModalPaused =
+          !document.getElementById('story-overlay').classList.contains('hidden') ||
+          !document.getElementById('settings-modal').classList.contains('hidden') ||
+          !document.getElementById('guide-modal').classList.contains('hidden') ||
+          !document.getElementById('dev-panel-modal').classList.contains('hidden');
+        if (!isModalPaused) {
           this.wok.update(dt, this.activeView === 'kitchen');
           this.dining.update(dt);
+        } else if (window.WokDiner.Audio) {
+          window.WokDiner.Audio.updateCookingLoop(0, 0, 0, false);
         }
 
         if (this.activeView === 'kitchen') {
@@ -1339,15 +1340,16 @@
         const ing = nextId ? window.WokDiner.Data.getIngredient(nextId) : null;
         stepLabel = `教學 ${2 + this.wok.stepIndex}/8`;
         if (ing) {
-          const catLabel = ing.category === 'sauce' ? '醬料' : ing.category === 'protein' ? '海鮮肉類' : '蔬菜類';
+          const catObj = (window.WokDiner.Data.INGREDIENT_CATEGORIES || []).find((c) => c.id === ing.category);
+          const catLabel = catObj ? catObj.label : '備料';
           if (this.pantryCategory !== ing.category) {
-            msg = `先切到「${catLabel}」分頁，拿出「${ing.name}」！`;
+            msg = `先切到「${catLabel}」檯面，拿出「${ing.name}」！`;
             targetEl = document.querySelector(`.pantry-tab[data-pcat="${ing.category}"]`);
           } else {
             msg = ing.isLiquid
               ? `點「${ing.name}」下鍋，會繞 3 圈淋下去喔！`
               : `點「${ing.name}」下鍋！`;
-            targetEl = document.querySelector(`.pantry-ing-btn[data-ing-id="${ing.id}"]`);
+            targetEl = document.querySelector(`.pantry-prop-btn[data-ing-id="${ing.id}"]`);
           }
         } else {
           msg = '點亮框的食材下鍋！';

@@ -25,7 +25,8 @@
       id: 'shacha_spinach',
       name: '沙茶空心菜',
       price: 120,
-      unlockType: 'initial',
+      unlockType: 'day',
+      unlockDay: 2,
       idealFire: 4, // 猛火鎖水脆口
       targetToss: 3,
       cookTime: 8.5,
@@ -43,7 +44,8 @@
       id: 'caipu_egg',
       name: '古早味菜脯蛋',
       price: 130,
-      unlockType: 'initial',
+      unlockType: 'day',
+      unlockDay: 3,
       idealFire: 2, // 中火焦香不糊
       targetToss: 2,
       cookTime: 10.5,
@@ -1134,36 +1136,39 @@
     return p ? p.basePrice : 1000;
   }
 
-  // ===== 三分類食材盤（醬料／海鮮肉類／蔬菜類） =====
+  // ===== 四分類具象化備料檯（醬料／爆香辛料／肉蛋海鮮／青菜配料） =====
   const INGREDIENT_CATEGORIES = [
-    { id: 'sauce', label: '醬料', icon: '🫙' },
-    { id: 'protein', label: '海鮮肉類', icon: '🥩' },
-    { id: 'veggie', label: '蔬菜類', icon: '🥬' }
+    { id: 'sauce', label: '醬料', icon: '🫙', bg: './assets/pantry_bg_sauce.jpg', sceneLabel: '木質調味瓶架' },
+    { id: 'aroma', label: '爆香辛料', icon: '🧄', bg: './assets/pantry_bg_aroma.jpg', sceneLabel: '老木砧板切料檯' },
+    { id: 'protein', label: '肉蛋海鮮', icon: '🥩', bg: './assets/pantry_bg_protein.jpg', sceneLabel: '碎冰保鮮備料檯' },
+    { id: 'veggie', label: '青菜配料', icon: '🥬', bg: './assets/pantry_bg_veggie.jpg', sceneLabel: '竹編農產菜籃檯' }
   ];
 
   const INGREDIENTS = [
-    // 醬料類 (5)
-    { id: 'soy_wine', name: '醬油米酒', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#5b2814', liquidColor: '#7a3316', shape: 'sauce', isLiquid: true },
-    { id: 'shacha', name: '沙茶醬', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#7a3f1d', liquidColor: '#8d4820', shape: 'sauce', isLiquid: true },
-    { id: 'vinegar_sauce', name: '烏醋糖醋', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🧴', color: '#3f1d0b', liquidColor: '#6b2310', shape: 'sauce', isLiquid: true },
-    { id: 'sesame_oil', name: '黑麻油露', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🪔', color: '#3b180a', liquidColor: '#522411', shape: 'sauce', isLiquid: true },
-    { id: 'sweet_chili', name: '甜辣金沙', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🥫', color: '#b91c1c', liquidColor: '#d97706', shape: 'sauce', isLiquid: true },
+    // 醬料類 (5) — 專屬具象化瓶罐道具
+    { id: 'soy_wine', name: '醬油米酒', category: 'sauce', img: './assets/food/prop_soy_wine.svg', icon: '🍶', color: '#5b2814', liquidColor: '#7a3316', shape: 'sauce', isLiquid: true },
+    { id: 'shacha', name: '沙茶醬', category: 'sauce', img: './assets/food/prop_shacha.svg', icon: '🫙', color: '#7a3f1d', liquidColor: '#8d4820', shape: 'sauce', isLiquid: true },
+    { id: 'vinegar_sauce', name: '烏醋糖醋', category: 'sauce', img: './assets/food/prop_vinegar.svg', icon: '🧴', color: '#3f1d0b', liquidColor: '#6b2310', shape: 'sauce', isLiquid: true },
+    { id: 'sesame_oil', name: '黑麻油露', category: 'sauce', img: './assets/food/prop_sesame_oil.svg', icon: '🪔', color: '#3b180a', liquidColor: '#522411', shape: 'sauce', isLiquid: true },
+    { id: 'sweet_chili', name: '甜辣金沙', category: 'sauce', img: './assets/food/prop_sweet_chili.svg', icon: '🥫', color: '#b91c1c', liquidColor: '#d97706', shape: 'sauce', isLiquid: true },
 
-    // 海鮮肉類 (6)
+    // 爆香辛料 (4) — 老木砧板備料檯
+    { id: 'garlic', name: '蒜末菜脯', category: 'aroma', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
+    { id: 'ginger', name: '老薑絲', category: 'aroma', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#e9c46a', shape: 'ginger' },
+    { id: 'chili', name: '紅辣椒', category: 'aroma', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#e03e2d', shape: 'chili' },
+    { id: 'scallion', name: '青蔥段', category: 'aroma', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#3ea34b', shape: 'scallion' },
+
+    // 肉蛋海鮮 (6) — 碎冰保鮮備料檯
     { id: 'beef', name: '牛肉片', category: 'protein', img: './assets/food/ing_beef.png', icon: '🥩', color: '#8f3026', cookedColor: '#5c2c1d', shape: 'slice' },
     { id: 'chicken', name: '雞肉塊', category: 'protein', img: './assets/food/ing_chicken.png', icon: '🍗', color: '#e07a5f', cookedColor: '#9b4222', shape: 'chunk' },
-    { id: 'clams', name: '鮮蛤蜊', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦪', color: '#9ca3af', cookedColor: '#cbd5e1', shape: 'clam' },
     { id: 'egg', name: '金黃蛋液', category: 'protein', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg', isLiquid: true, liquidColor: '#fbbf24' },
+    { id: 'clams', name: '鮮蛤蜊', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦪', color: '#9ca3af', cookedColor: '#cbd5e1', shape: 'clam' },
     { id: 'shrimp', name: '酥蝦球', category: 'protein', img: './assets/food/ing_chicken.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
     { id: 'squid', name: '酥龍珠', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
 
-    // 蔬菜類 (7)
-    { id: 'garlic', name: '蒜末菜脯', category: 'veggie', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
-    { id: 'ginger', name: '老薑絲', category: 'veggie', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#e9c46a', shape: 'ginger' },
+    // 青菜配料 (3) — 竹編農產菜籃檯
     { id: 'spinach', name: '空心菜', category: 'veggie', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', cookedColor: '#1f7a34', shape: 'leaf' },
-    { id: 'scallion', name: '青蔥段', category: 'veggie', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#3ea34b', shape: 'scallion' },
     { id: 'basil', name: '九層塔', category: 'veggie', img: './assets/food/ing_basil.png', icon: '🍃', color: '#2b7a3d', shape: 'basil' },
-    { id: 'chili', name: '紅辣椒', category: 'veggie', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#e03e2d', shape: 'chili' },
     { id: 'peanut', name: '脆花生', category: 'veggie', img: './assets/food/ing_peanut.png', icon: '🥜', color: '#d4a373', shape: 'peanut' }
   ];
 
