@@ -51,8 +51,14 @@
             </div>
           </div>
           <div class="hud-center">
-            <span id="hud-night-label">第 1 晚</span>
-            <div id="hud-lanterns" class="lantern-dots" aria-label="今晚來客進度"></div>
+            <div class="hud-night-plaque">
+              <span class="hud-mini-lantern" aria-hidden="true">🏮</span>
+              <div class="hud-night-inner">
+                <span id="hud-night-label">第 1 天</span>
+                <div id="hud-lanterns" class="lantern-dots" aria-label="今晚來客進度"></div>
+              </div>
+              <span class="hud-mini-lantern" aria-hidden="true">🏮</span>
+            </div>
           </div>
           <div class="hud-right">
             <div class="hud-currency-pill coin"><img src="./assets/ui_coin.png" alt="金幣"><span id="hud-cash">0</span></div>
@@ -72,14 +78,16 @@
             <img class="scene-bg" src="./assets/bg_kitchen.jpg" alt="內場灶台">
             <div class="warm-vignette"></div>
 
-            <!-- 頂部出餐口／磨砂玻璃窗 -->
-            <div id="kitchen-window-wrap">
+            <!-- 頂部木質點單夾板／磨砂出餐口 -->
+            <div id="kitchen-window-wrap" class="kitchen-clipboard-board">
               <canvas id="window-canvas"></canvas>
               <div class="window-rib-overlay"></div>
               <div id="window-orders"></div>
-              <div id="kitchen-ready-pill" class="hidden">
-                <span>🍽️ 出餐口有 <b id="kitchen-ready-count">0</b> 道菜待端</span>
-              </div>
+              <button type="button" id="kitchen-ready-pill" class="hidden" aria-label="切換至外場端菜">
+                <span class="krp-icon">🛎️</span>
+                <span>出餐口有 <b id="kitchen-ready-count">0</b> 道菜待端</span>
+                <span class="krp-alert" aria-hidden="true">!</span>
+              </button>
             </div>
 
             <!-- 第一天限定系統提示（第二天起自動隱藏） -->
@@ -87,24 +95,42 @@
               <div id="chef-whisper">點選上方客人的點單，開火熱鍋吧。</div>
             </div>
 
-            <!-- 炒菜進度條（進入 GOLDEN PERFECT 區間即可判定為 perfect） -->
-            <div id="cook-progress-wrap" class="cook-progress-wrap hidden">
-              <div class="cp-header">
-                <span class="cp-title">炒鍋火候進度</span>
-                <span id="heat-feel-pill" class="heat-feel-pill tone-off">尚未開火</span>
-                <span id="cp-status" class="cp-status">攪拌加熱中</span>
-              </div>
-              <div class="cp-track">
-                <div id="cp-perfect-zone" class="cp-perfect-zone"><span>PERFECT</span></div>
-                <div id="cp-fill" class="cp-fill"></div>
-                <div id="cp-cursor" class="cp-cursor"></div>
-              </div>
-            </div>
-
-            <!-- 炒鍋互動主舞台（支援拖動攪拌＋向上甩鍋翻炒） -->
+            <!-- 炒鍋互動主舞台（頂部整合操作提示＋五步驟／火候進度條＋左下製作中木牌） -->
             <div id="kitchen-wok-stage">
               <canvas id="wok-canvas"></canvas>
-              <div id="state-action-pill" class="state-action-pill">等待客人點單…</div>
+
+              <div class="kitchen-stage-top-stack">
+                <div id="state-action-pill" class="state-action-pill">💡 等待客人點單…</div>
+
+                <!-- 五步驟進度條（開鍋前／備料期顯示） -->
+                <div id="cook-steps-bar" class="cook-steps-bar" aria-label="料理五步驟進度">
+                  <span class="cs-pill" data-cstep="0">熱油</span>
+                  <span class="cs-arr">→</span>
+                  <span class="cs-pill" data-cstep="1">爆香</span>
+                  <span class="cs-arr">→</span>
+                  <span class="cs-pill" data-cstep="2">下料</span>
+                  <span class="cs-arr">→</span>
+                  <span class="cs-pill" data-cstep="3">翻炒</span>
+                  <span class="cs-arr">→</span>
+                  <span class="cs-pill" data-cstep="4">起鍋</span>
+                </div>
+
+                <!-- 炒菜火候進度條（下料後浮現取代五步驟列，不壓縮炒鍋空間） -->
+                <div id="cook-progress-wrap" class="cook-progress-wrap hidden">
+                  <div class="cp-header">
+                    <span class="cp-title">炒鍋火候進度</span>
+                    <span id="heat-feel-pill" class="heat-feel-pill tone-off">尚未開火</span>
+                    <span id="cp-status" class="cp-status">攪拌加熱中</span>
+                  </div>
+                  <div class="cp-track">
+                    <div id="cp-perfect-zone" class="cp-perfect-zone"><span>PERFECT</span></div>
+                    <div id="cp-fill" class="cp-fill"></div>
+                    <div id="cp-cursor" class="cp-cursor"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="active-dish-plaque" class="active-dish-plaque hidden">正在製作：—</div>
               <div id="swipe-hint-pill" class="hidden">🔥 趁熱向上滑動翻鍋！</div>
               <!-- 精簡版菜譜浮動提示卡（不擋炒鍋） -->
               <div id="mini-recipe-card" class="mini-recipe-card hidden">
@@ -118,38 +144,46 @@
               </div>
             </div>
 
-            <!-- 下方灶台控制區 -->
+            <!-- 下方灶台控制區（金屬銀灰爐火板＋暖木雙層食材盤＋立體紅金木按鈕） -->
             <div id="kitchen-controls">
-              <div id="kitchen-order-strip"></div>
+              <div id="kitchen-order-strip" class="hidden"></div>
 
-              <div id="fire-panel">
-                <span class="panel-label">爐火</span>
+              <div id="fire-panel" class="fire-metal-panel">
+                <span class="panel-label fire-two-line">爐火<br>控制</span>
                 <div class="fire-buttons" role="group" aria-label="爐火大小">
                   <button class="fire-btn active" data-fire="0">關</button>
-                  <button class="fire-btn" data-fire="1">小火</button>
-                  <button class="fire-btn" data-fire="2">中火</button>
-                  <button class="fire-btn" data-fire="3">大火</button>
-                  <button class="fire-btn" data-fire="4">猛火</button>
+                  <button class="fire-btn" data-fire="1"><span class="fb-ico">🔥</span>小火</button>
+                  <button class="fire-btn" data-fire="2"><span class="fb-ico">🔥</span>中火</button>
+                  <button class="fire-btn" data-fire="3"><span class="fb-ico">🔥</span>大火</button>
+                  <button class="fire-btn" data-fire="4"><span class="fb-ico">🔥</span>猛火</button>
                 </div>
               </div>
 
               <div id="kitchen-bottom-deck">
-                <!-- 可收合三分類食材盤（醬料／海鮮肉類／蔬菜類） -->
+                <!-- 可收合三分類食材盤（醬料／海鮮肉類／蔬菜/配料） -->
                 <div id="pantry-panel" class="pantry-panel">
-                  <div class="pantry-topbar">
-                    <div id="pantry-in-wok" class="pantry-in-wok">
-                      <span class="piw-empty">鍋內：尚未下料</span>
-                    </div>
-                    <div class="pantry-top-actions">
-                      <button type="button" id="btn-mini-recipe" class="pantry-mini-btn">📋 菜譜</button>
-                      <button type="button" id="btn-pantry-collapse" class="pantry-mini-btn" aria-label="收合或展開食材盤">▼</button>
-                    </div>
-                  </div>
-                  <div id="pantry-body" class="pantry-body">
+                  <div class="pantry-tab-row">
                     <div class="pantry-tabs" role="tablist">
                       <button type="button" class="pantry-tab active" data-pcat="sauce" role="tab">🫙 醬料</button>
                       <button type="button" class="pantry-tab" data-pcat="protein" role="tab">🥩 海鮮肉類</button>
-                      <button type="button" class="pantry-tab" data-pcat="veggie" role="tab">🥬 蔬菜類</button>
+                      <button type="button" class="pantry-tab" data-pcat="veggie" role="tab">🥬 蔬菜/配料</button>
+                    </div>
+                    <div class="pantry-top-actions">
+                      <button type="button" id="btn-mini-recipe" class="pantry-mini-btn">📖 查看食譜</button>
+                      <button type="button" id="btn-pantry-collapse" class="pantry-mini-btn pantry-col-btn" aria-label="收合或展開食材盤">▼</button>
+                    </div>
+                  </div>
+                  <div id="pantry-body" class="pantry-body">
+                    <div class="pantry-status-row">
+                      <div id="pantry-in-wok" class="pantry-in-wok">
+                        <span class="piw-empty">鍋內食材：尚未下料</span>
+                      </div>
+                      <div class="pantry-progress-wrap">
+                        <div id="pantry-slots" class="pantry-slots" aria-hidden="true">
+                          <span class="pslot"></span><span class="pslot"></span><span class="pslot"></span><span class="pslot"></span>
+                        </div>
+                        <span id="pantry-count" class="pantry-count">0/4</span>
+                      </div>
                     </div>
                     <div id="pantry-grid" class="pantry-grid"></div>
                   </div>
@@ -164,7 +198,7 @@
                     <span class="act-text">起鍋</span>
                   </button>
                   <button id="btn-trash-wok" class="action-btn trash-btn" title="炒焦或不滿意時可倒掉重炒" disabled>
-                    <span class="act-icon">🗑️</span>
+                    <span class="act-icon">🔄</span>
                     <span class="act-text">重炒</span>
                   </button>
                 </div>
@@ -217,7 +251,7 @@
           </div>
         </div>
 
-        <!-- 底部平滑變色滑動開關 -->
+        <!-- 底部平滑變色滑動開關（中央附「⏸ 暫停」膠囊） -->
         <nav id="bottom-tabs" aria-label="視角切換滑動開關">
           <div id="view-switch" class="view-switch state-kitchen" role="tablist">
             <div id="view-switch-thumb" aria-hidden="true"></div>
@@ -226,6 +260,9 @@
               <span class="tab-label">內場・掌勺</span>
               <span id="badge-kitchen" class="tab-badge hidden"></span>
             </button>
+            <button id="btn-play-pause" class="switch-pause-btn" type="button" aria-label="暫停或繼續遊戲">
+              <span>⏸ 暫停</span>
+            </button>
             <button id="tab-dining" class="switch-side" data-view="dining" role="tab" aria-selected="false">
               <span class="tab-icon">🏮</span>
               <span class="tab-label">外場・吧台</span>
@@ -233,6 +270,16 @@
             </button>
           </div>
         </nav>
+
+        <!-- 遊戲暫停遮罩 -->
+        <div id="pause-overlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-label="遊戲暫停">
+          <div class="pause-card">
+            <div class="pause-icon">⏸</div>
+            <h3>休息喘口氣</h3>
+            <p>爐火與客人耐心都已暫停計時囉。</p>
+            <button id="btn-resume-play" type="button" class="btn-warm-primary">▶ 繼續營業</button>
+          </div>
+        </div>
       </section>
 
       <!-- 3. 打烊後互動休息室場景（還原手繪暖木羊皮紙 UI：日曆＋雙貨幣＋待辦任務＋4 大木質快捷列） -->
@@ -359,13 +406,21 @@
           </div>
         </div>
 
-        <!-- 獨立木質竹節「主理人等級與技能」介面（EXP 升級＋Lv.10/20/30 技能＋獎勵軌） -->
+        <!-- 獨立暖木羊皮紙「主理人等級與技能」介面（比照設計稿：木名牌＋三金星＋女店長進度＋雙框技能卡＋金邊獎勵卡） -->
         <div id="pass-modal" class="ah-modal pass-modal hidden" role="dialog" aria-modal="true" aria-label="主理人等級與技能">
           <div class="pass-board">
             <button id="btn-pass-close" class="pass-close-btn" aria-label="關閉等級技能">✕</button>
             <div class="pass-header">
-              <h3 class="pass-title">主理人等級與技能</h3>
-              <div class="pass-bow" aria-hidden="true">⭐</div>
+              <div class="pass-plaque">
+                <span class="plaque-dot">•</span>
+                <h3 class="pass-title">主理人等級與技能</h3>
+                <span class="plaque-dot">•</span>
+              </div>
+              <div class="pass-stars" aria-hidden="true">
+                <span class="pstar sm">★</span>
+                <span class="pstar lg">★</span>
+                <span class="pstar sm">★</span>
+              </div>
             </div>
             <div id="pass-body" class="pass-body"></div>
             <div class="pass-footer">
