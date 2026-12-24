@@ -3869,14 +3869,14 @@ body.game-fullscreen #game-shell {
   transition: top 0.25s ease, bottom 0.25s ease;
 }
 .boss-coach.pos-top {
-  top: 162px;
+  top: 258px !important;
 }
 .boss-coach.pos-bottom {
   bottom: 146px;
 }
 .coach-portrait-wrap {
-  width: 118px;
-  height: 152px;
+  width: 86px !important;
+  height: 112px !important;
   background: none;
   border: none;
   border-radius: 0;
@@ -3885,7 +3885,7 @@ body.game-fullscreen #game-shell {
   flex-shrink: 0;
   pointer-events: none;
   margin-left: -4px;
-  margin-bottom: -8px;
+  margin-bottom: -4px;
 }
 .coach-portrait-wrap img {
   width: 100%;
@@ -3897,7 +3897,7 @@ body.game-fullscreen #game-shell {
 }
 .coach-bubble {
   flex: 1;
-  margin-bottom: 18px;
+  margin-bottom: 4px !important;
   background: linear-gradient(180deg, #fff9ec, #f3e0be);
   border: 2.2px solid #b45309;
   border-radius: 14px;
@@ -5257,7 +5257,7 @@ body.game-fullscreen #game-shell {
 .pstar.lg { font-size: 18px; }
 
 .pass-body {
-  margin: 7px 9px 5px !important;
+  margin: 7px 9px 10px !important;
   padding: 8px 9px 10px !important;
   background: linear-gradient(180deg, #fbf3e2 0%, #f1e0c1 100%) !important;
   border: 2px solid #d4a66a !important;
