@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 112" fill="none">
+  <defs>
+    <linearGradient id="chiliSauce" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9a3412"/>
+      <stop offset="30%" stop-color="#fb923c"/>
+      <stop offset="68%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="chiliLabel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <!-- 鮮紅蓋子 -->
+  <rect x="29" y="6" width="22" height="12" rx="4" fill="#dc2626" stroke="#3b1d10" stroke-width="2.4"/>
+  <line x1="34" y1="8" x2="34" y2="16" stroke="#fca5a5" stroke-width="1.6" opacity="0.65"/>
+  <!-- 透明玻璃瓶身＋金橘甜辣醬 -->
+  <path d="M31 18 L31 32 C31 40 20 45 20 58 L20 97 C20 102 25 105 40 105 C55 105 60 102 60 97 L60 58 C60 45 49 40 49 32 L49 18 Z" fill="url(#chiliSauce)" stroke="#3b1d10" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- 瓶內液面波紋 -->
+  <path d="M23 49 Q40 53 57 49" stroke="#fef08a" stroke-width="2" opacity="0.55"/>
+  <!-- 暖黃空白紙標 -->
+  <path d="M21 62 L59 62 L59 88 L21 88 Z" fill="url(#chiliLabel)" stroke="#b45309" stroke-width="1.8"/>
+  <path d="M35 79 C37 73 43 68 47 71 C49 74 44 82 35 79 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/>
+  <path d="M47 71 C48 68 50 67 51 67" stroke="#15803d" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- 玻璃反光 -->
+  <path d="M26 52 C26 47 30 43 34 40 L34 25" stroke="#fff7ed" stroke-width="2.6" stroke-linecap="round" opacity="0.58"/>
+  <line x1="26" y1="90" x2="26" y2="99" stroke="#fff7ed" stroke-width="2.4" stroke-linecap="round" opacity="0.4"/>
+</svg>

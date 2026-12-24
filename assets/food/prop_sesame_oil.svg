@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 106" fill="none">
+  <defs>
+    <linearGradient id="sesBody" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2e180c"/>
+      <stop offset="32%" stop-color="#7c4724"/>
+      <stop offset="68%" stop-color="#522c14"/>
+      <stop offset="100%" stop-color="#241108"/>
+    </linearGradient>
+    <linearGradient id="sesGlaze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c97d3c"/>
+      <stop offset="100%" stop-color="#5e2c11"/>
+    </linearGradient>
+  </defs>
+  <!-- 軟木塞蓋 -->
+  <path d="M35 8 L53 8 L51 20 L37 20 Z" fill="#b45309" stroke="#351d10" stroke-width="2.3"/>
+  <ellipse cx="44" cy="21" rx="11" ry="4" fill="#d9a066" stroke="#351d10" stroke-width="2.2"/>
+  <!-- 圓肚陶瓶 -->
+  <path d="M36 23 L36 33 C25 38 14 52 14 70 C14 91 25 99 44 99 C63 99 74 91 74 70 C74 52 63 38 52 33 L52 23 Z" fill="url(#sesBody)" stroke="#2e180c" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- 頂部焦糖掛釉 -->
+  <path d="M36 23 L52 23 L52 33 C60 37 67 45 70 54 C65 51 60 58 55 54 C49 49 43 58 36 53 C30 49 23 56 18 52 C21 44 28 37 36 33 Z" fill="url(#sesGlaze)" opacity="0.72"/>
+  <!-- 圓形復古紙標 -->
+  <circle cx="44" cy="72" r="15" fill="#faf0d7" stroke="#8a5a30" stroke-width="1.8"/>
+  <circle cx="44" cy="72" r="11" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <circle cx="44" cy="72" r="4" fill="#7c2d12" opacity="0.75"/>
+  <!-- 高光 -->
+  <path d="M23 58 C22 50 26 44 31 40" stroke="#ffe4b8" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+</svg>

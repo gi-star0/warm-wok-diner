@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 96" fill="none">
+  <defs>
+    <linearGradient id="shachaLid" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c5a2b"/>
+      <stop offset="32%" stop-color="#f2c46d"/>
+      <stop offset="72%" stop-color="#c48735"/>
+      <stop offset="100%" stop-color="#6b3e17"/>
+    </linearGradient>
+    <linearGradient id="shachaJar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3a1c0c"/>
+      <stop offset="35%" stop-color="#753d1b"/>
+      <stop offset="70%" stop-color="#4e2610"/>
+      <stop offset="100%" stop-color="#2b1408"/>
+    </linearGradient>
+    <linearGradient id="shachaLabel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde6a8"/>
+      <stop offset="100%" stop-color="#e5b864"/>
+    </linearGradient>
+  </defs>
+  <!-- 銅色螺旋寬蓋 -->
+  <rect x="20" y="14" width="48" height="16" rx="5" fill="url(#shachaLid)" stroke="#3b2210" stroke-width="2.6"/>
+  <line x1="26" y1="22" x2="62" y2="22" stroke="#6b3e17" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.6"/>
+  <!-- 玻璃厚瓶頸 -->
+  <rect x="19" y="29" width="50" height="7" rx="3" fill="#d9a066" stroke="#3b2210" stroke-width="2.4" opacity="0.9"/>
+  <!-- 矮胖玻璃罐身 -->
+  <path d="M16 36 C12 40 12 48 12 56 L12 80 C12 86 18 89 44 89 C70 89 76 86 76 80 L76 56 C76 48 76 40 72 36 Z" fill="url(#shachaJar)" stroke="#351d10" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- 古早味金紙封條 -->
+  <rect x="15" y="51" width="58" height="24" rx="4" fill="url(#shachaLabel)" stroke="#7c471b" stroke-width="1.8"/>
+  <rect x="20" y="55" width="48" height="16" rx="2" fill="none" stroke="#9a3412" stroke-width="1.6"/>
+  <circle cx="44" cy="63" r="4.5" fill="#b45309" opacity="0.75"/>
+  <!-- 玻璃高光 -->
+  <path d="M21 41 L21 48" stroke="#ffe4b8" stroke-width="3" stroke-linecap="round" opacity="0.52"/>
+  <path d="M21 78 L21 84" stroke="#ffe4b8" stroke-width="2.6" stroke-linecap="round" opacity="0.35"/>
+</svg>
