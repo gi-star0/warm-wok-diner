@@ -91,6 +91,7 @@
             <div id="cook-progress-wrap" class="cook-progress-wrap hidden">
               <div class="cp-header">
                 <span class="cp-title">炒鍋火候進度</span>
+                <span id="heat-feel-pill" class="heat-feel-pill tone-off">尚未開火</span>
                 <span id="cp-status" class="cp-status">攪拌加熱中</span>
               </div>
               <div class="cp-track">
@@ -103,7 +104,18 @@
             <!-- 炒鍋互動主舞台（支援拖動攪拌＋向上甩鍋翻炒） -->
             <div id="kitchen-wok-stage">
               <canvas id="wok-canvas"></canvas>
+              <div id="state-action-pill" class="state-action-pill">等待客人點單…</div>
               <div id="swipe-hint-pill" class="hidden">🔥 趁熱向上滑動翻鍋！</div>
+              <!-- 精簡版菜譜浮動提示卡（不擋炒鍋） -->
+              <div id="mini-recipe-card" class="mini-recipe-card hidden">
+                <div class="mrc-head">
+                  <span id="mrc-title">菜譜小抄</span>
+                  <button type="button" id="btn-mrc-close" class="mrc-close" aria-label="關閉小抄">✕</button>
+                </div>
+                <div id="mrc-heat" class="mrc-heat"></div>
+                <div id="mrc-steps" class="mrc-steps"></div>
+                <div id="mrc-tip" class="mrc-tip"></div>
+              </div>
             </div>
 
             <!-- 下方灶台控制區 -->
@@ -122,7 +134,26 @@
               </div>
 
               <div id="kitchen-bottom-deck">
-                <div id="bowl-rack"></div>
+                <!-- 可收合三分類食材盤（醬料／海鮮肉類／蔬菜類） -->
+                <div id="pantry-panel" class="pantry-panel">
+                  <div class="pantry-topbar">
+                    <div id="pantry-in-wok" class="pantry-in-wok">
+                      <span class="piw-empty">鍋內：尚未下料</span>
+                    </div>
+                    <div class="pantry-top-actions">
+                      <button type="button" id="btn-mini-recipe" class="pantry-mini-btn">📋 菜譜</button>
+                      <button type="button" id="btn-pantry-collapse" class="pantry-mini-btn" aria-label="收合或展開食材盤">▼</button>
+                    </div>
+                  </div>
+                  <div id="pantry-body" class="pantry-body">
+                    <div class="pantry-tabs" role="tablist">
+                      <button type="button" class="pantry-tab active" data-pcat="sauce" role="tab">🫙 醬料</button>
+                      <button type="button" class="pantry-tab" data-pcat="protein" role="tab">🥩 海鮮肉類</button>
+                      <button type="button" class="pantry-tab" data-pcat="veggie" role="tab">🥬 蔬菜類</button>
+                    </div>
+                    <div id="pantry-grid" class="pantry-grid"></div>
+                  </div>
+                </div>
                 <div id="wok-actions">
                   <button id="btn-toss-assist" class="action-btn toss-btn" title="也可直接在炒鍋上向上滑動翻鍋" disabled>
                     <span class="act-icon">🍳</span>
@@ -261,6 +292,13 @@
             <span class="rp-sub">解鎖新菜!</span>
           </button>
 
+          <!-- 每 30 天限定：顧客心事煩惱聊天 -->
+          <button id="btn-room-worry" class="room-worry-btn hidden" aria-label="顧客煩惱聊天">
+            <span class="rw-icon">💬</span>
+            <span class="rw-text">心事小聊</span>
+            <span class="rw-sub">領靈感碎片!</span>
+          </button>
+
           <!-- 中上懸掛暖木說明牌 -->
           <div class="room-wood-ribbon">點「鏡子・書桌・模型」整理，點「木床」開啟明天</div>
 
@@ -300,8 +338,8 @@
               <span>店員幫手</span>
             </button>
             <button class="dock-btn" data-dock="pass">
-              <img src="./assets/ui_dock_pass.png" alt="通行證里程碑">
-              <span>里程碑</span>
+              <img src="./assets/ui_dock_pass.png" alt="主理人等級與技能">
+              <span>等級技能</span>
               <span id="badge-pass" class="dock-badge-dot hidden"></span>
             </button>
           </nav>
@@ -321,13 +359,13 @@
           </div>
         </div>
 
-        <!-- 獨立木質竹節「通行證里程碑」介面（還原參考圖：裝潢＆手藝雙軌道＋領取＆一鍵領取） -->
-        <div id="pass-modal" class="ah-modal pass-modal hidden" role="dialog" aria-modal="true" aria-label="通行證里程碑">
+        <!-- 獨立木質竹節「主理人等級與技能」介面（EXP 升級＋Lv.10/20/30 技能＋獎勵軌） -->
+        <div id="pass-modal" class="ah-modal pass-modal hidden" role="dialog" aria-modal="true" aria-label="主理人等級與技能">
           <div class="pass-board">
-            <button id="btn-pass-close" class="pass-close-btn" aria-label="關閉里程碑">✕</button>
+            <button id="btn-pass-close" class="pass-close-btn" aria-label="關閉等級技能">✕</button>
             <div class="pass-header">
-              <h3 class="pass-title">通行證里程碑</h3>
-              <div class="pass-bow" aria-hidden="true">🎀</div>
+              <h3 class="pass-title">主理人等級與技能</h3>
+              <div class="pass-bow" aria-hidden="true">⭐</div>
             </div>
             <div id="pass-body" class="pass-body"></div>
             <div class="pass-footer">
@@ -522,8 +560,75 @@
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button id="btn-test-sound" class="btn-buy">🔔 試聽風鈴與音效</button>
                 <button id="btn-toggle-fullscreen" class="btn-buy">⛶ 切換全螢幕</button>
+                <button id="btn-open-dev-panel" class="btn-buy dev-trigger-btn">🛠️ 測試與跳天面板</button>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 開發／測試用：快速跳天與資源面板（亦可按 Ctrl+Shift+D 開啟） -->
+      <div id="dev-panel-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="測試與跳天面板">
+        <div class="ah-modal-card">
+          <header class="ah-modal-header">
+            <h3>🛠️ 測試與跳天面板</h3>
+            <button id="btn-dev-close" class="btn-modal-close" aria-label="關閉測試面板">✕</button>
+          </header>
+          <div class="ah-scroll">
+            <div class="ah-card">
+              <div class="ah-card-title"><span>⏩ 快速跳天（即時生效）</span></div>
+              <div class="dev-btn-grid">
+                <button type="button" class="btn-buy" data-dev-day="1">第 1 天</button>
+                <button type="button" class="btn-buy" data-dev-day="7">第 7 天（彈珠）</button>
+                <button type="button" class="btn-buy" data-dev-day="10">第 10 天（故事）</button>
+                <button type="button" class="btn-buy" data-dev-day="20">第 20 天（雙菜）</button>
+                <button type="button" class="btn-buy" data-dev-day="30">第 30 天（煩惱）</button>
+              </div>
+            </div>
+            <div class="ah-card">
+              <div class="ah-card-title"><span>🎁 資源與等級測試</span></div>
+              <div class="dev-btn-grid">
+                <button type="button" class="btn-buy" data-dev-act="cash">+NT$ 2,000</button>
+                <button type="button" class="btn-buy" data-dev-act="gems">+💎 30</button>
+                <button type="button" class="btn-buy" data-dev-act="exp">+400 EXP</button>
+                <button type="button" class="btn-buy" data-dev-act="lv10">直衝 LV.10</button>
+                <button type="button" class="btn-buy" data-dev-act="lv20">直衝 LV.20</button>
+                <button type="button" class="btn-buy" data-dev-act="lv30">直衝 LV.30</button>
+                <button type="button" class="btn-buy" data-dev-act="shards">+3 靈感碎片</button>
+              </div>
+            </div>
+            <div class="ah-card">
+              <div class="ah-card-title"><span>⚡ 即時觸發功能</span></div>
+              <div class="dev-btn-grid">
+                <button type="button" class="btn-buy" data-dev-act="pinball">開夜市彈珠台</button>
+                <button type="button" class="btn-buy" data-dev-act="worry">開煩惱聊天</button>
+                <button type="button" class="btn-buy" data-dev-act="endnight">結束今晚進休息室</button>
+              </div>
+            </div>
+            <p class="dev-status-line" id="dev-status-line">快捷鍵：Ctrl + Shift + D</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 每 30 天特殊顧客「深夜煩惱聊天」對話窗 -->
+      <div id="worry-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="顧客煩惱聊天">
+        <div class="ah-modal-card worry-card">
+          <header class="ah-modal-header">
+            <h3 id="worry-title">💬 深夜心事小聊</h3>
+            <button id="btn-worry-close" class="btn-modal-close" aria-label="關閉聊天">✕</button>
+          </header>
+          <div class="worry-body">
+            <div class="worry-portrait-row">
+              <img id="worry-portrait" src="" alt="顧客">
+              <div>
+                <div id="worry-name" class="worry-name">健太</div>
+                <div id="worry-subtitle" class="worry-subtitle">日本旅台建築師</div>
+              </div>
+            </div>
+            <div id="worry-dialogue" class="worry-dialogue"></div>
+            <div id="worry-choices" class="worry-choices"></div>
+            <div id="worry-reward-bar" class="worry-reward-bar hidden"></div>
+            <button id="btn-worry-done" type="button" class="btn-warm-primary hidden">收下靈感碎片・回休息室</button>
           </div>
         </div>
       </div>
