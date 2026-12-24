@@ -16,6 +16,7 @@
       this.pinballSkippedWeek = null;
       this.pantryCategory = 'sauce';
       this.pantryCollapsed = false;
+      this.isPaused = false;
 
       this.wok = new window.WokDiner.WokEngine(document.getElementById('wok-canvas'), {
         onStateChange: () => this.syncKitchenUI(),
@@ -325,6 +326,36 @@
         mrcClose.addEventListener('click', () => mrcCard.classList.add('hidden'));
       }
 
+      // 暫停／繼續營業按鈕
+      const pauseBtn = document.getElementById('btn-play-pause');
+      const resumeBtn = document.getElementById('btn-resume-play');
+      const setPaused = (val) => {
+        this.isPaused = Boolean(val);
+        const ov = document.getElementById('pause-overlay');
+        if (ov) ov.classList.toggle('hidden', !this.isPaused);
+        if (pauseBtn) {
+          pauseBtn.innerHTML = this.isPaused ? '<span>▶ 繼續</span>' : '<span>⏸ 暫停</span>';
+          pauseBtn.classList.toggle('is-paused', this.isPaused);
+        }
+        if (window.WokDiner.Audio) {
+          window.WokDiner.Audio.updateCookingLoop(this.isPaused ? 0 : this.wok.fireLevel, this.wok.oilTemp, 0, !this.isPaused && this.activeView === 'kitchen');
+        }
+      };
+      this.setPaused = setPaused;
+      if (pauseBtn) {
+        pauseBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          Audio.ensureContext();
+          setPaused(!this.isPaused);
+        });
+      }
+      if (resumeBtn) {
+        resumeBtn.addEventListener('click', () => {
+          Audio.ensureContext();
+          setPaused(false);
+        });
+      }
+
       // 開發測試與跳天面板（設定頁按鈕＋Ctrl+Shift+D）
       const devModal = document.getElementById('dev-panel-modal');
       const openDev = () => {
@@ -434,15 +465,34 @@
       const pill = document.getElementById('state-action-pill');
       if (pill) {
         const labels = {
-          IDLE: '⏳ 等待客人點單…',
-          PREPPING: `🧺 下料中（${this.wok.addedIngredientIds.length}/4）`,
-          COOKING: '🌀 攪拌／翻鍋抓火候',
-          READY_TO_PLATE: '✨ 可起鍋！快按「起鍋」',
-          SERVING: '🍽️ 切換外場端菜上桌',
-          CLOSING: '🌙 招待完畢・回外場打烊'
+          IDLE: '💡 等待客人點單…',
+          PREPPING: this.wok.fireLevel === 0
+            ? '💡 先點下方爐火熱鍋，再依序加入食材！'
+            : `💡 繼續下料（已放 ${this.wok.addedIngredientIds.length}/4 樣）`,
+          COOKING: '💡 拖動鍋內攪拌或「翻鍋」，抓住黃金出鍋區！',
+          READY_TO_PLATE: '✨ 正好在 PERFECT 黃金出鍋區！快按「起鍋」！',
+          SERVING: '🛎️ 菜出鍋囉！切換至「外場・吧台」端上桌！',
+          CLOSING: '🌙 招待完畢・切換外場拉下鐵門打烊'
         };
         const txt = labels[gstate] || '';
         if (pill.textContent !== txt) pill.textContent = txt;
+      }
+      // 五步驟膠囊列高亮
+      const stepBar = document.getElementById('cook-steps-bar');
+      if (stepBar) {
+        const ps = this.wok.getProgressState();
+        stepBar.classList.toggle('hidden', ps.active);
+        let activeIdx = 0;
+        if (!this.wok.activeOrder || this.wok.fireLevel === 0) activeIdx = 0;
+        else if (this.wok.stepIndex === 0) activeIdx = 1;
+        else if (this.wok.stepIndex < 4) activeIdx = 2;
+        else if (ps.inPerfect || ps.overcooked) activeIdx = 4;
+        else activeIdx = 3;
+        stepBar.querySelectorAll('.cs-pill').forEach((el) => {
+          const i = Number(el.dataset.cstep);
+          el.classList.toggle('is-active', i === activeIdx);
+          el.classList.toggle('is-done', i < activeIdx);
+        });
       }
       const heatEl = document.getElementById('heat-feel-pill');
       if (heatEl) {
@@ -479,13 +529,22 @@
 
       const added = this.wok.addedIngredientIds || [];
       if (added.length === 0) {
-        inWok.innerHTML = '<span class="piw-empty">鍋內：尚未下料</span>';
+        inWok.innerHTML = '<span class="piw-empty">鍋內食材：尚未下料</span>';
       } else {
-        inWok.innerHTML = added.map((id) => {
+        inWok.innerHTML = '<span class="piw-label">鍋內：</span>' + added.map((id) => {
           const ing = Data.getIngredient(id);
           return `<span class="piw-chip">${ing ? ing.icon + ing.name : id}</span>`;
         }).join('');
       }
+      // 更新右側 4 格膠囊進度槽與 0/4 計數
+      const slotsEl = document.getElementById('pantry-slots');
+      if (slotsEl) {
+        slotsEl.querySelectorAll('.pslot').forEach((sp, i) => {
+          sp.classList.toggle('filled', i < added.length);
+        });
+      }
+      const countEl = document.getElementById('pantry-count');
+      if (countEl) countEl.textContent = `${Math.min(4, added.length)}/4`;
 
       const showHint = (State.hasSkill && State.hasSkill(10)) || (State.save.night === 1 && !State.save.tutorialDone && !this.coachDismissed);
       const recCats = showHint ? this.wok.getRecommendedCategories() : [];
@@ -608,6 +667,7 @@
       });
 
       switchEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#btn-play-pause')) return;
         isDragging = true;
         dragStartX = e.clientX;
       });
@@ -729,6 +789,8 @@
       State.resetEveningStats();
       this.coachFirstDishServed = false;
       this.coachCelebrateUntil = 0;
+      if (this.setPaused) this.setPaused(false);
+      else this.isPaused = false;
       this.wok.activeOrder = null;
       this.wok.setFire(0);
       this.wok._resetCookingMetrics();
@@ -919,27 +981,51 @@
         this.wok.selectOrderWhenIdle(pendingOrders[0]);
       }
 
+      const Data = window.WokDiner.Data;
       const winOrdersEl = document.getElementById('window-orders');
       winOrdersEl.innerHTML = pendingOrders.map((ord) => {
         const isSel = this.wok.activeOrder && this.wok.activeOrder.id === ord.id;
         const pct = Math.max(0, Math.min(100, (ord.patienceRatio || 1) * 100));
         const pCls = ord.patienceRatio < 0.28 ? 'urgent' : (ord.patienceRatio < 0.55 ? 'warn' : '');
+        const cust = Data.getCustomer(ord.customerId);
+        const avatarSrc = (cust && cust.sprite) || './assets/char_cust_meifeng.png';
         return `
           <button class="order-bubble ${isSel ? 'selected' : ''}" data-pick-order="${ord.id}">
-            <div class="ob-top">
-              <span>${ord.seatIndex === 0 ? '左座' : '右座'}・${ord.customerName}</span>
-              <span class="ob-timer ${pCls}" data-order-sec="${ord.id}">${ord.patienceSec}s</span>
+            <span class="ob-clip" aria-hidden="true"></span>
+            <div class="ob-main-row">
+              <div class="ob-avatar-wrap">
+                <img class="ob-avatar" src="${avatarSrc}" alt="${ord.customerName}">
+              </div>
+              <div class="ob-info-col">
+                <div class="ob-top">
+                  <span>${ord.seatIndex === 0 ? '左座' : '右座'}・${ord.customerName}</span>
+                </div>
+                <div class="ob-bar-row">
+                  <div class="ob-patience-track">
+                    <div class="ob-patience-fill ${pCls}" data-order-patience="${ord.id}" style="width:${pct}%"></div>
+                  </div>
+                  <span class="ob-timer ${pCls}" data-order-sec="${ord.id}">${ord.patienceSec}s</span>
+                </div>
+              </div>
             </div>
             <div class="ob-dish">${ord.recipe.name}${ord.totalDishes > 1 ? ` <small>(${ord.dishIndex}/${ord.totalDishes})</small>` : ''}</div>
             ${ord.isSpecial ? '<span class="ob-custom-tag" style="background:#b45309;">⭐ 今日特餐</span>' : ''}
             ${ord.customRequest ? `<span class="ob-custom-tag">${ord.customRequest.label}</span>` : ''}
-            <div class="ob-patience-track">
-              <div class="ob-patience-fill ${pCls}" data-order-patience="${ord.id}" style="width:${pct}%"></div>
-            </div>
             ${ord.recipe.unlockType === 'hidden' ? '<span class="ob-tag">隱藏菜單</span>' : ''}
           </button>
         `;
       }).join('');
+
+      // 更新左下「正在製作：菜名」暖木小牌
+      const dishPlaque = document.getElementById('active-dish-plaque');
+      if (dishPlaque) {
+        if (this.wok.activeOrder && this.wok.activeOrder.recipe) {
+          dishPlaque.textContent = `正在製作：${this.wok.activeOrder.recipe.name}`;
+          dishPlaque.classList.remove('hidden');
+        } else {
+          dishPlaque.classList.add('hidden');
+        }
+      }
 
       winOrdersEl.querySelectorAll('[data-pick-order]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1126,7 +1212,7 @@
 
       if (this.currentScreen === 'play') {
         const storyOpen = !document.getElementById('story-overlay').classList.contains('hidden');
-        if (!storyOpen) {
+        if (!storyOpen && !this.isPaused) {
           this.wok.update(dt, this.activeView === 'kitchen');
           this.dining.update(dt);
         }

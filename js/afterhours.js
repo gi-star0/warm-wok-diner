@@ -361,7 +361,7 @@
                 </div>
                 <div style="flex:1;min-width:0;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                    <h4 style="margin:0;color:#fde68a;font-size:13px;">${activeTheme.icon} ${activeTheme.name} <span class="buff-pill">${activeTheme.buffLabel}</span></h4>
+                    <h4 style="margin:0;color:#fde68a;font-size:13px;">${activeTheme.icon} ${activeTheme.name}</h4>
                     <span style="font-size:11.5px;font-weight:800;color:${prog.completed ? '#86efac' : '#fde047'};">${prog.owned}/${prog.total}</span>
                   </div>
                   <div class="set-progress-track"><div class="set-progress-fill" style="width:${Math.round((prog.owned / prog.total) * 100)}%;"></div></div>
@@ -740,12 +740,35 @@
       this.refreshRoomHud();
     }
 
+    _getProtagAvatarSrc() {
+      const p = window.WokDiner.State.save.protagonist || {};
+      const cust = window.WokDiner.Data.PROTAGONIST_CUSTOMIZATION || {};
+      if (p.top && p.top.startsWith('set_')) {
+        const t = (cust.tops || []).find((x) => x.id === p.top);
+        if (t && t.femaleFullSprite) return t.femaleFullSprite;
+      }
+      const hs = (cust.femaleHairStyles || []).find((x) => x.id === p.hairStyle);
+      return (hs && hs.sprite) || './assets/char_protag_female.png';
+    }
+
     _renderPassModal() {
       const body = document.getElementById('pass-body');
       if (!body) return;
       const State = window.WokDiner.State;
       const st = State.getLevelStatus();
       const unlockedRecipes = State.getUnlockedRecipeObjects();
+      const avatarSrc = this._getProtagAvatarSrc();
+
+      const skillIcons = {
+        10: '💡',
+        20: '⭐',
+        30: '🍵'
+      };
+      const skillTint = {
+        10: 'sk-tint-10',
+        20: 'sk-tint-20',
+        30: 'sk-tint-30'
+      };
 
       const skillsHtml = st.skills.map((sk) => {
         let extra = '';
@@ -755,7 +778,7 @@
           ).join('');
           extra = `
             <div class="lv-special-picker">
-              <span style="font-size:10.5px;font-weight:800;color:#7c2d12;">特餐：</span>
+              <span style="font-size:10.5px;font-weight:800;color:#7c2d12;">今日特餐：</span>
               <select id="select-daily-special" class="lv-special-select">
                 <option value="">不指定</option>
                 ${opts}
@@ -765,40 +788,79 @@
         }
         return `
           <div class="lv-skill-card ${sk.unlocked ? 'unlocked' : ''}">
-            <span class="lv-skill-ico">${sk.icon}</span>
+            <div class="lv-skill-ico-box ${skillTint[sk.level] || ''}">
+              <span>${skillIcons[sk.level] || sk.icon}</span>
+            </div>
             <div class="lv-skill-meta">
               <h4>LV.${sk.level}・${sk.name}</h4>
               <p>${sk.desc}</p>
               ${extra}
             </div>
-            <span class="lv-skill-badge">${sk.unlocked ? '已啟動' : `LV.${sk.level}`}</span>
+            <span class="lv-skill-badge">${sk.unlocked ? '✓ 已啟動' : `LV.${sk.level} 解鎖 🔒`}</span>
           </div>
         `;
       }).join('');
 
-      const rewardsHtml = st.rewards.map((r) => {
+      // 排序：可領取 → 未解鎖（第一張標註「下一階段」）→ 已領取
+      const readyRewards = st.rewards.filter((r) => r.ready);
+      const lockedRewards = st.rewards.filter((r) => !r.unlocked && !r.claimed);
+      const claimedRewards = st.rewards.filter((r) => r.claimed);
+      const ordered = [...readyRewards, ...lockedRewards, ...claimedRewards];
+
+      const nextLockedLevel = lockedRewards.length ? lockedRewards[0].level : null;
+      const cardsHtml = ordered.map((r) => {
         const cls = r.claimed ? 'is-claimed' : (r.ready ? 'is-ready' : 'is-locked');
         const label = r.claimed ? '已領取' : (r.ready ? '可領取' : '未解鎖');
+        const ribbon = r.ready
+          ? '<span class="lv-gold-ribbon">可領取</span>'
+          : (r.level === nextLockedLevel ? '<span class="lv-gold-ribbon is-next">下一階段</span>' : '');
         return `
-          <button type="button" class="lv-reward-card ${cls}" data-lv-claim="${r.level}" ${r.ready ? '' : 'disabled'}>
-            <span>LV.${r.level}</span>
-            <span style="font-size:10px;color:#7c2d12;">🪙${r.coin} 💎${r.gem}</span>
-            <span class="lv-reward-status">${label}</span>
+          <button type="button" class="lv-gold-card ${cls}" data-lv-claim="${r.level}" ${r.ready ? '' : 'disabled'}>
+            ${ribbon}
+            <div class="lv-gold-lv">LV.${r.level}</div>
+            <div class="lv-gold-loot">
+              <div class="lv-loot-item">
+                <img src="./assets/ui_coin.png" alt="金幣">
+                <span>${r.coin}</span>
+              </div>
+              <div class="lv-loot-item">
+                <img src="./assets/ui_gem.png" alt="鑽石">
+                <span>${r.gem}</span>
+              </div>
+            </div>
+            <div class="lv-gold-status">${label}</div>
           </button>
         `;
       }).join('');
 
       body.innerHTML = `
-        <div class="pass-progress-panel">
-          <div class="pass-prog-text">目前等級：<b>LV.${st.level}</b> ・ EXP <b>${st.exp} / ${st.need}</b></div>
-          <div class="pass-bamboo-bar">
-            <div class="pass-bamboo-fill" style="width:${st.pct}%"></div>
+        <div class="lv-hero-card">
+          <div class="lv-avatar-frame">
+            <img src="${avatarSrc}" alt="女店長頭像">
+          </div>
+          <div class="lv-hero-right">
+            <div class="lv-hero-top">
+              <span class="lv-level-pill">👩‍🍳 目前等級：<b>LV.${st.level}</b></span>
+              <span class="lv-exp-text">EXP ${st.exp} / ${st.need}</span>
+            </div>
+            <div class="lv-exp-bar-row">
+              <div class="lv-exp-bar">
+                <div class="lv-exp-fill" style="width:${st.pct}%"></div>
+                <span class="lv-exp-tick" style="left:82%;" aria-hidden="true"></span>
+              </div>
+              <span class="lv-preview-label">升級獎勵預告</span>
+            </div>
           </div>
         </div>
+
         <div class="lv-skill-list">${skillsHtml}</div>
-        <div style="font-size:12px;font-weight:900;color:#462812;margin-top:2px;">🎁 等級獎勵</div>
-        <div class="lv-reward-grid">${rewardsHtml}</div>
-        <div class="pass-tip-line">💡 招待 +12 EXP・完美 +22 EXP・打烊 +45 EXP・彈珠/煩惱/篇章額外大贈送！</div>
+
+        <div class="lv-reward-section-head">
+          <span>🎁 下一階段可領取獎勵</span>
+        </div>
+        <div class="lv-reward-scroller">
+          <div class="lv-reward-strip">${cardsHtml}</div>
+        </div>
       `;
 
       const sel = body.querySelector('#select-daily-special');
@@ -946,19 +1008,6 @@
       const curBurner = Data.BURNER_UPGRADES[save.burnerLevel - 1];
       const showBurner = nextBurner || curBurner;
 
-      const weeklyList = Data.getWeeklyRecipes ? Data.getWeeklyRecipes() : [];
-      const pendingWk = State.getPendingPinballWeek();
-      const nightsLeft = State.getNightsUntilNextPinball();
-      const weeklyGrid = weeklyList.map((r) => {
-        const unlocked = save.unlockedRecipes.includes(r.id);
-        return `
-          <div class="weekly-mini-card ${unlocked ? 'unlocked' : 'locked'}">
-            <img src="${r.dishImg}" alt="${r.name}">
-            <span>${unlocked ? r.name : `第${r.weekIndex}週`}</span>
-          </div>
-        `;
-      }).join('');
-
       el.innerHTML = `
         <div class="ah-card">
           <div class="ah-card-title"><span>🥬 解鎖新菜單</span><span style="font-size:11px;color:#fde68a;">🪙 ${save.cash}</span></div>
@@ -989,23 +1038,7 @@
             ${nextBurner ? `<button class="btn-buy" id="dk-up-burner" ${save.cash < nextBurner.cost ? 'disabled' : ''}>NT$ ${nextBurner.cost}</button>` : '<button class="btn-buy owned" disabled>已滿級</button>'}
           </div>
         </div>
-        <div class="ah-card weekly-showcase-card">
-          <div class="ah-card-title">
-            <span>🔴 每週彈珠台新菜（1週1道）</span>
-            <span style="font-size:11px;color:#fde047;">${pendingWk !== null ? '可挑戰!' : `剩 ${nightsLeft} 晚`}</span>
-          </div>
-          <div class="weekly-mini-grid">${weeklyGrid}</div>
-          ${pendingWk !== null ? `<button class="btn-warm-primary" id="dk-go-pinball" style="margin-top:8px;padding:9px 12px;font-size:13px;">🔴 立刻去玩古早味夜市彈珠台！</button>` : ''}
-        </div>
       `;
-
-      const goPb = el.querySelector('#dk-go-pinball');
-      if (goPb) {
-        goPb.addEventListener('click', () => {
-          this.closeModal();
-          if (this.callbacks.onOpenPinball) this.callbacks.onOpenPinball(pendingWk);
-        });
-      }
 
       el.querySelectorAll('[data-dk-recipe]').forEach((b) => {
         b.addEventListener('click', () => {
@@ -1252,7 +1285,6 @@
           <div class="ah-card-title"><span>🌙 今晚每日待辦</span><span style="font-size:11px;color:#fde68a;">連續 5 道 PERFECT 再送 💎 +1</span></div>
           ${daily.map((q) => renderRow('daily', q)).join('')}
         </div>
-        <p style="font-size:11.5px;color:#e7cfa8;text-align:center;margin:8px 4px 2px;">🏆 裝潢與手藝里程碑已移至休息室底部工具列「<b>里程碑</b>」喔！</p>
       `;
 
       el.querySelectorAll('[data-claim-q]').forEach((b) => {

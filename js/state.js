@@ -312,23 +312,6 @@
           buffs.burnSlow += kui.buff.burnSlow || 0;
         }
       }
-      // 每擺設 1 件非預設單品裝潢，額外 +1% 小費獎勵！
-      const style = this.save.shopStyle || {};
-      let nonClassicCount = 0;
-      ALL_PART_IDS.forEach((pid) => {
-        if (style[pid] && style[pid] !== 'classic') nonClassicCount += 1;
-      });
-      buffs.tipBonus += nonClassicCount * 0.01;
-
-      if (Data.SHOP_THEMES && Array.isArray(this.save.completedSets)) {
-        this.save.completedSets.forEach((tid) => {
-          const themeObj = Data.SHOP_THEMES.find((t) => t.id === tid);
-          if (themeObj && themeObj.buff) {
-            buffs.tipBonus += themeObj.buff.tipBonus || 0;
-            buffs.patienceBonus += themeObj.buff.patienceBonus || 0;
-          }
-        });
-      }
       buffs.burnSlow = Math.min(0.45, buffs.burnSlow);
       return buffs;
     }
