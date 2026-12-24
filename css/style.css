@@ -5997,108 +5997,288 @@ body.game-fullscreen #game-shell {
 }
 
 /* 底部「內場・掌勺 ｜ 暫停 ｜ 外場・吧台」滑動列 */
+/* 恢復乾淨雙欄平滑變色滑動開關 */
 #view-switch {
-  display: grid !important;
-  grid-template-columns: 1fr auto 1fr !important;
+  display: flex !important;
+  position: relative !important;
   align-items: center !important;
-  gap: 6px;
   padding: 4px !important;
+  gap: 0 !important;
 }
 #view-switch-thumb {
-  display: none !important;
+  display: block !important;
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px) !important;
+  transform: translateX(0%) !important;
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), background 0.28s ease !important;
+}
+#view-switch.state-dining #view-switch-thumb {
+  transform: translateX(100%) !important;
 }
 #view-switch .switch-side {
-  border-radius: 999px;
-  padding: 7px 6px !important;
-  transition: background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
-}
-#view-switch.state-kitchen #tab-kitchen.active {
-  background: linear-gradient(135deg, #f59e0b 0%, #d95d16 100%) !important;
-  color: #fffaf2 !important;
-  box-shadow: 0 3px 12px rgba(217, 93, 22, 0.55), inset 0 1px 0 rgba(255, 240, 200, 0.45);
-}
-#view-switch.state-dining #tab-dining.active {
-  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%) !important;
-  color: #f0fdfa !important;
-  box-shadow: 0 3px 12px rgba(13, 148, 136, 0.55), inset 0 1px 0 rgba(204, 251, 241, 0.4);
-}
-.switch-pause-btn {
+  flex: 1;
   position: relative;
-  z-index: 4;
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1.5px solid #f3c882;
-  background: linear-gradient(180deg, #991b1b, #6b1414);
-  color: #fff8ed;
-  font-size: 11px;
-  font-weight: 900;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
-}
-.switch-pause-btn.is-paused {
-  background: linear-gradient(180deg, #15803d, #14532d);
-  border-color: #86efac;
+  z-index: 2;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
-.pause-overlay {
+/* 設定視窗自動暫停徽章 */
+.settings-pause-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.25);
+  border: 1px solid #fbbf24;
+  color: #fde68a;
+  font-size: 10.5px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+/* =====================================================================
+   v3：四分類具象化場景備料檯（去方框道具＋切換分類變換專屬背景）
+   ===================================================================== */
+.pantry-tabs.pantry-tabs-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.pantry-tabs.pantry-tabs-4 .pantry-tab {
+  padding: 4px 2px;
+  font-size: 10px;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, #523219, #3c2310);
+  border: 1.5px solid #8a5c30;
+  color: #e6cfa9;
+  white-space: nowrap;
+}
+.pantry-tabs.pantry-tabs-4 .pantry-tab.active {
+  background: linear-gradient(180deg, #8e5c31, #68401e);
+  border-color: #f3c882;
+  color: #fffef2;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 210, 0.4);
+}
+
+.pantry-scene {
+  position: relative;
+  height: 104px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #8a5c30;
+  background: #2f1b0e;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.42);
+}
+.pantry-scene.scene-swap .pantry-scene-bg,
+.pantry-scene.scene-swap .pantry-props {
+  animation: pantryFadeIn 0.24s ease-out;
+}
+@keyframes pantryFadeIn {
+  from { opacity: 0.35; transform: scale(1.02); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.pantry-scene-bg {
   position: absolute;
   inset: 0;
-  z-index: 55;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(14, 8, 4, 0.68);
-  backdrop-filter: blur(4px);
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  filter: brightness(0.94) saturate(1.06);
 }
-.pause-card {
-  width: 78%;
-  max-width: 290px;
-  padding: 20px 18px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #faf1dc, #ead3ac);
-  border: 3px solid #966434;
-  text-align: center;
-  color: #3b2416;
-  box-shadow: 0 16px 40px rgba(0,0,0,0.72);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pause-icon { font-size: 32px; line-height: 1; }
-.pause-card h3 {
-  font-family: 'Noto Serif TC', serif;
-  font-size: 20px;
-  font-weight: 900;
-  margin: 0;
-}
-.pause-card p {
-  font-size: 12.5px;
-  color: #6b4728;
-  margin: 0 0 6px;
+.pantry-scene-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 10, 4, 0.18) 0%, rgba(20, 10, 4, 0.04) 55%, rgba(20, 10, 4, 0.22) 100%);
 }
 
-/* 保留鑽石造型清晰對比 */
+/* 隱藏舊版重複文字條，讓炒鍋舞台維持寬敞 >=210px 高度 */
+#chef-whisper-wrap {
+  display: none !important;
+}
+
+.pantry-scene-tag {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 0px 8px;
+  border-radius: 999px;
+  background: rgba(34, 18, 8, 0.72);
+  border: 1px solid rgba(255, 214, 150, 0.45);
+  color: #fef3c7;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pantry-props {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 8px 6px 5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 2px;
+}
+
+/* 依 4 個場景微調道具擺放方式 */
+.pantry-props[data-scene="sauce"] {
+  padding: 10px 6px 4px;
+  align-items: flex-end;
+  justify-content: space-around;
+}
+.pantry-props[data-scene="aroma"] {
+  padding: 14px 10px 6px;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.pantry-props[data-scene="protein"] {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  place-items: center;
+  padding: 14px 8px 2px;
+  gap: 0px 6px;
+}
+.pantry-props[data-scene="veggie"] {
+  padding: 10px 18px 6px;
+  align-items: center;
+  justify-content: space-around;
+}
+
+/* 無方框的具象化手繪道具按鈕 */
+.pantry-prop-btn {
+  appearance: none;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pantry-prop-btn:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.pantry-prop-btn:not(:disabled):active {
+  transform: translateY(-6px) scale(1.06);
+}
+
+.prop-sprite-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.pantry-prop-btn img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 5px rgba(24, 10, 2, 0.62));
+  transition: filter 0.18s ease, transform 0.14s ease;
+}
+.pantry-props[data-scene="sauce"] .pantry-prop-btn img {
+  width: 50px;
+  height: 62px;
+}
+.pantry-props[data-scene="protein"] .pantry-prop-btn img {
+  width: 40px;
+  height: 30px;
+}
+.pantry-props[data-scene="veggie"] .pantry-prop-btn img {
+  width: 58px;
+  height: 56px;
+}
+.pantry-props[data-scene="aroma"] .pantry-prop-btn img {
+  width: 56px;
+  height: 54px;
+}
+
+/* 推薦道具改用輪廓暖金發光，不用方框 */
+.pantry-prop-btn.is-rec img {
+  filter:
+    drop-shadow(0 0 6px #fde047)
+    drop-shadow(0 0 11px rgba(251, 191, 36, 0.85))
+    drop-shadow(0 4px 5px rgba(24, 10, 2, 0.55));
+  animation: propFloatGlow 1.35s ease-in-out infinite alternate;
+}
+@keyframes propFloatGlow {
+  from { transform: translateY(0px); }
+  to { transform: translateY(-3px); }
+}
+
+.pantry-prop-btn.is-added {
+  opacity: 0.55;
+}
+.prop-check {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #16a34a;
+  border: 1.5px solid #fef9c3;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.45);
+}
+
+/* 底部復古小紙標 */
+.prop-tag {
+  padding: 0px 5px;
+  border-radius: 4px;
+  background: rgba(250, 240, 218, 0.92);
+  border: 1px solid rgba(110, 68, 30, 0.55);
+  color: #352010;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.42);
+}
+.pantry-prop-btn.is-rec .prop-tag {
+  background: #fef08a;
+  border-color: #b45309;
+  color: #451a03;
+}
+.pantry-props[data-scene="protein"] .prop-tag {
+  font-size: 8.5px;
+  padding: 0px 4px;
+  margin-top: -2px;
+}
+
+/* 保留鑽石造型外框配色 */
 #screen-play.ui-skin-girly #pantry-panel {
   background: linear-gradient(180deg, #f9d6df, #e8adc0) !important;
   border-color: #f48fb1 !important;
 }
-#screen-play.ui-skin-girly .pantry-ing-btn {
-  background: linear-gradient(180deg, #fff5f8, #f8d2df) !important;
-  border-color: #e295b1 !important;
-  color: #6b2944 !important;
-}
-#screen-play.ui-skin-girly .pantry-ing-btn span { text-shadow: none; }
 #screen-play.ui-skin-minimal #pantry-panel {
   background: linear-gradient(180deg, #f3ecdf, #e2d5be) !important;
   border-color: #b89f78 !important;
 }
-#screen-play.ui-skin-minimal .pantry-ing-btn {
-  background: linear-gradient(180deg, #fffcf6, #ece1cd) !important;
-  border-color: #c2ab86 !important;
-  color: #463522 !important;
-}
-#screen-play.ui-skin-minimal .pantry-ing-btn span { text-shadow: none; }
 #screen-play.ui-skin-industrial #pantry-panel {
   background: linear-gradient(180deg, #3b4046, #25292e) !important;
   border-color: #7c828a !important;
