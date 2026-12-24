@@ -321,6 +321,48 @@
       idealFire: 4,
       targetToss: 3,
       cookTime: 11
+    },
+
+    // ===== 2 道特別故事夜限定料理（第 10 天／第 20 天） =====
+    {
+      id: 'story_hakka_tangyuan',
+      name: '客家鹹湯圓',
+      price: 240,
+      unlockType: 'story',
+      storyDay: 10,
+      shortDesc: '油蔥蝦米・老奶奶巷口暖湯',
+      tip: '蒜末油蔥爆香後拌入鮮蝦與醬油米酒，中火滾出暖香湯頭、起鍋前撒進青菜最道地！',
+      plateColor: '#f5efe6',
+      dishImg: './assets/food/dish_hakka_tangyuan.png',
+      steps: [
+        { role: 'aroma', name: '蒜末油蔥香', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
+        { role: 'main', name: '飽滿鹹湯圓鮮蝦', img: './assets/food/ing_shrimp.png', icon: '🍤', color: '#f5f0e1', cookedColor: '#e9dfc8', shape: 'chunk' },
+        { role: 'sauce', name: '醬油米酒高湯', img: './assets/food/prop_soy_wine.png', icon: '🍶', color: '#6b3a1c', shape: 'sauce', isLiquid: true, liquidColor: '#a66b38' },
+        { role: 'garnish', name: '翠綠茼蒿青菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', shape: 'leaf' }
+      ],
+      idealFire: 2,
+      targetToss: 2,
+      cookTime: 10
+    },
+    {
+      id: 'story_pork_knuckle_rice',
+      name: '懷舊豬腳飯',
+      price: 265,
+      unlockType: 'story',
+      storyDay: 20,
+      shortDesc: '油亮滷豬腳・學餐月底加菜',
+      tip: '老薑爆香逼出香氣，拌入軟嫩豬腳與醬油米酒中火慢燒收汁，配青菜與酸菜最銷魂！',
+      plateColor: '#f2eadc',
+      dishImg: './assets/food/dish_pork_knuckle_rice.png',
+      steps: [
+        { role: 'aroma', name: '老薑爆香', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#e9c46a', shape: 'ginger' },
+        { role: 'main', name: '軟嫩滷豬腳肉', img: './assets/food/ing_beef.png', icon: '🍖', color: '#8f3026', cookedColor: '#5c2c1d', shape: 'chunk' },
+        { role: 'sauce', name: '古早滷汁米酒', img: './assets/food/prop_soy_wine.png', icon: '🍶', color: '#451a03', shape: 'sauce', isLiquid: true, liquidColor: '#692a10' },
+        { role: 'garnish', name: '酸菜青江菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', shape: 'leaf' }
+      ],
+      idealFire: 2,
+      targetToss: 3,
+      cookTime: 11
     }
   ];
 
@@ -690,7 +732,7 @@
       isVip: true,
       vipTipBonus: 0.4,
       bio: '改完一整疊聯絡簿已經深夜，聽表妹小蓁說巷口快炒特別暖胃，特地來嚐嚐。',
-      favorites: ['shacha_spinach', 'garlic_spicy_spinach', 'caipu_egg'],
+      favorites: ['story_hakka_tangyuan', 'shacha_spinach', 'garlic_spicy_spinach', 'caipu_egg'],
       bonusRecipeId: 'shacha_spinach',
       bonusStory: [
         { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '晚上好呀！剛剛改完班上的國語習作，遠遠就聞到這條巷子好香的蒜頭鍋氣～' },
@@ -721,7 +763,7 @@
       isVip: true,
       vipTipBonus: 0.45,
       bio: '巡完晚自習校園總愛來碗家常菜，特別懷念古早味菜脯蛋的香氣。',
-      favorites: ['caipu_egg', 'basil_caipu_egg', 'ginger_clams'],
+      favorites: ['story_pork_knuckle_rice', 'caipu_egg', 'basil_caipu_egg', 'ginger_clams'],
       bonusRecipeId: 'caipu_egg',
       bonusStory: [
         { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '哈哈，陳老師果然沒騙我！這盞暖橘燈籠和店裡的香味，真讓人想起年輕時的味道。' },
@@ -752,7 +794,7 @@
       isVip: true,
       vipTipBonus: 0.55,
       bio: '剛跑完演唱會慶功偷偷溜出門，戴著墨鏡只想安安靜靜吃一盤正港台味熱炒。',
-      favorites: ['scallion_beef', 'pickled_beef', 'kungpao_chicken'],
+      favorites: ['story_hakka_tangyuan', 'scallion_beef', 'pickled_beef', 'kungpao_chicken'],
       bonusRecipeId: 'scallion_beef',
       bonusStory: [
         { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '噓～小聲一點喔！我剛唱完安可偷溜出來，經紀人說這家巷口快炒超低調又超好吃！' },
@@ -807,15 +849,57 @@
     }
   ];
 
-  // 第 10 天 Bonus 關卡故事腳本
+  // 第 10 天 Bonus 特別故事夜腳本（僅接待陳老師＆安安兩位摯友，含互動聊天選項＋靈感解鎖「客家鹹湯圓」）
   const BONUS_DAY10_STORY = {
     intro: [
-      { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今天是我們開店滿【第 10 天】耶！！聽說巷口飄出的鍋氣已經在整座城市傳開了！' },
-      { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '剛才好像看到幾位超級大人物在巷口張望…今晚是【十日祭 Bonus 特別夜】，拿出最棒的炒功招待他們吧！' }
+      { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今晚是開店滿【第 10 天】的特別故事夜，我們不收散客喔，因為陳老師跟人氣明星安安包了兩個吧台位說要來敘舊！' },
+      { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '晚安呀老闆～不好意思打擾了！其實…安安跟我從小學就是好朋友，今晚她剛唱完演唱會就偷溜過來找我啦。' },
+      { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '嘿嘿噓～別告訴經紀人喔！小時候我們放學最愛擠在巷口空地一起唱歌跳舞，唱到肚子咕嚕叫就跑去找老奶奶。', choices: [
+        {
+          label: '「哇！原來老師和安安是童年唱跳搭檔！」',
+          replyLines: [
+            { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '對呀！以前我負責抓拍子、安安負責飆高音，現在一個站在講台、一個站在萬人舞台上，想起來真像一場夢呢。' }
+          ]
+        },
+        {
+          label: '「今晚店裡留給妳們，安心聊個夠吧！」',
+          replyLines: [
+            { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '謝謝老闆～暖黃燈光配上油香，感覺整個人一秒回到小時候的巷口夜晚了♪' }
+          ]
+        }
+      ]},
+      { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '每次唱完跳完，我們一定會共吃老奶奶煮的那碗熱騰騰【客家鹹湯圓】…香菇、蝦米、油蔥酥和滿滿青菜，暖到現在都忘不了！', choices: [
+        {
+          label: '「那股油蔥蝦米香，我好像抓到訣竅了！」',
+          replyLines: [
+            { speaker: '主理人・靈感閃現', sprite: './assets/char_vip_teacher.png', text: '腦海中浮現暖香的湯頭畫面——蒜末油蔥爆香、Q彈湯圓與鮮蝦米、淋上醬油米酒高湯，最後撒一把翠綠青菜！', unlockRecipeId: 'story_hakka_tangyuan', dishImg: './assets/food/dish_hakka_tangyuan.png', dishLabel: '✨ 靈感解鎖：客家鹹湯圓' }
+          ]
+        },
+        {
+          label: '「今晚就讓我重現記憶裡的巷口鹹湯圓！」',
+          replyLines: [
+            { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '真的嗎？！好期待喔～老闆快幫我們煮兩碗熱呼呼的客家鹹湯圓吧！', unlockRecipeId: 'story_hakka_tangyuan', dishImg: './assets/food/dish_hakka_tangyuan.png', dishLabel: '✨ 靈感解鎖：客家鹹湯圓' }
+          ]
+        }
+      ]}
     ],
     outro: [
-      { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '今晚每一道熱炒都讓人難忘！陳老師、林校長還有安安都說以後一定會常回來光顧。' },
-      { speaker: '🎉 特別解鎖通知', sprite: './assets/char_vip_star.png', text: '恭喜完成第 10 天 Bonus 故事關卡！獲得十日祭慶祝紅包 NT$ 1,200，並永久解鎖【陳老師、林校長、人氣明星安安、總統】四位特別顧客，今後都會自然來店光顧喔！' }
+      { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '（吸了一大口湯）天啊…這個油蔥跟蝦米的味道！！完全就是巷口老奶奶的味道啦，我都快唱起兒時的舞曲了♪' },
+      { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '湯圓好 Q、湯頭好暖，謝謝老闆用心記下我們的小故事，這真的是我們今年吃過最幸福的一碗宵夜。', choices: [
+        {
+          label: '「以後想念小時候，隨時推門進來！」',
+          replyLines: [
+            { speaker: '陳老師 & 安安', sprite: './assets/char_vip_star.png', text: '一言為定！我們會拉上林校長和朋友常來報到的～' }
+          ]
+        },
+        {
+          label: '「下次安安開演唱會，別忘記唱這首歌喔！」',
+          replyLines: [
+            { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '哈哈好啊！到時候第一排留給老闆跟陳老師，慶功宴再來吃鹹湯圓！' }
+          ]
+        }
+      ]},
+      { speaker: '🎉 第 10 天故事夜圓滿落幕', sprite: './assets/char_vip_star.png', text: '獲得 +150 EXP、NT$ 1,200、💎 +10！永久收錄特別菜譜【客家鹹湯圓】，並解鎖【陳老師、林校長、人氣明星安安、總統】四位特別顧客今後自然光顧！' }
     ]
   };
 
@@ -1145,12 +1229,12 @@
   ];
 
   const INGREDIENTS = [
-    // 醬料類 (5) — 專屬具象化瓶罐道具
-    { id: 'soy_wine', name: '醬油米酒', category: 'sauce', img: './assets/food/prop_soy_wine.svg', icon: '🍶', color: '#5b2814', liquidColor: '#7a3316', shape: 'sauce', isLiquid: true },
-    { id: 'shacha', name: '沙茶醬', category: 'sauce', img: './assets/food/prop_shacha.svg', icon: '🫙', color: '#7a3f1d', liquidColor: '#8d4820', shape: 'sauce', isLiquid: true },
-    { id: 'vinegar_sauce', name: '烏醋糖醋', category: 'sauce', img: './assets/food/prop_vinegar.svg', icon: '🧴', color: '#3f1d0b', liquidColor: '#6b2310', shape: 'sauce', isLiquid: true },
-    { id: 'sesame_oil', name: '黑麻油露', category: 'sauce', img: './assets/food/prop_sesame_oil.svg', icon: '🪔', color: '#3b180a', liquidColor: '#522411', shape: 'sauce', isLiquid: true },
-    { id: 'sweet_chili', name: '甜辣金沙', category: 'sauce', img: './assets/food/prop_sweet_chili.svg', icon: '🥫', color: '#b91c1c', liquidColor: '#d97706', shape: 'sauce', isLiquid: true },
+    // 醬料類 (5) — 手繪具象化瓶罐道具
+    { id: 'soy_wine', name: '醬油米酒', category: 'sauce', img: './assets/food/prop_soy_wine.png', icon: '🍶', color: '#5b2814', liquidColor: '#7a3316', shape: 'sauce', isLiquid: true },
+    { id: 'shacha', name: '沙茶醬', category: 'sauce', img: './assets/food/prop_shacha.png', icon: '🫙', color: '#7a3f1d', liquidColor: '#8d4820', shape: 'sauce', isLiquid: true },
+    { id: 'vinegar_sauce', name: '烏醋糖醋', category: 'sauce', img: './assets/food/prop_vinegar.png', icon: '🧴', color: '#3f1d0b', liquidColor: '#6b2310', shape: 'sauce', isLiquid: true },
+    { id: 'sesame_oil', name: '黑麻油露', category: 'sauce', img: './assets/food/prop_sesame_oil.png', icon: '🪔', color: '#3b180a', liquidColor: '#522411', shape: 'sauce', isLiquid: true },
+    { id: 'sweet_chili', name: '甜辣金沙', category: 'sauce', img: './assets/food/prop_sweet_chili.png', icon: '🥫', color: '#b91c1c', liquidColor: '#d97706', shape: 'sauce', isLiquid: true },
 
     // 爆香辛料 (4) — 老木砧板備料檯
     { id: 'garlic', name: '蒜末菜脯', category: 'aroma', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
@@ -1238,6 +1322,14 @@
     weekly_scallion_pork: {
       requiredIngredients: ['garlic', 'beef', 'soy_wine', 'scallion'],
       storyNote: '厚切肉片逼出焦香油脂，大量青蔥快翻出令人難忘的脆嫩口感。'
+    },
+    story_hakka_tangyuan: {
+      requiredIngredients: ['garlic', 'shrimp', 'soy_wine', 'spinach'],
+      storyNote: '陳老師與人氣明星安安兒時練舞唱歌後最愛一起吃的巷口老奶奶客家鹹湯圓，一口暖湯唱出青春回憶。'
+    },
+    story_pork_knuckle_rice: {
+      requiredIngredients: ['ginger', 'beef', 'soy_wine', 'spinach'],
+      storyNote: '林校長與吳伯伯學生時代一起存錢才吃得到的月底學生餐廳豬腳飯，滷香裡藏著各自追夢的青春約定。'
     }
   };
 
@@ -1273,7 +1365,7 @@
       vipTipBonus: 0.45,
       unlockChapter: 20,
       bio: '經營百年老中藥行，最講究老薑、麻油與火候的層次，說話溫厚有智慧。',
-      favorites: ['sanbei_chicken', 'sesame_sanbei', 'ginger_clams'],
+      favorites: ['story_pork_knuckle_rice', 'sanbei_chicken', 'sesame_sanbei', 'ginger_clams'],
       lines: {
         arrive: ['夜涼如水，來碗薑香暖身最妥當。', '小掌櫃，今晚的麻油氣真順喔！'],
         seeing: {
@@ -1383,8 +1475,17 @@
   // ===== 第 10 / 20 / 30 天篇章故事觸發器 =====
   const CHAPTER_STORIES = {
     10: {
-      title: '第 10 天篇章・十日祭名聲初響',
+      title: '第 10 天篇章・巷口歌聲與鹹湯圓',
+      isStoryNight: true,
+      bannerSub: '第 10 天・特別故事夜',
+      bannerTitle: '⭐ 巷口歌聲與鹹湯圓',
+      bannerTag: '陳老師與人氣明星安安的童年秘密！',
+      unlockRecipes: ['story_hakka_tangyuan'],
       unlockVips: ['teacher', 'principal', 'star', 'president'],
+      storyGuests: [
+        { customerId: 'teacher', recipeId: 'story_hakka_tangyuan', arriveLine: '老闆，我們就在這兒等你的巷口客家鹹湯圓喔♪' },
+        { customerId: 'star', recipeId: 'story_hakka_tangyuan', arriveLine: '耶～好久沒跟陳老師一起吃鹹湯圓了，超級期待！' }
+      ],
       rewardExp: 150,
       rewardCash: 1200,
       rewardGems: 10,
@@ -1392,18 +1493,69 @@
       outro: BONUS_DAY10_STORY.outro
     },
     20: {
-      title: '第 20 天篇章・老街口碑與雙菜挑戰',
+      title: '第 20 天篇章・分岔夢想與豬腳飯',
+      isStoryNight: true,
+      bannerSub: '第 20 天・特別故事夜',
+      bannerTitle: '⭐ 分岔夢想與豬腳飯',
+      bannerTag: '林校長與吳伯伯的青春重逢！',
+      unlockRecipes: ['story_pork_knuckle_rice'],
       unlockVips: ['wubo', 'kevin'],
+      storyGuests: [
+        { customerId: 'principal', recipeId: 'story_pork_knuckle_rice', arriveLine: '吳兄，今晚咱們又像學生時代一樣等月底豬腳飯囉！' },
+        { customerId: 'wubo', recipeId: 'story_pork_knuckle_rice', arriveLine: '哈哈！老闆，就拜託你幫老哥倆重溫青春的滷香啦！' }
+      ],
       rewardExp: 200,
       rewardCash: 1600,
       rewardGems: 5,
       intro: [
-        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！我們已經營業滿【第 20 天】囉！老街中藥行的吳伯伯跟旅遊主播凱文都預約要來吃宵夜耶！' },
-        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '對了對了，從今晚開始熟客肚子特別餓時可能會【連點兩道菜】，吃完第一道就會接著點第二道喔！' }
+        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今天滿【第 20 天】囉，今晚是特別故事夜，只有兩位老朋友預約包場——林校長跟老街中藥行的吳伯伯！' },
+        { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '哎呀吳兄，一轉眼幾十年過去了，當年咱們倆可是每晚在圖書館一起苦讀的好夥伴呢。' },
+        { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '哈哈是啊！後來夢想分岔在不同道路上——你去當了春風化雨的校長，我守著家裡的老中藥行各自打拼。', choices: [
+          {
+            label: '「雖然走不同路，能重聚吃宵夜最珍貴！」',
+            replyLines: [
+              { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '說得真好！人生的分岔路上，最暖的就是還有個老友記得你年輕時的模樣。' }
+            ]
+          },
+          {
+            label: '「兩位當年讀書最想念哪一道菜呀？」',
+            replyLines: [
+              { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '這還用說！當然是學生餐廳每個月月底才出現一次的——【懷舊滷豬腳飯】啊！' }
+            ]
+          }
+        ]},
+        { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '那時候兩個人窮得叮噹響，總是一起存銅板，就等月底那天一人嗑一大碗油亮亮的豬腳飯、配酸菜和滷蛋！', choices: [
+          {
+            label: '「老薑爆香、醬汁滷透…我馬上煮出來！」',
+            replyLines: [
+              { speaker: '主理人・靈感閃現', sprite: './assets/char_vip_wubo.png', text: '腦海裡冒出濃郁滷香——老薑片爆香、軟嫩豬腳拌入古早醬油米酒慢燒收汁，再搭脆酸菜與青江菜！', unlockRecipeId: 'story_pork_knuckle_rice', dishImg: './assets/food/dish_pork_knuckle_rice.png', dishLabel: '✨ 靈感解鎖：懷舊豬腳飯' }
+            ]
+          },
+          {
+            label: '「今晚不用存銅板，我請兩位重溫月底加菜！」',
+            replyLines: [
+              { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '哇哈哈哈！老校長聽見沒，老闆這麼懂我們老哥倆的心！快端上桌吧！', unlockRecipeId: 'story_pork_knuckle_rice', dishImg: './assets/food/dish_pork_knuckle_rice.png', dishLabel: '✨ 靈感解鎖：懷舊豬腳飯' }
+            ]
+          }
+        ]}
       ],
       outro: [
-        { speaker: '吳伯伯 & 凱文', sprite: './assets/char_vip_kevin.png', text: '連點兩道菜都這麼穩、這麼油亮！你們這家小店的溫暖和手藝，真是越夜越迷人！' },
-        { speaker: '🎉 篇章達成', sprite: './assets/char_helper_akai.png', text: '恭喜完成第 20 天篇章！獲得 +200 EXP、NT$ 1,600、💎 +5，並永久解鎖【吳伯伯】與【凱文】兩位特別顧客！' }
+        { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '唔…這一口油亮滷汁拌白飯，配上酸菜和青江菜，真的讓我一秒回到當年跟你在宿舍搶飯吃的模樣！' },
+        { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '謝謝老闆，讓我們這對各奔東西追夢的老夥伴，在暖燈下重新找回了最初的那份熱血。', choices: [
+          {
+            label: '「兩位各有精彩，這裡永遠留好位子！」',
+            replyLines: [
+              { speaker: '林校長 & 吳伯伯', sprite: './assets/char_vip_wubo.png', text: '好！以後每個月我們都來這兒「月底加菜」敘舊！' }
+            ]
+          },
+          {
+            label: '「下次帶學生或街坊朋友一起來熱鬧熱鬧！」',
+            replyLines: [
+              { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '一定一定！對了，隔壁旅遊主播凱文也吵著要來拍呢，從明天起熟客們搞不好會一次連點兩道菜喔！' }
+            ]
+          }
+        ]},
+        { speaker: '🎉 第 20 天故事夜圓滿落幕', sprite: './assets/char_vip_kevin.png', text: '獲得 +200 EXP、NT$ 1,600、💎 +5！永久收錄特別菜譜【懷舊豬腳飯】，解鎖【吳伯伯】與【凱文】，明天起熟客可能連點兩道菜！' }
       ]
     },
     30: {

@@ -525,7 +525,7 @@
       const Data = window.WokDiner.Data;
       const bonusRecipes = this.save.unlockedRecipes.filter((rid) => {
         const r = Data.getRecipe(rid);
-        return r && (r.unlockType === 'hidden' || r.unlockType === 'weekly');
+        return r && (r.unlockType === 'hidden' || r.unlockType === 'weekly' || r.unlockType === 'story');
       }).length;
       const setsDone = (this.save.completedSets || []).length;
       return (st.totalServed || 0) * 3
@@ -692,6 +692,29 @@
       return done.includes(n) ? null : { night: n, ...chapters[n] };
     }
 
+    getActiveStoryNight(nightOpt) {
+      const Data = window.WokDiner.Data;
+      const chapters = Data.CHAPTER_STORIES || {};
+      const n = nightOpt || this.save.night || 1;
+      const ch = chapters[n];
+      if (!ch || !ch.isStoryNight) return null;
+      const done = Array.isArray(this.save.completedChapters) ? this.save.completedChapters : [];
+      if (n === 10 && this.save.bonusDay10Completed) return null;
+      return done.includes(n) ? null : { night: n, ...ch };
+    }
+
+    unlockRecipeById(recipeId) {
+      const Data = window.WokDiner.Data;
+      const r = Data.getRecipe(recipeId);
+      if (!r) return null;
+      if (!Array.isArray(this.save.unlockedRecipes)) this.save.unlockedRecipes = [];
+      if (!this.save.unlockedRecipes.includes(recipeId)) {
+        this.save.unlockedRecipes.push(recipeId);
+        this.persist();
+      }
+      return r;
+    }
+
     completeChapter(night) {
       const Data = window.WokDiner.Data;
       const n = Number(night);
@@ -704,6 +727,10 @@
         if (!Array.isArray(this.save.unlockedVips)) this.save.unlockedVips = [];
         (ch.unlockVips || []).forEach((vid) => {
           if (!this.save.unlockedVips.includes(vid)) this.save.unlockedVips.push(vid);
+        });
+        if (!Array.isArray(this.save.unlockedRecipes)) this.save.unlockedRecipes = [];
+        (ch.unlockRecipes || []).forEach((rid) => {
+          if (!this.save.unlockedRecipes.includes(rid)) this.save.unlockedRecipes.push(rid);
         });
         if (ch.rewardCash) this.addCash(ch.rewardCash);
         if (ch.rewardGems) this.addGems(ch.rewardGems);
@@ -816,24 +843,34 @@
 
     getTonightEvent(nightOpt) {
       const n = nightOpt || this.save.night;
-      if (n === 10 && !this.save.bonusDay10Completed) return null;
+      if (this.getActiveStoryNight(n)) return null;
       return window.WokDiner.Data.getNightEvent ? window.WokDiner.Data.getNightEvent(n) : null;
     }
 
     isBonusDay10() {
-      return this.save.night === 10 && !this.save.bonusDay10Completed;
+      return Boolean(this.getActiveStoryNight(10));
     }
 
     getDifficultyConfig(nightOpt) {
       const n = nightOpt || this.save.night;
       const decor = this.getActiveDecorBuffs();
-      const ev = this.getTonightEvent(n);
+      const storyCh = this.getActiveStoryNight(n);
+      const ev = storyCh ? null : this.getTonightEvent(n);
       const patBonus = decor.patienceBonus + (ev ? (ev.patienceBonus || 0) : 0);
 
-      if (n === 10 && !this.save.bonusDay10Completed) {
+      if (storyCh && Array.isArray(storyCh.storyGuests)) {
         return {
-          guests: 4, spawnMin: 1.4, spawnMax: 2.1, perfectMin: 0.56, perfectMax: 0.84,
-          cookSpeed: 1.15, patienceSeconds: 55 + Math.max(0, decor.patienceBonus), isBonus: true, event: null
+          guests: storyCh.storyGuests.length,
+          spawnMin: 0.55,
+          spawnMax: 0.9,
+          perfectMin: 0.54,
+          perfectMax: 0.86,
+          cookSpeed: 1.05,
+          patienceSeconds: 75 + Math.max(0, decor.patienceBonus),
+          isBonus: true,
+          isStoryNight: true,
+          storyDay: n,
+          event: null
         };
       }
       if (n === 1) {

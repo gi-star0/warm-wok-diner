@@ -1399,17 +1399,19 @@
           if (this.recipeBookTab === 'locked') {
             const hint = r.unlockType === 'day'
               ? `營業滿第 ${r.unlockDay} 天自動解鎖（或 3 靈感碎片搶先解鎖）`
-              : (r.unlockType === 'hidden'
-                ? `熟客「${Data.getCustomer(r.fromRegular).name}」吃開心會分享`
-                : (r.unlockType === 'weekly'
-                  ? `第 ${r.weekIndex * 7} 晚夜市彈珠台解鎖`
-                  : `食材廚具進貨 NT$ ${r.unlockCost}`));
+              : (r.unlockType === 'story'
+                ? `完成第 ${r.storyDay} 天特別劇情夜解鎖（或 3 靈感碎片搶先解鎖）`
+                : (r.unlockType === 'hidden'
+                  ? `熟客「${Data.getCustomer(r.fromRegular).name}」吃開心會分享`
+                  : (r.unlockType === 'weekly'
+                    ? `第 ${r.weekIndex * 7} 晚夜市彈珠台解鎖`
+                    : `食材廚具進貨 NT$ ${r.unlockCost}`)));
             const canShard = shards >= 3;
             return `
               <div class="recipe-nb-item">
                 <img class="silhouette-img" src="${r.dishImg}" alt="未解鎖菜譜">
                 <div class="recipe-nb-meta" style="flex:1;min-width:0;">
-                  <h4>靈感剪影・${r.unlockType === 'day' ? `第${r.unlockDay}天菜色` : (r.unlockType === 'weekly' ? `第${r.weekIndex}週新菜` : '私房秘方')}</h4>
+                  <h4>靈感剪影・${r.unlockType === 'day' ? `第${r.unlockDay}天菜色` : (r.unlockType === 'story' ? `第${r.storyDay}天故事限定` : (r.unlockType === 'weekly' ? `第${r.weekIndex}週新菜` : '私房秘方'))}</h4>
                   <p>${hint}</p>
                   <button type="button" class="btn-buy" data-shard-unlock="${r.id}" style="margin-top:4px;min-height:30px;padding:4px 9px;font-size:11px;" ${canShard ? '' : 'disabled'}>✨ 3 靈感碎片解鎖</button>
                 </div>
@@ -1418,7 +1420,9 @@
           }
           const badge = r.unlockType === 'hidden'
             ? '<span class="tag-hidden">隱藏</span>'
-            : (r.unlockType === 'weekly' ? '<span class="tag-weekly">每週</span>' : '');
+            : (r.unlockType === 'story'
+              ? '<span class="tag-story">故事</span>'
+              : (r.unlockType === 'weekly' ? '<span class="tag-weekly">每週</span>' : ''));
           return `
             <div class="recipe-nb-item">
               <canvas class="nb-dish-thumb" data-recipe="${r.id}" width="116" height="116"></canvas>

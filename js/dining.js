@@ -104,16 +104,28 @@
       this.wh = wh;
     }
 
-    startNight(guestCount, isBonusDay10) {
+    startNight(guestCount, storyNightObjOrBool) {
       this.seats = [null, null];
       this.readyTray = [];
       this.selectedTrayId = null;
-      this.totalGuestsTonight = guestCount;
       this.spawnedGuests = 0;
       this.completedGuests = 0;
-      this.isBonusDay10 = Boolean(isBonusDay10);
-      this.bonusQueue = isBonusDay10 ? ['teacher', 'principal', 'star', 'president'] : [];
-      this.nextSpawnTimer = 0.7;
+      if (storyNightObjOrBool && typeof storyNightObjOrBool === 'object' && storyNightObjOrBool.isStoryNight && Array.isArray(storyNightObjOrBool.storyGuests)) {
+        this.isStoryNight = true;
+        this.storyChapter = storyNightObjOrBool;
+        this.storyQueue = storyNightObjOrBool.storyGuests.slice();
+        this.totalGuestsTonight = this.storyQueue.length;
+        this.isBonusDay10 = storyNightObjOrBool.night === 10;
+        this.bonusQueue = [];
+      } else {
+        this.isStoryNight = false;
+        this.storyChapter = null;
+        this.storyQueue = [];
+        this.totalGuestsTonight = guestCount;
+        this.isBonusDay10 = Boolean(storyNightObjOrBool);
+        this.bonusQueue = this.isBonusDay10 ? ['teacher', 'principal', 'star', 'president'] : [];
+      }
+      this.nextSpawnTimer = this.isStoryNight ? 0.35 : 0.7;
       this.recentCustomerIds = [];
       this.doorOpen = 0;
       this.floatingTexts = [];
@@ -264,8 +276,14 @@
 
       let customer = null;
       let recipe = null;
+      let forcedArriveLine = null;
 
-      if (this.isBonusDay10 && this.bonusQueue && this.bonusQueue.length > 0) {
+      if (this.isStoryNight && this.storyQueue && this.storyQueue.length > 0) {
+        const entry = this.storyQueue.shift();
+        customer = Data.getCustomer(entry.customerId);
+        recipe = Data.getRecipe(entry.recipeId) || unlocked[0];
+        forcedArriveLine = entry.arriveLine || null;
+      } else if (this.isBonusDay10 && this.bonusQueue && this.bonusQueue.length > 0) {
         const vipId = this.bonusQueue.shift();
         customer = Data.getCustomer(vipId);
         recipe = Data.getRecipe(customer.bonusRecipeId) || unlocked[0];
@@ -327,8 +345,8 @@
         const d1 = pickOneDish(null);
         recipe = d1.recipe;
         var orderQueue = [{ recipe: d1.recipe, isSpecial: d1.isSpecial }];
-        // 第 20 天起：熟客有 80% 機率一次連點兩道菜！
-        if (State.save.night >= 20 && customer.isRegular && unlocked.length >= 2 && Math.random() < 0.80) {
+        // 第 20 天起：熟客有 80% 機率一次連點兩道菜！（特別故事夜除外）
+        if (State.save.night >= 20 && !this.isStoryNight && customer.isRegular && unlocked.length >= 2 && Math.random() < 0.80) {
           const d2 = pickOneDish(d1.recipe.id);
           orderQueue.push({ recipe: d2.recipe, isSpecial: d2.isSpecial });
         }
@@ -341,9 +359,9 @@
       const diff = window.WokDiner.State.getDifficultyConfig();
       const maxPatience = diff.patienceSeconds || 45;
 
-      // 第 3 天起偶爾會有客製化微調要求，達成額外領賞金
+      // 第 3 天起偶爾會有客製化微調要求，達成額外領賞金（特別故事夜除外）
       let customRequest = null;
-      if (!this.isBonusDay10 && State.save.night >= 3 && Data.CUSTOM_REQUESTS && Math.random() < 0.30) {
+      if (!this.isBonusDay10 && !this.isStoryNight && State.save.night >= 3 && Data.CUSTOM_REQUESTS && Math.random() < 0.30) {
         customRequest = Data.CUSTOM_REQUESTS[Math.floor(Math.random() * Data.CUSTOM_REQUESTS.length)];
       }
 
@@ -363,7 +381,7 @@
         maxPatience,
         patience: maxPatience,
         leaveReason: null,
-        bubble: this._pickLine(customer.lines.arrive),
+        bubble: forcedArriveLine || this._pickLine(customer.lines.arrive),
         servedDish: null
       };
 
@@ -403,7 +421,7 @@
       // 隨天數加速來客節奏（第 10 天 Bonus 一次穩穩接待一位故事貴賓）
       const diff = window.WokDiner.State.getDifficultyConfig();
       const occupiedCount = (this.seats[0] ? 1 : 0) + (this.seats[1] ? 1 : 0);
-      const maxSimultaneous = this.isBonusDay10 ? 1 : 2;
+      const maxSimultaneous = this.isStoryNight ? 2 : (this.isBonusDay10 ? 1 : 2);
       if (occupiedCount < maxSimultaneous && this.spawnedGuests < this.totalGuestsTonight) {
         this.nextSpawnTimer -= dt;
         if (this.nextSpawnTimer <= 0) {

@@ -651,6 +651,14 @@
     }
 
     _advanceStory() {
+      const choicesEl = document.getElementById('story-choices');
+      const dishBox = document.getElementById('story-dish-preview');
+      const dishImg = document.getElementById('story-dish-img');
+      const dishLabel = document.getElementById('story-dish-label');
+      const nextBtn = document.getElementById('btn-story-next');
+      if (choicesEl) { choicesEl.innerHTML = ''; choicesEl.classList.add('hidden'); }
+      if (dishBox) dishBox.classList.add('hidden');
+
       if (this.storyQueue.length === 0) {
         document.getElementById('story-overlay').classList.add('hidden');
         const cb = this.storyOnDone;
@@ -658,7 +666,18 @@
         if (cb) cb();
         return;
       }
+      const State = window.WokDiner.State;
+      const Audio = window.WokDiner.Audio;
       const line = this.storyQueue.shift();
+
+      if (line.unlockRecipeId && State.unlockRecipeById) {
+        const unlocked = State.unlockRecipeById(line.unlockRecipeId);
+        if (unlocked) {
+          if (Audio && Audio.delighted) Audio.delighted();
+          this.showToast(`✨ 靈感閃現！解鎖「${unlocked.name}」`);
+        }
+      }
+
       document.getElementById('story-speaker').textContent = line.speaker || '故事';
       document.getElementById('story-text').textContent = line.text || '';
       const img = document.getElementById('story-portrait');
@@ -668,7 +687,36 @@
       } else {
         img.style.visibility = 'hidden';
       }
-      document.getElementById('btn-story-next').textContent = this.storyQueue.length > 0 ? '繼續 ▶' : '開始！';
+
+      if (line.dishImg && dishBox && dishImg) {
+        dishImg.src = line.dishImg;
+        if (dishLabel) dishLabel.textContent = line.dishLabel || '✨ 靈感料理';
+        dishBox.classList.remove('hidden');
+      }
+
+      if (Array.isArray(line.choices) && line.choices.length > 0 && choicesEl) {
+        nextBtn.classList.add('hidden');
+        choicesEl.classList.remove('hidden');
+        line.choices.forEach((ch) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'story-choice-btn';
+          btn.textContent = ch.label;
+          btn.addEventListener('click', () => {
+            if (Audio && Audio.notebookFlip) Audio.notebookFlip();
+            if (Array.isArray(ch.replyLines) && ch.replyLines.length > 0) {
+              this.storyQueue = ch.replyLines.concat(this.storyQueue);
+            } else if (ch.reply) {
+              this.storyQueue.unshift({ speaker: line.speaker, sprite: line.sprite, text: ch.reply });
+            }
+            this._advanceStory();
+          });
+          choicesEl.appendChild(btn);
+        });
+      } else {
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = this.storyQueue.length > 0 ? '繼續 ▶' : '開始料理！';
+      }
     }
 
     _bindViewSwitch() {
@@ -770,15 +818,16 @@
       }, 2200);
     }
 
-    _showDayBanner(isBonus) {
+    _showDayBanner(storyChapter) {
       const State = window.WokDiner.State;
       const sign = State.save.signboard;
-      const ev = isBonus ? null : State.getTonightEvent();
+      const isStory = Boolean(storyChapter && storyChapter.isStoryNight);
+      const ev = isStory ? null : State.getTonightEvent();
       const banner = document.getElementById('day-banner');
-      if (isBonus) {
-        document.getElementById('day-banner-sub').textContent = '十日祭特別夜・VIP 故事關卡';
-        document.getElementById('day-banner-title').textContent = '⭐ 第 10 天 BONUS';
-        document.getElementById('day-banner-tagline').textContent = '今晚有四位特別貴賓微服造訪！';
+      if (isStory) {
+        document.getElementById('day-banner-sub').textContent = storyChapter.bannerSub || `第 ${State.save.night} 天・特別故事夜`;
+        document.getElementById('day-banner-title').textContent = storyChapter.bannerTitle || `⭐ 第 ${State.save.night} 天故事夜`;
+        document.getElementById('day-banner-tagline').textContent = storyChapter.bannerTag || '今晚專屬接待特別貴賓！';
       } else if (ev) {
         document.getElementById('day-banner-sub').textContent = `第 ${State.save.night} 天特別夜・${ev.bannerSub}`;
         document.getElementById('day-banner-title').textContent = ev.name;
@@ -802,7 +851,8 @@
 
     startEvening() {
       const State = window.WokDiner.State;
-      const isBonus = State.isBonusDay10();
+      const storyCh = State.getActiveStoryNight ? State.getActiveStoryNight() : null;
+      const isBonus = Boolean(storyCh && storyCh.night === 10);
       State.resetEveningStats();
       this.coachFirstDishServed = false;
       this.coachCelebrateUntil = 0;
@@ -811,26 +861,22 @@
       this.wok.activeOrder = null;
       this.wok.setFire(0);
       this.wok._resetCookingMetrics();
-      this.dining.startNight(State.getGuestsPerNight(), isBonus);
+      this.dining.startNight(State.getGuestsPerNight(), storyCh || isBonus);
 
       this.applyKitchenUISkin();
       this._showScreen('play');
       this.switchView('kitchen');
-      this._showDayBanner(isBonus);
+      this._showDayBanner(storyCh);
       if (newRecipes.length > 0) {
         window.setTimeout(() => {
           this.showToast(`🎉 新菜上架！解鎖「${newRecipes.map((r) => r.name).join('、')}」`);
         }, 2500);
       }
 
-      const pendingChapter = State.getPendingChapter ? State.getPendingChapter() : null;
+      const pendingChapter = storyCh || (State.getPendingChapter ? State.getPendingChapter() : null);
       if (pendingChapter && pendingChapter.intro) {
         window.setTimeout(() => {
           this.playStorySequence(pendingChapter.intro);
-        }, 1200);
-      } else if (isBonus) {
-        window.setTimeout(() => {
-          this.playStorySequence(window.WokDiner.Data.BONUS_DAY10_STORY.intro);
         }, 1200);
       }
 
@@ -944,8 +990,9 @@
 
     _syncHud() {
       const State = window.WokDiner.State;
-      document.getElementById('hud-night-label').textContent = State.isBonusDay10()
-        ? '⭐ 第10天 Bonus'
+      const activeStory = State.getActiveStoryNight ? State.getActiveStoryNight() : null;
+      document.getElementById('hud-night-label').textContent = activeStory
+        ? `⭐第${activeStory.night}天`
         : `第 ${State.save.night} 天`;
       document.getElementById('hud-cash').textContent = State.save.cash;
       const gEl = document.getElementById('hud-gems');
@@ -1033,7 +1080,7 @@
             <div class="ob-dish">${ord.recipe.name}${ord.totalDishes > 1 ? ` <small>(${ord.dishIndex}/${ord.totalDishes})</small>` : ''}</div>
             ${ord.isSpecial ? '<span class="ob-custom-tag" style="background:#b45309;">⭐ 今日特餐</span>' : ''}
             ${ord.customRequest ? `<span class="ob-custom-tag">${ord.customRequest.label}</span>` : ''}
-            ${ord.recipe.unlockType === 'hidden' ? '<span class="ob-tag">隱藏菜單</span>' : ''}
+            ${ord.recipe.unlockType === 'hidden' ? '<span class="ob-tag">隱藏菜單</span>' : (ord.recipe.unlockType === 'story' ? '<span class="ob-tag" style="background:#be123c;color:#fff;">故事限定</span>' : '')}
           </button>
         `;
       }).join('');
