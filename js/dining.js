@@ -592,18 +592,17 @@
       const decorTip = decorBuffs.tipBonus || 0;
       const evTip = ev ? (ev.tipBonus || 0) : 0;
       const wokHeiExtra = dish.visual.wokHeiBonus ? 0.08 : 0;
-      const lv30Tip = (State.hasSkill && State.hasSkill(30) && (seat.customer.isRegular || seat.customer.isVip)) ? 0.15 : 0;
 
       // 燒焦菜僅收半價基本餐費（不給小費），拉開廚藝風險回饋
       const base = tier === 'burnt' ? Math.round(dish.recipe.price * 0.5) : dish.recipe.price;
 
       let tip = 0;
       if (tier === 'perfect') {
-        tip = Math.round(dish.recipe.price * (0.28 + (seat.customer.vipTipBonus || 0) + burnerTip + decorTip + evTip + wokHeiExtra + lv30Tip));
+        tip = Math.round(dish.recipe.price * (0.28 + (seat.customer.vipTipBonus || 0) + burnerTip + decorTip + evTip + wokHeiExtra));
         if (ev && ev.perfectFlatBonus) tip += ev.perfectFlatBonus;
         State.evening.perfectCount = (State.evening.perfectCount || 0) + 1;
       } else if (tier === 'good') {
-        tip = Math.random() < 0.65 ? Math.round(dish.recipe.price * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4 + burnerTip * 0.5 + decorTip + evTip * 0.5 + lv30Tip * 0.6)) : 0;
+        tip = Math.random() < 0.65 ? Math.round(dish.recipe.price * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4 + burnerTip * 0.5 + decorTip + evTip * 0.5)) : 0;
       }
 
       // 食材盤風味小偏差：溫和減扣小費（每偏差 1 次 -15% 小費）

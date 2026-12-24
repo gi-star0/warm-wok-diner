@@ -828,8 +828,7 @@
       const n = nightOpt || this.save.night;
       const decor = this.getActiveDecorBuffs();
       const ev = this.getTonightEvent(n);
-      const lvPatBonus = this.hasSkill(30) ? 12 : 0;
-      const patBonus = decor.patienceBonus + (ev ? (ev.patienceBonus || 0) : 0) + lvPatBonus;
+      const patBonus = decor.patienceBonus + (ev ? (ev.patienceBonus || 0) : 0);
 
       if (n === 10 && !this.save.bonusDay10Completed) {
         return {

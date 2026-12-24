@@ -328,6 +328,21 @@
         mrcClose.addEventListener('click', () => mrcCard.classList.add('hidden'));
       }
 
+      // LV.30 小幫手神助攻遞料按鈕（點一下直接入鍋免切分頁）
+      const helperHandBtn = document.getElementById('helper-hand-pass');
+      if (helperHandBtn) {
+        helperHandBtn.addEventListener('click', () => {
+          const ingId = helperHandBtn.dataset.ingId;
+          if (!ingId) return;
+          Audio.ensureContext();
+          this.wok.addIngredientById(ingId);
+          helperHandBtn.classList.remove('hhp-pop');
+          void helperHandBtn.offsetWidth;
+          helperHandBtn.classList.add('hhp-pop');
+          this.syncAllPlayUI();
+        });
+      }
+
       // 開發測試與跳天面板（設定頁按鈕＋Ctrl+Shift+D）
       const devModal = document.getElementById('dev-panel-modal');
       const openDev = () => {
@@ -400,6 +415,17 @@
           } else if (act === 'worry') {
             devModal.classList.add('hidden');
             this.afterHours.openWorryModal();
+          } else if (act === 'cycleskin') {
+            const order = ['classic', 'minimal', 'industrial', 'girly'];
+            const names = { classic: '🏮 經典暖木', minimal: '🌿 日系簡約', industrial: '⚙️ 復古工業', girly: '🎀 可愛甜美' };
+            const curIdx = order.indexOf(State.save.activeKitchenUI || 'classic');
+            const nextSkin = order[(curIdx + 1) % order.length];
+            if (!Array.isArray(State.save.unlockedKitchenUIs)) State.save.unlockedKitchenUIs = ['classic'];
+            if (!State.save.unlockedKitchenUIs.includes(nextSkin)) State.save.unlockedKitchenUIs.push(nextSkin);
+            State.save.activeKitchenUI = nextSkin;
+            State.persist();
+            this.applyKitchenUISkin();
+            this.showToast(`🎨 已切換內場皮膚：${names[nextSkin]}`);
           } else if (act === 'endnight') {
             devModal.classList.add('hidden');
             this.closeShopForNight();
@@ -1012,16 +1038,31 @@
         `;
       }).join('');
 
-      // 更新左下「正在製作：菜名」暖木小牌
+      // 更新左下「正在製作：菜名」木牌＋常駐 4 料小清單（新手免硬背菜譜）
       const dishPlaque = document.getElementById('active-dish-plaque');
+      const dishTitle = document.getElementById('active-dish-title');
+      const recipeStrip = document.getElementById('dish-recipe-strip');
       if (dishPlaque) {
         if (this.wok.activeOrder && this.wok.activeOrder.recipe) {
-          dishPlaque.textContent = `正在製作：${this.wok.activeOrder.recipe.name}`;
+          const r = this.wok.activeOrder.recipe;
+          if (dishTitle) dishTitle.textContent = `正在製作：${r.name}`;
+          if (recipeStrip) {
+            const req = r.requiredIngredients || [];
+            const added = this.wok.addedIngredientIds || [];
+            recipeStrip.innerHTML = req.map((iid) => {
+              const ing = Data.getIngredient(iid);
+              const done = added.includes(iid);
+              return `<span class="drs-item ${done ? 'done' : ''}">${ing ? ing.icon + ing.name : iid}${done ? ' ✓' : ''}</span>`;
+            }).join('');
+          }
           dishPlaque.classList.remove('hidden');
         } else {
           dishPlaque.classList.add('hidden');
         }
       }
+
+      // 更新 LV.30 小幫手神助攻遞料
+      this._syncHelperHandPass();
 
       winOrdersEl.querySelectorAll('[data-pick-order]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1097,6 +1138,34 @@
       const readyPill = document.getElementById('kitchen-ready-pill');
       readyPill.classList.toggle('hidden', readyCount === 0);
       document.getElementById('kitchen-ready-count').textContent = readyCount;
+    }
+
+    _syncHelperHandPass() {
+      const btn = document.getElementById('helper-hand-pass');
+      if (!btn) return;
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const unlocked = State.hasSkill && State.hasSkill(30);
+      const missing = (this.wok.activeOrder && this.wok.getMissingRequiredIds)
+        ? this.wok.getMissingRequiredIds()
+        : [];
+      if (!unlocked || !this.wok.activeOrder || missing.length === 0) {
+        btn.classList.add('hidden');
+        btn.dataset.ingId = '';
+        return;
+      }
+      const nextId = missing[0];
+      const ing = Data.getIngredient ? Data.getIngredient(nextId) : null;
+      if (!ing) {
+        btn.classList.add('hidden');
+        return;
+      }
+      const imgEl = document.getElementById('hhp-ing-img');
+      const nameEl = document.getElementById('hhp-ing-name');
+      if (imgEl && imgEl.getAttribute('src') !== ing.img) imgEl.src = ing.img;
+      if (nameEl) nameEl.textContent = ing.name;
+      btn.dataset.ingId = nextId;
+      btn.classList.remove('hidden');
     }
 
     _syncCookProgress() {

@@ -1501,7 +1501,7 @@
   const LEVEL_SKILLS = [
     { level: 10, id: 'pantry_hint', icon: '💡', name: '食材盤推薦提示', desc: '食材盤自動標記本道菜所需的分類分頁與推薦食材亮框，再也不用擔心拿錯料。' },
     { level: 20, id: 'daily_special', icon: '⭐', name: '今日特餐指定', desc: '可自由指定 1 道已解鎖菜色為「今日特餐」，大幅提高客人點這道菜的機率！' },
-    { level: 30, id: 'warm_regular', icon: '🍵', name: '熟客暖心加時＆小費', desc: '全體客人等候時間延長 +12 秒，且熟客與貴賓小費額外 +15%！' }
+    { level: 30, id: 'helper_pass', icon: '✋', name: '小幫手神助攻遞料', desc: '烹調時表弟／表妹會從鍋邊伸手遞來「下一個要放的食材」，點一下直接入鍋免切分頁！' }
   ];
 
   const LEVEL_REWARDS = [

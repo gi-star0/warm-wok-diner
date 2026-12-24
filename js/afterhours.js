@@ -739,7 +739,7 @@
       const skillIcons = {
         10: '💡',
         20: '⭐',
-        30: '🍵'
+        30: '✋'
       };
       const skillTint = {
         10: 'sk-tint-10',
