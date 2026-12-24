@@ -1134,11 +1134,391 @@
     return p ? p.basePrice : 1000;
   }
 
+  // ===== 三分類食材盤（醬料／海鮮肉類／蔬菜類） =====
+  const INGREDIENT_CATEGORIES = [
+    { id: 'sauce', label: '醬料', icon: '🫙' },
+    { id: 'protein', label: '海鮮肉類', icon: '🥩' },
+    { id: 'veggie', label: '蔬菜類', icon: '🥬' }
+  ];
+
+  const INGREDIENTS = [
+    // 醬料類 (5)
+    { id: 'soy_wine', name: '醬油米酒', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#5b2814', liquidColor: '#7a3316', shape: 'sauce', isLiquid: true },
+    { id: 'shacha', name: '沙茶醬', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🫙', color: '#7a3f1d', liquidColor: '#8d4820', shape: 'sauce', isLiquid: true },
+    { id: 'vinegar_sauce', name: '烏醋糖醋', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🧴', color: '#3f1d0b', liquidColor: '#6b2310', shape: 'sauce', isLiquid: true },
+    { id: 'sesame_oil', name: '黑麻油露', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🪔', color: '#3b180a', liquidColor: '#522411', shape: 'sauce', isLiquid: true },
+    { id: 'sweet_chili', name: '甜辣金沙', category: 'sauce', img: './assets/food/ing_sauce.png', icon: '🥫', color: '#b91c1c', liquidColor: '#d97706', shape: 'sauce', isLiquid: true },
+
+    // 海鮮肉類 (6)
+    { id: 'beef', name: '牛肉片', category: 'protein', img: './assets/food/ing_beef.png', icon: '🥩', color: '#8f3026', cookedColor: '#5c2c1d', shape: 'slice' },
+    { id: 'chicken', name: '雞肉塊', category: 'protein', img: './assets/food/ing_chicken.png', icon: '🍗', color: '#e07a5f', cookedColor: '#9b4222', shape: 'chunk' },
+    { id: 'clams', name: '鮮蛤蜊', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦪', color: '#9ca3af', cookedColor: '#cbd5e1', shape: 'clam' },
+    { id: 'egg', name: '金黃蛋液', category: 'protein', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg', isLiquid: true, liquidColor: '#fbbf24' },
+    { id: 'shrimp', name: '酥蝦球', category: 'protein', img: './assets/food/ing_chicken.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
+    { id: 'squid', name: '酥龍珠', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
+
+    // 蔬菜類 (7)
+    { id: 'garlic', name: '蒜末菜脯', category: 'veggie', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
+    { id: 'ginger', name: '老薑絲', category: 'veggie', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#e9c46a', shape: 'ginger' },
+    { id: 'spinach', name: '空心菜', category: 'veggie', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', cookedColor: '#1f7a34', shape: 'leaf' },
+    { id: 'scallion', name: '青蔥段', category: 'veggie', img: './assets/food/ing_scallion.png', icon: '🌿', color: '#3ea34b', shape: 'scallion' },
+    { id: 'basil', name: '九層塔', category: 'veggie', img: './assets/food/ing_basil.png', icon: '🍃', color: '#2b7a3d', shape: 'basil' },
+    { id: 'chili', name: '紅辣椒', category: 'veggie', img: './assets/food/ing_chili.png', icon: '🌶️', color: '#e03e2d', shape: 'chili' },
+    { id: 'peanut', name: '脆花生', category: 'veggie', img: './assets/food/ing_peanut.png', icon: '🥜', color: '#d4a373', shape: 'peanut' }
+  ];
+
+  // 為每道菜譜補齊 requiredIngredients、preferredHeat、stepsHint、storyNote
+  const HEAT_LABELS = ['關火', '小火', '中火', '大火', '猛火'];
+  const RECIPE_META = {
+    scallion_beef: {
+      requiredIngredients: ['garlic', 'beef', 'soy_wine', 'scallion'],
+      storyNote: '開店第一夜學會的招牌菜，老客人總說巷口聞到這股蔥蒜鍋氣就安心。'
+    },
+    shacha_spinach: {
+      requiredIngredients: ['garlic', 'spinach', 'shacha', 'chili'],
+      storyNote: '猛火快炒保留空心菜翠綠脆口，是加班族下班最愛的解壓菜。'
+    },
+    caipu_egg: {
+      requiredIngredients: ['garlic', 'egg', 'soy_wine', 'scallion'],
+      storyNote: '傳自外婆的老菜脯配方，蛋液繞圈煎出焦邊最古早味。'
+    },
+    sanbei_chicken: {
+      requiredIngredients: ['ginger', 'chicken', 'sesame_oil', 'basil'],
+      storyNote: '黑麻油與老薑煸透，最後一把九層塔掀蓋瞬間整間店都暖了。'
+    },
+    kungpao_chicken: {
+      requiredIngredients: ['chili', 'chicken', 'vinegar_sauce', 'peanut'],
+      storyNote: '乾辣椒切忌燒黑，糖醋香麻配最後撒上的酥脆花生最對味。'
+    },
+    ginger_clams: {
+      requiredIngredients: ['ginger', 'clams', 'soy_wine', 'basil'],
+      storyNote: '每日傍晚漁港直送蛤蜊，米酒一熗開殼瞬間鮮甜撲鼻。'
+    },
+    pickled_beef: {
+      requiredIngredients: ['garlic', 'beef', 'vinegar_sauce', 'scallion'],
+      storyNote: '林師傅收工後的私房點子，烏醋配酸菜脆爽又解膩。'
+    },
+    garlic_spicy_spinach: {
+      requiredIngredients: ['chili', 'spinach', 'soy_wine', 'garlic'],
+      storyNote: '小芸說加班太累就想吃這盤蒜酥帶辣的翠綠青菜。'
+    },
+    basil_caipu_egg: {
+      requiredIngredients: ['garlic', 'egg', 'sweet_chili', 'basil'],
+      storyNote: '志明跑夜車必點的升級版，甜辣醬與九層塔讓菜脯蛋更有靈魂。'
+    },
+    sesame_sanbei: {
+      requiredIngredients: ['ginger', 'chicken', 'sesame_oil', 'basil'],
+      storyNote: '美鳳姊說天冷的時候多放老薑片與黑麻油最暖胃。'
+    },
+    weekly_golden_tofu: {
+      requiredIngredients: ['garlic', 'egg', 'sweet_chili', 'scallion'],
+      storyNote: '第一週夜市彈珠台贏來的靈感，鹹蛋黃裹住滑嫩豆腐金亮迷人。'
+    },
+    weekly_pineapple_shrimp: {
+      requiredIngredients: ['ginger', 'shrimp', 'sweet_chili', 'peanut'],
+      storyNote: '酸甜鳳梨配上酥脆蝦球，連平常挑食的小朋友都搶著吃。'
+    },
+    weekly_hakka_stirfry: {
+      requiredIngredients: ['chili', 'beef', 'vinegar_sauce', 'scallion'],
+      storyNote: '客家阿婆口傳比例，大火收乾醬油烏醋把魷魚豆干炒出焦香。'
+    },
+    weekly_kungpao_egg: {
+      requiredIngredients: ['chili', 'egg', 'vinegar_sauce', 'peanut'],
+      storyNote: '香酥皮蛋搭配宮保糖醋汁，越吃越涮嘴的下酒好菜。'
+    },
+    weekly_salt_squid: {
+      requiredIngredients: ['garlic', 'squid', 'soy_wine', 'basil'],
+      storyNote: '夜市人氣王龍珠猛火快炒，九層塔一落整條街都在吞口水。'
+    },
+    weekly_scallion_pork: {
+      requiredIngredients: ['garlic', 'beef', 'soy_wine', 'scallion'],
+      storyNote: '厚切肉片逼出焦香油脂，大量青蔥快翻出令人難忘的脆嫩口感。'
+    }
+  };
+
+  RECIPES.forEach((r) => {
+    const meta = RECIPE_META[r.id] || {};
+    r.requiredIngredients = meta.requiredIngredients || ['garlic', 'beef', 'soy_wine', 'scallion'];
+    r.preferredHeat = {
+      ideal: r.idealFire || 3,
+      min: Math.max(1, (r.idealFire || 3) - 1),
+      max: Math.min(4, (r.idealFire || 3) + 1),
+      label: HEAT_LABELS[r.idealFire || 3]
+    };
+    r.stepsHint = r.requiredIngredients
+      .map((iid) => {
+        const ing = INGREDIENTS.find((x) => x.id === iid);
+        return ing ? `${ing.icon}${ing.name}` : iid;
+      })
+      .join(' → ');
+    r.storyNote = meta.storyNote || r.tip;
+  });
+
+  // ===== 第 20、30 天篇章新特殊顧客（共用現有高品質手繪立繪） =====
+  const EXTRA_VIPS = [
+    {
+      id: 'wubo',
+      name: '吳伯伯',
+      title: '老街中藥行掌櫃',
+      sprite: './assets/char_cust_lin.png',
+      spriteHappy: './assets/char_cust_lin_happy.png',
+      spriteAngry: './assets/char_cust_lin_angry.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.45,
+      unlockChapter: 20,
+      bio: '經營百年老中藥行，最講究老薑、麻油與火候的層次，說話溫厚有智慧。',
+      favorites: ['sanbei_chicken', 'sesame_sanbei', 'ginger_clams'],
+      lines: {
+        arrive: ['夜涼如水，來碗薑香暖身最妥當。', '小掌櫃，今晚的麻油氣真順喔！'],
+        seeing: {
+          perfect: ['色澤溫潤、藥膳辛香撲鼻，火候到了！'],
+          good: ['擺盤樸實乾淨，真有老派手藝的味道。'],
+          watery: ['水氣稍微重了一點，再收乾會更香。'],
+          burnt: ['哎呀，過燥了些，下回記得勤翻鍋。']
+        },
+        eating: {
+          perfect: ['這口暖到丹田去了！以後老朽每週都要來報到。'],
+          good: ['順口暖胃，真是巷子裡的寶藏小店。'],
+          watery: ['味道溫和，若猛火再逼一下香氣會更透。'],
+          burnt: ['微苦了點，不過年輕人勤練一定會更穩。']
+        }
+      }
+    },
+    {
+      id: 'kevin',
+      name: '凱文',
+      title: '旅遊美食 Vlog 主播',
+      sprite: './assets/char_cust_aqiang.png',
+      spriteHappy: './assets/char_cust_aqiang_happy.png',
+      spriteAngry: './assets/char_cust_aqiang_angry.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.5,
+      unlockChapter: 20,
+      bio: '專拍台灣巷弄深夜食堂，看到油亮出鍋的畫面會忍不住驚呼。',
+      favorites: ['scallion_beef', 'kungpao_chicken', 'weekly_salt_squid'],
+      lines: {
+        arrive: ['哈囉老闆！粉絲推薦說這裡鍋氣超猛～', '今晚來拍一集「深夜熱炒秘境」啦！'],
+        seeing: {
+          perfect: ['鏡頭快拍！這光澤跟熱氣直接爆擊螢幕！'],
+          good: ['看起來好讚，暖燈搭這盤超有質感！'],
+          watery: ['嗯…稍微清淡一點，先試一口味道！'],
+          burnt: ['哇喔，這色澤有點偏「重烘培」啦哈哈！']
+        },
+        eating: {
+          perfect: ['太神啦！！這就是台灣深夜熱炒的靈魂！'],
+          good: ['很真實好吃，完全不愧對粉絲口袋名單！'],
+          watery: ['可惜少了點爆香鍋氣，下次回訪再拍滿分版！'],
+          burnt: ['稍微焦苦了點，老闆辛苦了，剪片我幫妳修暖一點～']
+        }
+      }
+    },
+    {
+      id: 'kenta',
+      name: '健太',
+      title: '日本旅台建築師',
+      sprite: './assets/char_cust_zhiming.png',
+      spriteHappy: './assets/char_cust_zhiming_happy.png',
+      spriteAngry: './assets/char_cust_zhiming_angry.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.55,
+      unlockChapter: 30,
+      bio: '來台北參與老屋修復案，下班最愛坐在台式吧台感受像家一樣的暖黃燈光。',
+      favorites: ['caipu_egg', 'ginger_clams', 'weekly_golden_tofu'],
+      lines: {
+        arrive: ['こんばんは！今天的風有點涼，好想吃熱炒。', '這個燈籠的光線，讓我想起東京的小巷食堂。'],
+        seeing: {
+          perfect: ['うわぁ！キラキラしてる！好閃亮好香！'],
+          good: ['看起來很溫暖，いただきま～す！'],
+          watery: ['喔，比較像清淡煮物，先吃一口看看。'],
+          burnt: ['有點焦黑呢…大丈夫、謝謝老闆用心。']
+        },
+        eating: {
+          perfect: ['最高！比居酒屋還讓人放鬆，真的好感動！'],
+          good: ['很溫柔的味道，一個人吃飯也覺得不孤單。'],
+          watery: ['味道溫溫的，下次再多炒出一点鍋氣試試！'],
+          burnt: ['有點苦苦的，下次慢慢來沒關係喔。']
+        }
+      }
+    },
+    {
+      id: 'xiaoqing',
+      name: '小晴',
+      title: '夜班兒科護理師',
+      sprite: './assets/char_cust_xiaomei.png',
+      spriteHappy: './assets/char_cust_xiaomei_happy.png',
+      spriteAngry: './assets/char_cust_xiaomei_angry.png',
+      isRegular: false,
+      isVip: true,
+      vipTipBonus: 0.5,
+      unlockChapter: 30,
+      bio: '值完急診夜班總是精疲力盡，但一口熱騰騰的快炒就能重新充飽電。',
+      favorites: ['shacha_spinach', 'garlic_spicy_spinach', 'weekly_pineapple_shrimp'],
+      lines: {
+        arrive: ['終於交班啦～老闆今晚也有留燈等我們嗎？', '好餓好累，想吃一點會讓人笑出來的料理！'],
+        seeing: {
+          perfect: ['哇～光聞到香味眼淚都要感動掉下來了！'],
+          good: ['好溫暖的一盤菜，謝謝老闆守護深夜！'],
+          watery: ['嗯，清淡一點也好消化啦。'],
+          burnt: ['哎呀焦了點，不過我知道老闆也很忙辛苦了。']
+        },
+        eating: {
+          perfect: ['超好吃！！整個夜班的疲倦一秒歸零！'],
+          good: ['暖暖地吃完好舒服，回去可以安心睡覺了。'],
+          watery: ['味道溫柔了一點，下次想要更香脆一點點～'],
+          burnt: ['有點苦耶…沒關係，下次再幫我炒盤滿分的！']
+        }
+      }
+    }
+  ];
+  VIP_CUSTOMERS.push(...EXTRA_VIPS);
+
+  // ===== 第 10 / 20 / 30 天篇章故事觸發器 =====
+  const CHAPTER_STORIES = {
+    10: {
+      title: '第 10 天篇章・十日祭名聲初響',
+      unlockVips: ['teacher', 'principal', 'star', 'president'],
+      rewardExp: 150,
+      rewardCash: 1200,
+      rewardGems: 10,
+      intro: BONUS_DAY10_STORY.intro,
+      outro: BONUS_DAY10_STORY.outro
+    },
+    20: {
+      title: '第 20 天篇章・老街口碑與雙菜挑戰',
+      unlockVips: ['wubo', 'kevin'],
+      rewardExp: 200,
+      rewardCash: 1600,
+      rewardGems: 5,
+      intro: [
+        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！我們已經營業滿【第 20 天】囉！老街中藥行的吳伯伯跟旅遊主播凱文都預約要來吃宵夜耶！' },
+        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '對了對了，從今晚開始熟客肚子特別餓時可能會【連點兩道菜】，吃完第一道就會接著點第二道喔！' }
+      ],
+      outro: [
+        { speaker: '吳伯伯 & 凱文', sprite: './assets/char_cust_aqiang.png', text: '連點兩道菜都這麼穩、這麼油亮！你們這家小店的溫暖和手藝，真是越夜越迷人！' },
+        { speaker: '🎉 篇章達成', sprite: './assets/char_helper_akai.png', text: '恭喜完成第 20 天篇章！獲得 +200 EXP、NT$ 1,600、💎 +5，並永久解鎖【吳伯伯】與【凱文】兩位特別顧客！' }
+      ]
+    },
+    30: {
+      title: '第 30 天篇章・滿月之夜與心事小聊',
+      unlockVips: ['kenta', 'xiaoqing'],
+      rewardExp: 250,
+      rewardCash: 2200,
+      rewardGems: 8,
+      intro: [
+        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '哇啊～不知不覺已經【第 30 天・滿月紀念夜】了！建築師健太跟夜班護理師小晴也常常趁打烊前來找我們聊聊呢！' },
+        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '今晚打烊後，休息室會出現【顧客煩惱聊天】喔，陪客人聊聊就能收集「✨ 靈感碎片」解鎖新菜譜！' }
+      ],
+      outro: [
+        { speaker: '健太 & 小晴', sprite: './assets/char_cust_xiaomei.png', text: '謝謝老闆陪我們走過三十個暖烘烘的夜晚，這裡已經成為我們下班最想去的地方了。' },
+        { speaker: '🎉 滿月篇章達成', sprite: './assets/char_helper_akai.png', text: '恭喜達成第 30 天滿月里程碑！獲得 +250 EXP、NT$ 2,200、💎 +8，永久解鎖【健太】與【小晴】並開啟每月煩惱聊天！' }
+      ]
+    }
+  };
+
+  // ===== 每月（每 30 天）特殊顧客煩惱聊天事件（給予靈感碎片＋EXP＋鑽石） =====
+  const WORRY_EVENTS = [
+    {
+      id: 'worry_kenta',
+      customerId: 'kenta',
+      customerName: '健太',
+      customerTitle: '日本旅台建築師',
+      sprite: './assets/char_cust_zhiming.png',
+      title: '健太的深夜心事',
+      opening: '「老闆…其實我接下的老屋修復案被業主嫌太舊想全部打掉。明明這些磨石子地板和木頭這麼有溫度，我不知道該怎麼堅持…」',
+      choices: [
+        {
+          label: '「留下舊磨石子，就像老鐵鍋越用越香。」',
+          reply: '「原來如此！炒鍋養油需要時間，老房子也是！我明天要把這家店的暖光照片也放進提案裡，謝謝妳讓我找回勇氣！」'
+        },
+        {
+          label: '「別急，先吃口熱炒再想怎麼說服他。」',
+          reply: '「哈哈，每次聞到蔥蒜香心情就變穩了。我決定邀請業主親自來老屋裡喝一杯茶、感受夜晚的樣子！」'
+        },
+        {
+          label: '「新舊混搭，也能創造出獨特風格呀！」',
+          reply: '「這個點子太棒了！像妳的店一樣既有老味道又有新靈魂，我整個人瞬間充滿靈感了！」'
+        }
+      ],
+      rewardShards: 3,
+      rewardExp: 150,
+      rewardGems: 2
+    },
+    {
+      id: 'worry_xiaoqing',
+      customerId: 'xiaoqing',
+      customerName: '小晴',
+      customerTitle: '夜班兒科護理師',
+      sprite: './assets/char_cust_xiaomei.png',
+      title: '小晴的夜班煩惱',
+      opening: '「老闆…今天有個小朋友半夜發燒哭鬧，我哄了好久才睡著，卻突然覺得自己好怕做得不夠好、常常懷疑還要不要撐下去…」',
+      choices: [
+        {
+          label: '「妳的溫柔就是他們夜晚最安定的燈。」',
+          reply: '「嗚…被妳這麼一說突然覺得好暖。其實小朋友睡著前有緊緊抓著我的手指呢，我會繼續守護他們的！」'
+        },
+        {
+          label: '「偶爾也記得把自己當病人好好照顧喔。」',
+          reply: '「說得對耶！我都忘記要對自己溫柔一點了，謝謝老闆這份暖胃又暖心的宵夜！」'
+        }
+      ],
+      rewardShards: 3,
+      rewardExp: 150,
+      rewardGems: 2
+    },
+    {
+      id: 'worry_wubo',
+      customerId: 'wubo',
+      customerName: '吳伯伯',
+      customerTitle: '老街中藥行掌櫃',
+      sprite: './assets/char_cust_lin.png',
+      title: '吳伯伯的傳承煩惱',
+      opening: '「年輕人越來越少走進中藥行了，我在想這些老薑、八角和古法配方，是不是終究會被時代忘掉…」',
+      choices: [
+        {
+          label: '「放進家常熱炒裡，年輕人一定會愛上！」',
+          reply: '「哈哈！好主意！下週我拿店裡的特製香料包送妳試試，讓大家從餐桌重新認識老味道！」'
+        },
+        {
+          label: '「只要有人還記得味道，它就永遠不會消失。」',
+          reply: '「聽妳一句話勝過喝十碗茶！只要巷子裡還有這盞暖燈，老街的味道就一直都在。」'
+        }
+      ],
+      rewardShards: 3,
+      rewardExp: 150,
+      rewardGems: 2
+    }
+  ];
+
+  // ===== 經驗等級（EXP / LV）與 3 個輕量體感技能 =====
+  const LEVEL_SKILLS = [
+    { level: 10, id: 'pantry_hint', icon: '💡', name: '食材盤推薦提示', desc: '食材盤自動標記本道菜所需的分類分頁與推薦食材亮框，再也不用擔心拿錯料。' },
+    { level: 20, id: 'daily_special', icon: '⭐', name: '今日特餐指定', desc: '可自由指定 1 道已解鎖菜色為「今日特餐」，大幅提高客人點這道菜的機率！' },
+    { level: 30, id: 'warm_regular', icon: '🍵', name: '熟客暖心加時＆小費', desc: '全體客人等候時間延長 +12 秒，且熟客與貴賓小費額外 +15%！' }
+  ];
+
+  const LEVEL_REWARDS = [
+    { level: 5, coin: 600, gem: 1, label: 'NT$ 600 ＋ 💎 1' },
+    { level: 10, coin: 900, gem: 2, label: 'NT$ 900 ＋ 💎 2（解鎖技能！）' },
+    { level: 15, coin: 1200, gem: 2, label: 'NT$ 1,200 ＋ 💎 2' },
+    { level: 20, coin: 1600, gem: 3, label: 'NT$ 1,600 ＋ 💎 3（解鎖技能！）' },
+    { level: 25, coin: 2000, gem: 3, label: 'NT$ 2,000 ＋ 💎 3' },
+    { level: 30, coin: 3000, gem: 5, label: 'NT$ 3,000 ＋ 💎 5（解鎖終極技能！）' }
+  ];
+
   window.WokDiner.Data = {
     RECIPES,
+    INGREDIENTS,
+    INGREDIENT_CATEGORIES,
     CUSTOMERS,
     VIP_CUSTOMERS,
     BONUS_DAY10_STORY,
+    CHAPTER_STORIES,
+    WORRY_EVENTS,
+    LEVEL_SKILLS,
+    LEVEL_REWARDS,
     HELPERS,
     WOK_UPGRADES,
     BURNER_UPGRADES,
@@ -1159,6 +1539,9 @@
     PINBALL_SLOTS,
     getPartPrice,
     getNightEvent,
+    getIngredient(id) {
+      return INGREDIENTS.find((x) => x.id === id);
+    },
     getWeeklyRecipes() {
       return RECIPES.filter((r) => r.unlockType === 'weekly').sort((a, b) => (a.weekIndex || 0) - (b.weekIndex || 0));
     },

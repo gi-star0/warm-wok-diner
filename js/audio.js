@@ -521,6 +521,24 @@
       this._tone(330, 261.63, 0.20, 'triangle', 0.09, 0);
       this._tone(246.94, 196, 0.28, 'sine', 0.08, 0.14);
     }
+
+    // 進入金色 PERFECT 黃金出鍋區時的一聲清脆閃爍提示音
+    perfectReadyCue() {
+      this._tone(880, 880, 0.16, 'sine', 0.09, 0);
+      this._tone(1318.5, 1318.5, 0.28, 'triangle', 0.08, 0.06);
+    }
+
+    // 下錯料或重複下料的溫和木魚輕響（不刺耳）
+    wrongIngCue() {
+      this._tone(280, 190, 0.11, 'triangle', 0.10, 0);
+    }
+
+    // 主理人升級提示音效
+    levelUpCue() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        this._tone(f, f, 0.30, 'triangle', 0.09, i * 0.07);
+      });
+    }
   }
 
   window.WokDiner.Audio = new SoundEngine();

@@ -59,6 +59,10 @@
       this.tossAlertCooldown = 0;
       this.sauceAddedAt = -1;
       this.garnishAddedAt = -1;
+      this.addedIngredientIds = [];
+      this.wrongIngredients = [];
+      this.flavorDeviation = 0;
+      this.perfectChimed = false;
 
       // 液體繞 3 圈倒下動畫
       this.liquidPour = null; // { elapsed, duration, color, turns, trail: [], role, step }
@@ -230,6 +234,10 @@
       this.tossAlertCooldown = 0;
       this.sauceAddedAt = -1;
       this.garnishAddedAt = -1;
+      this.addedIngredientIds = [];
+      this.wrongIngredients = [];
+      this.flavorDeviation = 0;
+      this.perfectChimed = false;
       this.liquidPour = null;
       this.particles = [];
       this.steam = [];
@@ -247,46 +255,113 @@
       this._notifyStateChange();
     }
 
-    addStep(idx) {
-      if (!this.activeOrder) return false;
-      if (idx !== this.stepIndex) return false;
+    getMissingRequiredIds() {
+      if (!this.activeOrder || !this.activeOrder.recipe) return [];
+      const req = this.activeOrder.recipe.requiredIngredients || [];
+      return req.filter((id) => !this.addedIngredientIds.includes(id));
+    }
 
-      const recipe = this.activeOrder.recipe;
-      const step = recipe.steps[idx];
+    getRecommendedCategories() {
+      const Data = window.WokDiner.Data;
+      const missing = this.getMissingRequiredIds();
+      const set = new Set();
+      missing.forEach((id) => {
+        const ing = Data.getIngredient ? Data.getIngredient(id) : null;
+        if (ing) set.add(ing.category);
+      });
+      return Array.from(set);
+    }
+
+    getHeatFeedback() {
+      if (this.fireLevel === 0) {
+        return { state: 'off', label: '🔥 尚未開火', tone: 'off' };
+      }
+      if (!this.activeOrder || !this.activeOrder.recipe) {
+        return { state: 'warm', label: `火力：${['關','小','中','大','猛'][this.fireLevel]}火`, tone: 'ideal' };
+      }
+      const ideal = this.activeOrder.recipe.idealFire || 3;
+      const diff = this.fireLevel - ideal;
+      if (this.burnLevel >= 0.35) {
+        return { state: 'burn', label: '⚠️ 快焦了！翻鍋／起鍋', tone: 'burn' };
+      }
+      if (diff === 0) {
+        return { state: 'ideal', label: `✨ 火力剛剛好（${['關','小','中','大','猛'][ideal]}火）`, tone: 'ideal' };
+      }
+      if (diff < 0) {
+        return { state: 'low', label: `❄️ 火力偏小（建議${['關','小','中','大','猛'][ideal]}火）`, tone: 'low' };
+      }
+      return { state: 'high', label: `🔥 火力偏猛（小心燒焦）`, tone: 'high' };
+    }
+
+    addIngredientById(ingId) {
+      if (!this.activeOrder || !this.activeOrder.recipe) return { ok: false, reason: 'no_order' };
+      const Data = window.WokDiner.Data;
+      const ing = Data.getIngredient ? Data.getIngredient(ingId) : null;
+      if (!ing) return { ok: false, reason: 'unknown' };
       const Audio = window.WokDiner.Audio;
+      const recipe = this.activeOrder.recipe;
+      const req = recipe.requiredIngredients || [];
 
-      // 只要是液體食材（蛋液、所有醬汁／米酒），均觸發繞 3 圈撒下動畫！
-      if (step.isLiquid) {
+      const isRequired = req.includes(ingId);
+      const alreadyAdded = this.addedIngredientIds.includes(ingId);
+
+      // 溫和容錯：下錯料或重複下料不炸鍋，僅記「風味小偏差」
+      if (!isRequired || alreadyAdded) {
+        this.flavorDeviation += 1;
+        this.wrongIngredients.push(ing.name);
+        if (Audio && Audio.wrongIngCue) Audio.wrongIngCue();
+        const reason = alreadyAdded
+          ? `「${ing.name}」已經放過囉（風味小偏差）`
+          : `這道菜不放「${ing.name}」（風味小偏差・小費略減）`;
+        if (this.callbacks.onFlavorDeviation) this.callbacks.onFlavorDeviation(ing, reason);
+        this._notifyStateChange();
+        return { ok: false, reason: alreadyAdded ? 'duplicate' : 'wrong', message: reason };
+      }
+
+      const stepPos = req.indexOf(ingId);
+      const visualStep = (recipe.steps && recipe.steps[stepPos]) || {
+        role: stepPos === 0 ? 'aroma' : stepPos === 1 ? 'main' : stepPos === 2 ? 'sauce' : 'garnish',
+        name: ing.name,
+        img: ing.img,
+        icon: ing.icon,
+        color: ing.color,
+        cookedColor: ing.cookedColor || ing.color,
+        shape: ing.shape,
+        isLiquid: ing.isLiquid,
+        liquidColor: ing.liquidColor
+      };
+
+      if (visualStep.isLiquid) {
         this.liquidPour = {
           elapsed: 0,
           duration: 1.35,
           turns: 3,
-          color: step.liquidColor || step.color || '#f59e0b',
+          color: visualStep.liquidColor || visualStep.color || '#f59e0b',
           trail: [],
-          role: step.role,
-          step
+          role: visualStep.role,
+          step: visualStep
         };
         if (Audio) Audio.liquidPour();
       }
 
-      if (idx === 0) {
+      if (this.stepIndex === 0) {
         if (this.oilTemp < 0.28) this.aromaQuality = 0.35;
         else if (this.oilTemp <= 0.86) this.aromaQuality = 0.92;
         else this.aromaQuality = 0.58;
         this.aromaState = 'raw';
-        this._spawnIngredients(step, 12, 0.28);
-        if (Audio && !step.isLiquid) Audio.dropIngredient();
-      } else if (idx === 1) {
+        this._spawnIngredients(visualStep, 12, 0.28);
+        if (Audio && !visualStep.isLiquid) Audio.dropIngredient();
+      } else if (this.stepIndex === 1) {
         if (this.aromaState === 'fragrant') this.aromaQuality = Math.min(1, this.aromaQuality + 0.14);
         else if (this.aromaState === 'burnt') this.burnLevel = Math.max(this.burnLevel, 0.22);
-        if (!step.isLiquid) {
-          this._spawnIngredients(step, 18, 0.38);
+        if (!visualStep.isLiquid) {
+          this._spawnIngredients(visualStep, 16, 0.36);
           if (Audio) Audio.dropIngredient();
         }
-      } else if (idx === 2) {
+      } else if (this.stepIndex === 2) {
         this.sauceAddedAt = this.mainCookTime;
         this.sauceSplash = 1.0;
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 16; i++) {
           this.steam.push({
             x: (Math.random() - 0.5) * 95,
             y: (Math.random() - 0.5) * 26,
@@ -297,16 +372,32 @@
             dark: false
           });
         }
-        if (Audio && !step.isLiquid) Audio.sauceSizzle();
-      } else if (idx === 3) {
+        if (!visualStep.isLiquid) {
+          this._spawnIngredients(visualStep, 12, 0.28);
+          if (Audio) Audio.sauceSizzle();
+        }
+      } else {
         this.garnishAddedAt = this.mainCookTime;
-        this._spawnIngredients(step, 12, 0.26);
-        if (Audio && !step.isLiquid) Audio.dropIngredient();
+        if (!visualStep.isLiquid) {
+          this._spawnIngredients(visualStep, 12, 0.26);
+          if (Audio) Audio.dropIngredient();
+        }
       }
 
-      this.stepIndex += 1;
+      this.addedIngredientIds.push(ingId);
+      this.stepIndex = Math.min(4, this.addedIngredientIds.length);
       this._notifyStateChange();
-      return true;
+      return { ok: true, ingredient: ing, stepIndex: this.stepIndex };
+    }
+
+    addStep(idx) {
+      if (!this.activeOrder || !this.activeOrder.recipe) return false;
+      const req = this.activeOrder.recipe.requiredIngredients || [];
+      const id = req[idx];
+      if (id) {
+        return this.addIngredientById(id).ok;
+      }
+      return false;
     }
 
     _spawnIngredients(step, count, spread) {
@@ -434,10 +525,12 @@
         tier = 'watery';
         missReason = '火力不足、稍微出水';
       } else if (prog.inPerfect && hasGarnish && hasAction && aromaOk && fireMatched) {
-        tier = 'perfect';
+        tier = this.flavorDeviation > 0 ? 'good' : 'perfect';
+        if (this.flavorDeviation > 0) missReason = '有風味小偏差';
       } else {
         tier = 'good';
-        if (!hasGarnish) missReason = '未放辛香點綴';
+        if (this.flavorDeviation > 0) missReason = '有風味小偏差';
+        else if (!hasGarnish) missReason = '未放齊 4 樣食材';
         else if (!hasAction) missReason = '記得攪拌或翻鍋';
         else if (!fireMatched) missReason = '火候偏離理想火力';
         else if (!aromaOk) missReason = '爆香油溫差一點';
@@ -449,6 +542,8 @@
         tier,
         wokHeiBonus,
         missReason,
+        flavorDeviation: this.flavorDeviation,
+        wrongIngredients: this.wrongIngredients.slice(),
         tossCount: this.tossCount,
         totalStir: this.totalStir,
         gloss: tier === 'perfect' ? 0.95 : tier === 'good' ? 0.68 : tier === 'watery' ? 0.25 : 0.3,
@@ -600,7 +695,13 @@
             this.cookProgress = Math.min(1.05, this.cookProgress + dt * progRate);
 
             const progState = this.getProgressState();
-            if (this.cookProgress > progState.perfectMax + 0.04) {
+            if (progState.inPerfect && !this.perfectChimed && this.stepIndex >= 3) {
+              this.perfectChimed = true;
+              if (window.WokDiner.Audio && window.WokDiner.Audio.perfectReadyCue) {
+                window.WokDiner.Audio.perfectReadyCue();
+              }
+            }
+            if (progState.progress > progState.perfectMax + 0.04) {
               const decorBuffs = State.getActiveDecorBuffs();
               const burnMult = Math.max(0.4, 1 - (decorBuffs.burnSlow || 0));
               this.burnLevel = Math.min(1, this.burnLevel + dt * 0.18 * burnMult / wokData.nonstick);
@@ -708,8 +809,9 @@
         ctx.drawImage(wokSpr, -drawW * 0.43, -drawH * 0.56, drawW, drawH);
       }
 
-      // 4. 油光面與熱度波紋
+      // 4. 油光面與熱度波紋＋直覺鍋緣火候光暈
       this._drawOilPool(ctx, time);
+      this._drawHeatRimGlow(ctx, time);
 
       if (this.wokHeiFlash > 0.05) this._drawWokHeiFlames(ctx, time);
 
@@ -893,6 +995,36 @@
         ctx.closePath();
         ctx.fill();
       }
+    }
+
+    _drawHeatRimGlow(ctx, time) {
+      if (this.fireLevel <= 0 && !this.activeOrder) return;
+      const prog = this.getProgressState();
+      const pulse = 0.55 + 0.45 * Math.sin(time * 0.011);
+      ctx.save();
+      if (this.burnLevel >= 0.35) {
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.42 + pulse * 0.42})`;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 86, 44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (prog.inPerfect && this.stepIndex >= 3) {
+        ctx.strokeStyle = `rgba(110, 231, 183, ${0.52 + pulse * 0.42})`;
+        ctx.lineWidth = 4.5;
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 85, 43, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      } else if (this.activeOrder && this.fireLevel === (this.activeOrder.recipe.idealFire || 3)) {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.26 + pulse * 0.28})`;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 84, 42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     _drawOilPool(ctx, time) {

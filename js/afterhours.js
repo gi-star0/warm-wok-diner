@@ -84,6 +84,24 @@
         });
       }
 
+      const worryBtn = document.getElementById('btn-room-worry');
+      if (worryBtn) {
+        worryBtn.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this.openWorryModal();
+        });
+      }
+      const wClose = document.getElementById('btn-worry-close');
+      if (wClose) wClose.addEventListener('click', () => this.closeWorryModal());
+      const wDone = document.getElementById('btn-worry-done');
+      if (wDone) wDone.addEventListener('click', () => this.closeWorryModal());
+      const wModal = document.getElementById('worry-modal');
+      if (wModal) {
+        wModal.addEventListener('click', (e) => {
+          if (e.target.id === 'worry-modal') this.closeWorryModal();
+        });
+      }
+
       document.querySelectorAll('[data-dock]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
@@ -125,13 +143,9 @@
       const passOne = document.getElementById('btn-pass-claim-one');
       if (passOne) {
         passOne.addEventListener('click', () => {
-          const st = window.WokDiner.State.getPassStatus();
-          let firstReady = null;
-          for (const t of st.tiers) {
-            if (t.decor.ready) { firstReady = t.decor.id; break; }
-            if (t.craft.ready) { firstReady = t.craft.id; break; }
-          }
-          if (firstReady && window.WokDiner.State.claimPassReward(firstReady)) {
+          const st = window.WokDiner.State.getLevelStatus();
+          const firstReady = st.rewards.find((r) => r.ready);
+          if (firstReady && window.WokDiner.State.claimLevelReward(firstReady.level)) {
             if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
             this.refreshRoomHud();
             this._renderPassModal();
@@ -141,7 +155,7 @@
       const passAll = document.getElementById('btn-pass-claim-all');
       if (passAll) {
         passAll.addEventListener('click', () => {
-          const res = window.WokDiner.State.claimAllPassRewards();
+          const res = window.WokDiner.State.claimAllLevelRewards();
           if (res.count > 0) {
             if (window.WokDiner.Audio) window.WokDiner.Audio.pinballWin ? window.WokDiner.Audio.pinballWin() : window.WokDiner.Audio.stampUnlock();
             this.refreshRoomHud();
@@ -655,11 +669,64 @@
       if (qBadge) qBadge.classList.toggle('hidden', !(State.hasUnclaimedQuests && State.hasUnclaimedQuests()));
       const pbBtn = document.getElementById('btn-room-pinball');
       if (pbBtn) pbBtn.classList.toggle('hidden', State.getPendingPinballWeek() === null);
+      const wBtn = document.getElementById('btn-room-worry');
+      if (wBtn) wBtn.classList.toggle('hidden', State.getPendingWorry() === null);
       const passBadge = document.getElementById('badge-pass');
-      if (passBadge) passBadge.classList.toggle('hidden', !(State.hasUnclaimedPassRewards && State.hasUnclaimedPassRewards()));
+      if (passBadge) passBadge.classList.toggle('hidden', !(State.hasUnclaimedLevelRewards && State.hasUnclaimedLevelRewards()));
     }
 
-    // ==================== 木質竹節「通行證里程碑」介面 ====================
+    // ==================== 深夜顧客「煩惱聊天」彈窗（贈送靈感碎片） ====================
+    openWorryModal(customEventOpt) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const ev = customEventOpt || State.getPendingWorry() || (Data.WORRY_EVENTS && Data.WORRY_EVENTS[0]);
+      if (!ev) return;
+
+      const modal = document.getElementById('worry-modal');
+      if (!modal) return;
+      document.getElementById('worry-title').textContent = `💬 ${ev.title}`;
+      document.getElementById('worry-portrait').src = ev.sprite || './assets/char_cust_xiaomei.png';
+      document.getElementById('worry-name').textContent = ev.customerName;
+      document.getElementById('worry-subtitle').textContent = ev.customerTitle || '深夜常客';
+      document.getElementById('worry-dialogue').textContent = ev.opening;
+      const rewardBar = document.getElementById('worry-reward-bar');
+      rewardBar.classList.add('hidden');
+      const doneBtn = document.getElementById('btn-worry-done');
+      doneBtn.classList.add('hidden');
+
+      const choicesEl = document.getElementById('worry-choices');
+      choicesEl.innerHTML = (ev.choices || []).map((c, idx) =>
+        `<button type="button" class="worry-choice-btn" data-wchoice="${idx}">${c.label}</button>`
+      ).join('');
+      choicesEl.classList.remove('hidden');
+
+      choicesEl.querySelectorAll('[data-wchoice]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = ev.choices[Number(btn.dataset.wchoice)];
+          if (!picked) return;
+          document.getElementById('worry-dialogue').textContent = picked.reply;
+          choicesEl.classList.add('hidden');
+          const res = State.completeWorry(ev);
+          if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+          if (res) {
+            rewardBar.textContent = `🎉 獲得：✨ 靈感碎片 +${res.shards}、+${res.exp} EXP、💎 +${res.gems}`;
+            rewardBar.classList.remove('hidden');
+          }
+          doneBtn.classList.remove('hidden');
+          this.refreshRoomHud();
+        });
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    closeWorryModal() {
+      const modal = document.getElementById('worry-modal');
+      if (modal) modal.classList.add('hidden');
+      this.refreshRoomHud();
+    }
+
+    // ==================== 木質竹節「主理人等級與技能」介面 ====================
     openPassModal() {
       this.refreshRoomHud();
       const modal = document.getElementById('pass-modal');
@@ -676,68 +743,71 @@
     _renderPassModal() {
       const body = document.getElementById('pass-body');
       if (!body) return;
-      const st = window.WokDiner.State.getPassStatus();
-      const pct = Math.max(0, Math.min(100, Math.round((st.points / st.maxPt) * 100)));
+      const State = window.WokDiner.State;
+      const st = State.getLevelStatus();
+      const unlockedRecipes = State.getUnlockedRecipeObjects();
 
-      const renderCard = (item, track) => {
-        const cls = item.claimed ? 'is-claimed' : (item.ready ? 'is-ready' : 'is-locked');
-        const btnLabel = item.claimed ? '已領取' : (item.ready ? '✓ 可領取' : '未解鎖');
-        return `
-          <button type="button" class="pass-reward-card ${cls}" data-pass-claim="${item.id}" ${item.ready ? '' : 'disabled'}>
-            ${!item.unlocked ? '<span class="pass-lock">🔒</span>' : ''}
-            <div class="pass-card-img-wrap ${item.isGem ? 'is-gem' : ''}">
-              <img src="${item.icon}" alt="${track}">
+      const skillsHtml = st.skills.map((sk) => {
+        let extra = '';
+        if (sk.level === 20 && sk.unlocked) {
+          const opts = unlockedRecipes.map((r) =>
+            `<option value="${r.id}" ${st.dailySpecialId === r.id ? 'selected' : ''}>${r.name}（NT$${r.price}）</option>`
+          ).join('');
+          extra = `
+            <div class="lv-special-picker">
+              <span style="font-size:10.5px;font-weight:800;color:#7c2d12;">特餐：</span>
+              <select id="select-daily-special" class="lv-special-select">
+                <option value="">不指定</option>
+                ${opts}
+              </select>
             </div>
-            <div class="pass-card-qty">${item.isGem ? '💎 ' : '🪙 '}${item.label}</div>
-            <div class="pass-card-status">${btnLabel}</div>
-          </button>
-        `;
-      };
-
-      const decorRow = st.tiers.map((t) => renderCard(t.decor, '裝潢')).join('');
-      const craftRow = st.tiers.map((t) => renderCard(t.craft, '手藝')).join('');
-      const nodesRow = st.tiers.map((t) => {
-        const isCurrent = t.level === Math.max(1, st.level);
+          `;
+        }
         return `
-          <div class="pass-tl-node ${t.unlocked ? 'unlocked' : ''} ${isCurrent && st.points >= t.pt ? 'is-current' : ''}">
-            <span class="pass-node-dot"></span>
-            <span class="pass-node-lv">Lv. ${t.level}</span>
-            <small>(${t.pt}pt)</small>
+          <div class="lv-skill-card ${sk.unlocked ? 'unlocked' : ''}">
+            <span class="lv-skill-ico">${sk.icon}</span>
+            <div class="lv-skill-meta">
+              <h4>LV.${sk.level}・${sk.name}</h4>
+              <p>${sk.desc}</p>
+              ${extra}
+            </div>
+            <span class="lv-skill-badge">${sk.unlocked ? '已啟動' : `LV.${sk.level}`}</span>
           </div>
+        `;
+      }).join('');
+
+      const rewardsHtml = st.rewards.map((r) => {
+        const cls = r.claimed ? 'is-claimed' : (r.ready ? 'is-ready' : 'is-locked');
+        const label = r.claimed ? '已領取' : (r.ready ? '可領取' : '未解鎖');
+        return `
+          <button type="button" class="lv-reward-card ${cls}" data-lv-claim="${r.level}" ${r.ready ? '' : 'disabled'}>
+            <span>LV.${r.level}</span>
+            <span style="font-size:10px;color:#7c2d12;">🪙${r.coin} 💎${r.gem}</span>
+            <span class="lv-reward-status">${label}</span>
+          </button>
         `;
       }).join('');
 
       body.innerHTML = `
         <div class="pass-progress-panel">
-          <div class="pass-prog-text">當前進度：<b>${st.points} / ${st.nextTarget} pt</b> ・ 等級 <b>${st.level}</b></div>
+          <div class="pass-prog-text">目前等級：<b>LV.${st.level}</b> ・ EXP <b>${st.exp} / ${st.need}</b></div>
           <div class="pass-bamboo-bar">
-            <div class="pass-bamboo-fill" style="width:${pct}%"></div>
+            <div class="pass-bamboo-fill" style="width:${st.pct}%"></div>
           </div>
         </div>
-
-        <div class="pass-track-scroller">
-          <div class="pass-track-inner">
-            <div class="pass-track-row">
-              <div class="pass-track-tag"><span class="ptt-ico">🏮</span><span>裝潢</span></div>
-              <div class="pass-cards-row">${decorRow}</div>
-            </div>
-
-            <div class="pass-timeline-row">
-              <div class="pass-tl-origin">0 pt</div>
-              <div class="pass-tl-bamboo">
-                <div class="pass-tl-fill" style="width:${pct}%"></div>
-                <div class="pass-tl-nodes">${nodesRow}</div>
-              </div>
-            </div>
-
-            <div class="pass-track-row">
-              <div class="pass-track-tag"><span class="ptt-ico">🍳</span><span>手藝</span></div>
-              <div class="pass-cards-row">${craftRow}</div>
-            </div>
-          </div>
-        </div>
-        <div class="pass-tip-line">💡 招待客人 +3pt・完美出鍋 +5pt・買裝潢 +15pt・解鎖新菜 +20pt（可左右滑動瀏覽等級）</div>
+        <div class="lv-skill-list">${skillsHtml}</div>
+        <div style="font-size:12px;font-weight:900;color:#462812;margin-top:2px;">🎁 等級獎勵</div>
+        <div class="lv-reward-grid">${rewardsHtml}</div>
+        <div class="pass-tip-line">💡 招待 +12 EXP・完美 +22 EXP・打烊 +45 EXP・彈珠/煩惱/篇章額外大贈送！</div>
       `;
+
+      const sel = body.querySelector('#select-daily-special');
+      if (sel) {
+        sel.addEventListener('change', () => {
+          State.setDailySpecial(sel.value || null);
+          if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+        });
+      }
 
       const hint = document.getElementById('pass-claimable-hint');
       if (hint) hint.textContent = `當前可領取獎勵：${st.claimableCount}`;
@@ -746,9 +816,9 @@
       const bAll = document.getElementById('btn-pass-claim-all');
       if (bAll) bAll.disabled = st.claimableCount === 0;
 
-      body.querySelectorAll('[data-pass-claim]').forEach((btn) => {
+      body.querySelectorAll('[data-lv-claim]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (window.WokDiner.State.claimPassReward(btn.dataset.passClaim)) {
+          if (State.claimLevelReward(Number(btn.dataset.lvClaim))) {
             if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
             this.refreshRoomHud();
             this._renderPassModal();
@@ -1268,6 +1338,7 @@
           <div class="receipt-row"><span>料理基本餐費</span><span>NT$ ${ev.baseEarned}</span></div>
           <div class="receipt-row"><span>客人稱讚小費</span><span>NT$ ${ev.tipsEarned}</span></div>
           ${ev.eventBonusEarned > 0 ? `<div class="receipt-row" style="color:#b45309;"><span>特殊夜晚獎勵（${ev.eventName}）</span><span>NT$ ${ev.eventBonusEarned}</span></div>` : ''}
+          ${ev.expEarned > 0 ? `<div class="receipt-row" style="color:#0f766e;"><span>經驗值成長</span><span>+${ev.expEarned} EXP${ev.levelUpTo ? `（🎉 升至 LV.${ev.levelUpTo}！）` : ''}</span></div>` : ''}
           ${ev.lostCount > 0 ? `<div class="receipt-row" style="color:#b91c1c;"><span>超時／送錯餐離開</span><span>${ev.lostCount} 位</span></div>` : ''}
           <div class="receipt-row total"><span>今晚總收入</span><span>NT$ ${total + (ev.eventBonusEarned || 0)}</span></div>
         </div>
@@ -1305,51 +1376,96 @@
     _renderRecipesNotebook(sub) {
       const State = window.WokDiner.State;
       const Data = window.WokDiner.Data;
+      const shards = State.save.inspirationShards || 0;
 
-      const itemsHtml = Data.RECIPES.map((r) => {
-        const unlocked = State.save.unlockedRecipes.includes(r.id);
-        if (!unlocked) {
-          const hint = r.unlockType === 'hidden'
-            ? `熟客「${Data.getCustomer(r.fromRegular).name}」常來並吃得開心後，會提供靈感解鎖`
-            : (r.unlockType === 'weekly'
-              ? `滿第 ${r.weekIndex} 週（第 ${r.weekIndex * 7} 晚）玩「古早味夜市彈珠台」解鎖！`
-              : `可點擊「食材廚具」進貨解鎖（NT$ ${r.unlockCost}）`);
+      if (!this.recipeBookTab) this.recipeBookTab = 'unlocked';
+      if (typeof this.recipeBookPage !== 'number') this.recipeBookPage = 0;
+
+      const unlockedList = Data.RECIPES.filter((r) => State.save.unlockedRecipes.includes(r.id));
+      const lockedList = Data.RECIPES.filter((r) => !State.save.unlockedRecipes.includes(r.id));
+      const list = this.recipeBookTab === 'unlocked' ? unlockedList : lockedList;
+      const pageSize = 4;
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      this.recipeBookPage = Math.max(0, Math.min(totalPages - 1, this.recipeBookPage));
+      const slice = list.slice(this.recipeBookPage * pageSize, (this.recipeBookPage + 1) * pageSize);
+
+      const itemsHtml = slice.length === 0
+        ? '<p style="font-size:12.5px;color:#785337;text-align:center;padding:18px 0;">全部菜色都已收進妳的菜譜裡囉！</p>'
+        : slice.map((r) => {
+          if (this.recipeBookTab === 'locked') {
+            const hint = r.unlockType === 'hidden'
+              ? `熟客「${Data.getCustomer(r.fromRegular).name}」吃開心會分享`
+              : (r.unlockType === 'weekly'
+                ? `第 ${r.weekIndex * 7} 晚夜市彈珠台解鎖`
+                : `食材廚具進貨 NT$ ${r.unlockCost}`);
+            const canShard = shards >= 3;
+            return `
+              <div class="recipe-nb-item">
+                <img class="silhouette-img" src="${r.dishImg}" alt="未解鎖菜譜">
+                <div class="recipe-nb-meta" style="flex:1;min-width:0;">
+                  <h4>靈感剪影・${r.unlockType === 'weekly' ? `第${r.weekIndex}週新菜` : '私房秘方'}</h4>
+                  <p>${hint}</p>
+                  <button type="button" class="btn-buy" data-shard-unlock="${r.id}" style="margin-top:4px;min-height:30px;padding:4px 9px;font-size:11px;" ${canShard ? '' : 'disabled'}>✨ 3 靈感碎片解鎖</button>
+                </div>
+              </div>
+            `;
+          }
+          const badge = r.unlockType === 'hidden'
+            ? '<span class="tag-hidden">隱藏</span>'
+            : (r.unlockType === 'weekly' ? '<span class="tag-weekly">每週</span>' : '');
           return `
-            <div class="recipe-nb-item" style="opacity:0.66;">
-              <div style="width:58px;height:58px;border-radius:10px;background:${r.unlockType === 'weekly' ? '#fee2e2' : '#d6c7ad'};display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">${r.unlockType === 'weekly' ? '🔴' : '❓'}</div>
+            <div class="recipe-nb-item">
+              <canvas class="nb-dish-thumb" data-recipe="${r.id}" width="116" height="116"></canvas>
               <div class="recipe-nb-meta">
-                <h4>${r.unlockType === 'weekly' ? `第 ${r.weekIndex} 週限定新菜` : '尚未收錄的私房菜'}</h4>
-                <p>${hint}</p>
+                <h4>${r.name} ${badge} <span style="font-size:11.5px;color:#9a3412;">NT$ ${r.price}</span></h4>
+                <p style="font-weight:700;color:#78350f;">🔥 建議：${r.preferredHeat ? r.preferredHeat.label : '大火'}｜${r.stepsHint || r.steps.map((s) => s.name).join(' → ')}</p>
+                <p>${r.storyNote || r.tip}</p>
               </div>
             </div>
           `;
-        }
-        const badge = r.unlockType === 'hidden'
-          ? '<span class="tag-hidden">隱藏菜單</span>'
-          : (r.unlockType === 'weekly' ? '<span class="tag-weekly">每週新菜</span>' : '');
-        const stepsTxt = r.steps.map((s) => s.name).join(' → ');
-        return `
-          <div class="recipe-nb-item">
-            <canvas class="nb-dish-thumb" data-recipe="${r.id}" width="116" height="116"></canvas>
-            <div class="recipe-nb-meta">
-              <h4>${r.name} ${badge} <span style="font-size:12px;color:#9a3412;">NT$ ${r.price}</span></h4>
-              <p style="font-weight:700;color:#78350f;">${stepsTxt}</p>
-              <p>${r.tip}</p>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      const stampsHtml = Data.RECIPES.map((r) => {
-        const done = State.save.unlockedRecipes.includes(r.id);
-        return `<span class="stamp-dot ${done ? 'done' : ''}" title="${done ? r.name : '尚未解鎖'}">${done ? '💮' : '○'}</span>`;
-      }).join('');
+        }).join('');
 
       sub.innerHTML = `
-        <div class="nb-heading"><span>📒 掌勺備忘錄</span><span style="font-size:11.5px;color:#9a3412;">${State.save.unlockedRecipes.length}/${Data.RECIPES.length}</span></div>
-        <div class="stamp-strip">${stampsHtml}</div>
+        <div class="nb-heading">
+          <span>📒 手寫菜譜</span>
+          <span class="nb-shard-pill">✨ 靈感碎片：${shards}</span>
+        </div>
+        <div class="ah-subtabs" style="margin-bottom:8px;">
+          <button type="button" class="ah-subtab ${this.recipeBookTab === 'unlocked' ? 'active' : ''}" data-rbtab="unlocked">📖 已解鎖 (${unlockedList.length})</button>
+          <button type="button" class="ah-subtab ${this.recipeBookTab === 'locked' ? 'active' : ''}" data-rbtab="locked">✨ 靈感剪影 (${lockedList.length})</button>
+        </div>
         ${itemsHtml}
+        <div class="nb-pager">
+          <button type="button" class="nb-pager-btn" id="btn-rb-prev" ${this.recipeBookPage <= 0 ? 'disabled' : ''}>◀ 上一頁</button>
+          <span style="font-size:11.5px;font-weight:800;color:#6b2d12;">第 ${this.recipeBookPage + 1} / ${totalPages} 頁</span>
+          <button type="button" class="nb-pager-btn" id="btn-rb-next" ${this.recipeBookPage >= totalPages - 1 ? 'disabled' : ''}>下一頁 ▶</button>
+        </div>
       `;
+
+      sub.querySelectorAll('[data-rbtab]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.recipeBookTab = b.dataset.rbtab;
+          this.recipeBookPage = 0;
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this._renderRecipesNotebook(sub);
+        });
+      });
+
+      const prevBtn = sub.querySelector('#btn-rb-prev');
+      const nextBtn = sub.querySelector('#btn-rb-next');
+      if (prevBtn) prevBtn.addEventListener('click', () => { this.recipeBookPage -= 1; this._renderRecipesNotebook(sub); });
+      if (nextBtn) nextBtn.addEventListener('click', () => { this.recipeBookPage += 1; this._renderRecipesNotebook(sub); });
+
+      sub.querySelectorAll('[data-shard-unlock]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (State.unlockRecipeWithShards(b.dataset.shardUnlock, 3)) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.recipeBookTab = 'unlocked';
+            this.recipeBookPage = 0;
+            this._renderRecipesNotebook(sub);
+          }
+        });
+      });
 
       sub.querySelectorAll('.nb-dish-thumb').forEach((c) => {
         const r = Data.getRecipe(c.dataset.recipe);

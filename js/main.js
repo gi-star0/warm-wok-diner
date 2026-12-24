@@ -14,9 +14,12 @@
       this.coachCelebrateUntil = 0;
       this.coachFirstDishServed = false;
       this.pinballSkippedWeek = null;
+      this.pantryCategory = 'sauce';
+      this.pantryCollapsed = false;
 
       this.wok = new window.WokDiner.WokEngine(document.getElementById('wok-canvas'), {
-        onStateChange: () => this.syncKitchenUI()
+        onStateChange: () => this.syncKitchenUI(),
+        onFlavorDeviation: (ing, msg) => this.showToast(`⚠️ ${msg}`)
       });
 
       this.dining = new window.WokDiner.DiningEngine(
@@ -54,8 +57,9 @@
           this.afterHours.refreshRoomHud();
         },
         onWinClaimed: () => {
+          window.WokDiner.State.addExp(80);
           this.afterHours.refreshRoomHud();
-          this.showToast('🎉 新菜已收進手寫菜譜，明晚客人就會來點喔！');
+          this.showToast('🎉 新菜已收進手寫菜譜，＋80 EXP！');
         }
       });
 
@@ -290,6 +294,228 @@
           this.syncKitchenUI();
         });
       }
+
+      // 三分類食材盤互動
+      document.querySelectorAll('.pantry-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          Audio.ensureContext();
+          this.pantryCategory = tab.dataset.pcat;
+          this._renderPantry();
+        });
+      });
+      const pCol = document.getElementById('btn-pantry-collapse');
+      if (pCol) {
+        pCol.addEventListener('click', () => {
+          this.pantryCollapsed = !this.pantryCollapsed;
+          document.getElementById('pantry-body').classList.toggle('collapsed', this.pantryCollapsed);
+          pCol.textContent = this.pantryCollapsed ? '▲' : '▼';
+          requestAnimationFrame(() => this.wok.resize());
+        });
+      }
+      const mrcBtn = document.getElementById('btn-mini-recipe');
+      const mrcCard = document.getElementById('mini-recipe-card');
+      const mrcClose = document.getElementById('btn-mrc-close');
+      if (mrcBtn && mrcCard) {
+        mrcBtn.addEventListener('click', () => {
+          mrcCard.classList.toggle('hidden');
+          this._syncMiniRecipeCard();
+        });
+      }
+      if (mrcClose && mrcCard) {
+        mrcClose.addEventListener('click', () => mrcCard.classList.add('hidden'));
+      }
+
+      // 開發測試與跳天面板（設定頁按鈕＋Ctrl+Shift+D）
+      const devModal = document.getElementById('dev-panel-modal');
+      const openDev = () => {
+        if (!devModal) return;
+        document.getElementById('settings-modal').classList.add('hidden');
+        this._updateDevStatus();
+        devModal.classList.remove('hidden');
+      };
+      const devOpenBtn = document.getElementById('btn-open-dev-panel');
+      if (devOpenBtn) devOpenBtn.addEventListener('click', openDev);
+      const devClose = document.getElementById('btn-dev-close');
+      if (devClose) devClose.addEventListener('click', () => devModal.classList.add('hidden'));
+      if (devModal) {
+        devModal.addEventListener('click', (e) => {
+          if (e.target.id === 'dev-panel-modal') devModal.classList.add('hidden');
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) {
+          e.preventDefault();
+          if (devModal && devModal.classList.contains('hidden')) openDev();
+          else if (devModal) devModal.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('[data-dev-day]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const day = Number(btn.dataset.devDay);
+          State.save.night = day;
+          State.save.tutorialDone = day > 1;
+          if (day === 10) State.save.bonusDay10Completed = false;
+          State.save.completedChapters = (State.save.completedChapters || []).filter((n) => n !== day);
+          if (day >= 30) {
+            const cyc = `${Math.floor(day / 30)}`;
+            State.save.completedWorries = (State.save.completedWorries || []).filter((k) => k !== cyc);
+          }
+          if (day >= 7 && day % 7 === 0) {
+            const wk = Math.floor(day / 7);
+            State.save.weeklyPinballCompletedWeeks = (State.save.weeklyPinballCompletedWeeks || []).filter((w) => w !== wk);
+          }
+          State.persist();
+          devModal.classList.add('hidden');
+          const setM = document.getElementById('settings-modal');
+          if (setM) setM.classList.add('hidden');
+          const ahM = document.getElementById('ah-modal');
+          if (ahM) ahM.classList.add('hidden');
+          this.showToast(`🛠️ 已跳至第 ${day} 天！`);
+          this.startEvening();
+        });
+      });
+
+      document.querySelectorAll('[data-dev-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.devAct;
+          if (act === 'cash') { State.addCash(2000); this.showToast('🛠️ +NT$ 2,000'); }
+          else if (act === 'gems') { State.addGems(30); this.showToast('🛠️ +💎 30'); }
+          else if (act === 'exp') { State.addExp(400); this.showToast('🛠️ +400 EXP'); }
+          else if (act === 'lv10' || act === 'lv20' || act === 'lv30') {
+            const target = Number(act.slice(2));
+            State.save.level = Math.max(State.save.level || 1, target);
+            State.save.exp = 0;
+            State.persist();
+            this.showToast(`🛠️ 已升至 LV.${State.save.level}！`);
+          } else if (act === 'shards') {
+            State.addInspirationShards(3);
+            this.showToast('🛠️ +3 靈感碎片');
+          } else if (act === 'pinball') {
+            devModal.classList.add('hidden');
+            this.openWeeklyPinball(Math.max(1, Math.floor(State.save.night / 7)));
+          } else if (act === 'worry') {
+            devModal.classList.add('hidden');
+            this.afterHours.openWorryModal();
+          } else if (act === 'endnight') {
+            devModal.classList.add('hidden');
+            this.closeShopForNight();
+          }
+          this.syncAllPlayUI();
+          this.afterHours.refreshRoomHud();
+          this._updateDevStatus();
+        });
+      });
+    }
+
+    _updateDevStatus() {
+      const el = document.getElementById('dev-status-line');
+      if (!el) return;
+      const s = window.WokDiner.State.save;
+      el.textContent = `目前：第 ${s.night} 天 ｜ LV.${s.level} (${s.exp} EXP) ｜ 碎片 ${s.inspirationShards || 0} ｜ 快捷鍵 Ctrl+Shift+D`;
+    }
+
+    getKitchenGameState() {
+      if (this.dining.isNightFinished()) return 'CLOSING';
+      if (this.dining.readyTray.length > 0 && !this.wok.activeOrder) return 'SERVING';
+      if (!this.wok.activeOrder) return 'IDLE';
+      if (this.wok.stepIndex < 4) return 'PREPPING';
+      const ps = this.wok.getProgressState();
+      if (ps.inPerfect || ps.overcooked) return 'READY_TO_PLATE';
+      return 'COOKING';
+    }
+
+    _syncStateMachineUI() {
+      const gstate = this.getKitchenGameState();
+      const screen = document.getElementById('screen-play');
+      if (screen && screen.dataset.gstate !== gstate) {
+        screen.dataset.gstate = gstate;
+      }
+      const pill = document.getElementById('state-action-pill');
+      if (pill) {
+        const labels = {
+          IDLE: '⏳ 等待客人點單…',
+          PREPPING: `🧺 下料中（${this.wok.addedIngredientIds.length}/4）`,
+          COOKING: '🌀 攪拌／翻鍋抓火候',
+          READY_TO_PLATE: '✨ 可起鍋！快按「起鍋」',
+          SERVING: '🍽️ 切換外場端菜上桌',
+          CLOSING: '🌙 招待完畢・回外場打烊'
+        };
+        const txt = labels[gstate] || '';
+        if (pill.textContent !== txt) pill.textContent = txt;
+      }
+      const heatEl = document.getElementById('heat-feel-pill');
+      if (heatEl) {
+        const hf = this.wok.getHeatFeedback();
+        heatEl.textContent = hf.label;
+        heatEl.className = `heat-feel-pill tone-${hf.tone}`;
+      }
+    }
+
+    _syncMiniRecipeCard() {
+      const card = document.getElementById('mini-recipe-card');
+      if (!card || card.classList.contains('hidden')) return;
+      const ord = this.wok.activeOrder;
+      if (!ord || !ord.recipe) {
+        document.getElementById('mrc-title').textContent = '尚未點單';
+        document.getElementById('mrc-heat').textContent = '';
+        document.getElementById('mrc-steps').textContent = '等客人入座後會自動顯示食材配方！';
+        document.getElementById('mrc-tip').textContent = '';
+        return;
+      }
+      const r = ord.recipe;
+      document.getElementById('mrc-title').textContent = `📋 ${r.name}`;
+      document.getElementById('mrc-heat').textContent = `🔥 建議火力：${r.preferredHeat ? r.preferredHeat.label : '大火'}`;
+      document.getElementById('mrc-steps').textContent = r.stepsHint || '';
+      document.getElementById('mrc-tip').textContent = r.storyNote || r.tip || '';
+    }
+
+    _renderPantry() {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      const grid = document.getElementById('pantry-grid');
+      const inWok = document.getElementById('pantry-in-wok');
+      if (!grid || !inWok) return;
+
+      const added = this.wok.addedIngredientIds || [];
+      if (added.length === 0) {
+        inWok.innerHTML = '<span class="piw-empty">鍋內：尚未下料</span>';
+      } else {
+        inWok.innerHTML = added.map((id) => {
+          const ing = Data.getIngredient(id);
+          return `<span class="piw-chip">${ing ? ing.icon + ing.name : id}</span>`;
+        }).join('');
+      }
+
+      const showHint = (State.hasSkill && State.hasSkill(10)) || (State.save.night === 1 && !State.save.tutorialDone && !this.coachDismissed);
+      const recCats = showHint ? this.wok.getRecommendedCategories() : [];
+      const missingIds = showHint ? this.wok.getMissingRequiredIds() : [];
+
+      document.querySelectorAll('.pantry-tab').forEach((tab) => {
+        const cat = tab.dataset.pcat;
+        tab.classList.toggle('active', cat === this.pantryCategory);
+        tab.classList.toggle('has-rec', recCats.includes(cat));
+      });
+
+      const list = (Data.INGREDIENTS || []).filter((i) => i.category === this.pantryCategory);
+      grid.innerHTML = list.map((ing) => {
+        const isAdded = added.includes(ing.id);
+        const isRec = missingIds.includes(ing.id);
+        return `
+          <button type="button" class="pantry-ing-btn ${isAdded ? 'is-added' : ''} ${isRec ? 'is-rec' : ''}" data-ing-id="${ing.id}" ${!this.wok.activeOrder ? 'disabled' : ''}>
+            <img src="${ing.img}" alt="${ing.name}">
+            <span>${ing.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-ing-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.WokDiner.Audio.ensureContext();
+          this.wok.addIngredientById(btn.dataset.ingId);
+          this.syncAllPlayUI();
+        });
+      });
     }
 
     enterFullscreen() {
@@ -513,7 +739,12 @@
       this.switchView('kitchen');
       this._showDayBanner(isBonus);
 
-      if (isBonus) {
+      const pendingChapter = State.getPendingChapter ? State.getPendingChapter() : null;
+      if (pendingChapter && pendingChapter.intro) {
+        window.setTimeout(() => {
+          this.playStorySequence(pendingChapter.intro);
+        }, 1200);
+      } else if (isBonus) {
         window.setTimeout(() => {
           this.playStorySequence(window.WokDiner.Data.BONUS_DAY10_STORY.intro);
         }, 1200);
@@ -556,8 +787,13 @@
       const finishClosing = () => {
         Audio.shutterClose();
         this._playShutterTransition('鐵門拉下・今日辛苦了', () => {
-          if (State.evening.servedCount > 0 && State.evening.lostCount === 0) {
-            State.save.stats.cleanNights = (State.save.stats.cleanNights || 0) + 1;
+          if (State.evening.servedCount > 0) {
+            let nightExp = 45;
+            if (State.evening.lostCount === 0) {
+              State.save.stats.cleanNights = (State.save.stats.cleanNights || 0) + 1;
+              nightExp += 30;
+            }
+            if (State.addExp) State.addExp(nightExp);
             State.persist();
           }
           this._showScreen('afterhours');
@@ -565,7 +801,12 @@
         });
       };
 
-      if (this.dining.isBonusDay10 && !State.save.bonusDay10Completed) {
+      const pendingChapter = State.getPendingChapter ? State.getPendingChapter() : null;
+      if (pendingChapter) {
+        State.completeChapter(pendingChapter.night);
+        Audio.delighted();
+        this.playStorySequence(pendingChapter.outro, finishClosing);
+      } else if (this.dining.isBonusDay10 && !State.save.bonusDay10Completed) {
         State.completeBonusDay10();
         Audio.delighted();
         this.playStorySequence(window.WokDiner.Data.BONUS_DAY10_STORY.outro, finishClosing);
@@ -689,7 +930,8 @@
               <span>${ord.seatIndex === 0 ? '左座' : '右座'}・${ord.customerName}</span>
               <span class="ob-timer ${pCls}" data-order-sec="${ord.id}">${ord.patienceSec}s</span>
             </div>
-            <div class="ob-dish">${ord.recipe.name}</div>
+            <div class="ob-dish">${ord.recipe.name}${ord.totalDishes > 1 ? ` <small>(${ord.dishIndex}/${ord.totalDishes})</small>` : ''}</div>
+            ${ord.isSpecial ? '<span class="ob-custom-tag" style="background:#b45309;">⭐ 今日特餐</span>' : ''}
             ${ord.customRequest ? `<span class="ob-custom-tag">${ord.customRequest.label}</span>` : ''}
             <div class="ob-patience-track">
               <div class="ob-patience-fill ${pCls}" data-order-patience="${ord.id}" style="width:${pct}%"></div>
@@ -749,42 +991,9 @@
         btn.classList.toggle('active', Number(btn.dataset.fire) === this.wok.fireLevel);
       });
 
-      const bowlRack = document.getElementById('bowl-rack');
-      if (!this.wok.activeOrder) {
-        bowlRack.innerHTML = [1, 2, 3, 4].map((n) => `
-          <div class="ing-bowl locked">
-            <span class="bowl-step">${n}</span>
-            <span class="bowl-icon">🥣</span>
-            <span class="bowl-name">待點菜</span>
-          </div>
-        `).join('');
-      } else {
-        const steps = this.wok.activeOrder.recipe.steps;
-        bowlRack.innerHTML = steps.map((st, idx) => {
-          let cls = 'ing-bowl';
-          if (idx < this.wok.stepIndex) cls += ' used';
-          else if (idx === this.wok.stepIndex) cls += ' next-up';
-          else cls += ' locked';
-          const iconHtml = st.img
-            ? `<img class="bowl-food-img" src="${st.img}" alt="${st.name}">`
-            : `<span class="bowl-icon">${st.icon}</span>`;
-          return `
-            <button class="${cls}" data-step-idx="${idx}" ${idx !== this.wok.stepIndex ? 'disabled' : ''}>
-              <span class="bowl-step">${idx + 1}</span>
-              ${iconHtml}
-              <span class="bowl-name">${st.name}</span>
-            </button>
-          `;
-        }).join('');
-
-        bowlRack.querySelectorAll('[data-step-idx]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            window.WokDiner.Audio.ensureContext();
-            this.wok.addStep(Number(btn.dataset.stepIdx));
-            this.syncAllPlayUI();
-          });
-        });
-      }
+      this._renderPantry();
+      this._syncMiniRecipeCard();
+      this._syncStateMachineUI();
 
       document.getElementById('btn-toss-assist').disabled = this.wok.stepIndex === 0;
       document.getElementById('btn-plate-dish').disabled = !this.wok.activeOrder || this.wok.stepIndex < 3;
@@ -926,6 +1135,7 @@
           this.wok.render(now);
           this._syncCookProgress();
           this._syncTossPrompt();
+          this._syncStateMachineUI();
           this._syncOrderPatienceBars();
           if (window.WokDiner.State.save.night === 1 && !this._isBossCoachActive()) {
             document.getElementById('chef-whisper').textContent = this.wok.getChefWhisper();
@@ -1038,15 +1248,24 @@
         targetEl = document.querySelector(`.fire-btn[data-fire="${ideal}"]`);
         pos = 'pos-top';
       } else if (this.wok.stepIndex < 4) {
-        const sIdx = this.wok.stepIndex;
-        const stepObj = this.wok.activeOrder.recipe.steps[sIdx];
-        stepLabel = `教學 ${2 + sIdx}/8`;
-        if (stepObj && stepObj.isLiquid) {
-          msg = `點亮起的第 ${sIdx + 1} 碗「${stepObj.name}」，會繞 3 圈淋下去喔！`;
+        const missing = this.wok.getMissingRequiredIds();
+        const nextId = missing[0];
+        const ing = nextId ? window.WokDiner.Data.getIngredient(nextId) : null;
+        stepLabel = `教學 ${2 + this.wok.stepIndex}/8`;
+        if (ing) {
+          const catLabel = ing.category === 'sauce' ? '醬料' : ing.category === 'protein' ? '海鮮肉類' : '蔬菜類';
+          if (this.pantryCategory !== ing.category) {
+            msg = `先切到「${catLabel}」分頁，拿出「${ing.name}」！`;
+            targetEl = document.querySelector(`.pantry-tab[data-pcat="${ing.category}"]`);
+          } else {
+            msg = ing.isLiquid
+              ? `點「${ing.name}」下鍋，會繞 3 圈淋下去喔！`
+              : `點「${ing.name}」下鍋！`;
+            targetEl = document.querySelector(`.pantry-ing-btn[data-ing-id="${ing.id}"]`);
+          }
         } else {
-          msg = `點亮起的第 ${sIdx + 1} 碗「${stepObj ? stepObj.name : '食材'}」下鍋！`;
+          msg = '點亮框的食材下鍋！';
         }
-        targetEl = document.querySelector(`#bowl-rack [data-step-idx="${sIdx}"]`);
         pos = 'pos-top';
       } else {
         const ps = this.wok.getProgressState();

@@ -78,6 +78,13 @@
       },
       bonusDay10Completed: false,
       unlockedVips: [],
+      exp: 0,
+      level: 1,
+      dailySpecialId: null,
+      claimedLevelRewards: [],
+      completedChapters: [],
+      completedWorries: [],
+      inspirationShards: 0,
       weeklyPinballCompletedWeeks: [],
       latestWeeklyRecipeId: null,
       tutorialDone: false,
@@ -171,6 +178,11 @@
       pass: {
         claimed: Array.isArray(parsed.pass && parsed.pass.claimed) ? parsed.pass.claimed : []
       },
+      claimedLevelRewards: Array.isArray(parsed.claimedLevelRewards) ? parsed.claimedLevelRewards : [],
+      completedChapters: Array.isArray(parsed.completedChapters) ? parsed.completedChapters : (parsed.bonusDay10Completed ? [10] : []),
+      completedWorries: Array.isArray(parsed.completedWorries) ? parsed.completedWorries : [],
+      inspirationShards: typeof parsed.inspirationShards === 'number' && !isNaN(parsed.inspirationShards) ? Math.max(0, Math.round(parsed.inspirationShards)) : 0,
+      dailySpecialId: parsed.dailySpecialId || null,
       weeklyPinballCompletedWeeks: Array.isArray(parsed.weeklyPinballCompletedWeeks) ? parsed.weeklyPinballCompletedWeeks : [],
       latestWeeklyRecipeId: parsed.latestWeeklyRecipeId || null,
       regulars: { ...def.regulars, ...(parsed.regulars || {}) },
@@ -196,6 +208,25 @@
     if (!merged.unlockedOutfits.xiaozhen.includes('xz_classic')) merged.unlockedOutfits.xiaozhen.unshift('xz_classic');
     if (!Array.isArray(merged.unlockedThemes)) merged.unlockedThemes = ['classic'];
     if (!merged.unlockedThemes.includes('classic')) merged.unlockedThemes.unshift('classic');
+
+    // 舊存檔無痛換算起始 EXP 與等級
+    if (typeof parsed.exp !== 'number' || typeof parsed.level !== 'number') {
+      const legacyExp = ((stats.totalServed || 0) * 12) + ((stats.totalPerfect || 0) * 10) + Math.max(0, (merged.night || 1) - 1) * 35;
+      let lv = 1;
+      let rem = legacyExp;
+      while (rem >= 40 + (lv - 1) * 12 && lv < 60) {
+        rem -= 40 + (lv - 1) * 12;
+        lv += 1;
+      }
+      merged.level = lv;
+      merged.exp = rem;
+    } else {
+      merged.level = Math.max(1, Math.round(parsed.level));
+      merged.exp = Math.max(0, Math.round(parsed.exp));
+    }
+    if (merged.dailySpecialId && !merged.unlockedRecipes.includes(merged.dailySpecialId)) {
+      merged.dailySpecialId = null;
+    }
 
     return merged;
   }
@@ -559,7 +590,190 @@
     }
 
     hasUnclaimedPassRewards() {
-      return this.getPassStatus().claimableCount > 0;
+      return this.hasUnclaimedLevelRewards();
+    }
+
+    // ===== 主理人經驗等級（EXP / LV）與 3 個輕量體感技能 =====
+    expForLevel(lv) {
+      return 40 + (Math.max(1, lv) - 1) * 12;
+    }
+
+    addExp(amount) {
+      const add = Math.max(0, Math.round(amount || 0));
+      if (add <= 0) return { leveledUp: false, oldLevel: this.save.level || 1, newLevel: this.save.level || 1, exp: this.save.exp || 0 };
+      const oldLevel = this.save.level || 1;
+      let lv = oldLevel;
+      let curExp = (this.save.exp || 0) + add;
+      while (curExp >= this.expForLevel(lv) && lv < 99) {
+        curExp -= this.expForLevel(lv);
+        lv += 1;
+      }
+      this.save.level = lv;
+      this.save.exp = curExp;
+      this.evening.expEarned = (this.evening.expEarned || 0) + add;
+      const leveledUp = lv > oldLevel;
+      if (leveledUp) {
+        this.evening.levelUpTo = lv;
+        if (window.WokDiner.Audio && window.WokDiner.Audio.levelUpCue) {
+          window.WokDiner.Audio.levelUpCue();
+        }
+      }
+      this.persist();
+      return { leveledUp, oldLevel, newLevel: lv, exp: curExp };
+    }
+
+    hasSkill(lv) {
+      return (this.save.level || 1) >= lv;
+    }
+
+    setDailySpecial(recipeId) {
+      if (!this.hasSkill(20)) return false;
+      if (recipeId && !this.save.unlockedRecipes.includes(recipeId)) return false;
+      this.save.dailySpecialId = recipeId || null;
+      this.persist();
+      return true;
+    }
+
+    getLevelStatus() {
+      const Data = window.WokDiner.Data;
+      const lv = this.save.level || 1;
+      const exp = this.save.exp || 0;
+      const need = this.expForLevel(lv);
+      const claimed = Array.isArray(this.save.claimedLevelRewards) ? this.save.claimedLevelRewards : [];
+      const skills = (Data.LEVEL_SKILLS || []).map((s) => ({
+        ...s,
+        unlocked: lv >= s.level
+      }));
+      let claimableCount = 0;
+      const rewards = (Data.LEVEL_REWARDS || []).map((r) => {
+        const isClaimed = claimed.includes(r.level);
+        const unlocked = lv >= r.level;
+        const ready = unlocked && !isClaimed;
+        if (ready) claimableCount += 1;
+        return { ...r, unlocked, claimed: isClaimed, ready };
+      });
+      return {
+        level: lv,
+        exp,
+        need,
+        pct: Math.min(100, Math.round((exp / Math.max(1, need)) * 100)),
+        skills,
+        rewards,
+        claimableCount,
+        dailySpecialId: this.save.dailySpecialId || null
+      };
+    }
+
+    hasUnclaimedLevelRewards() {
+      return this.getLevelStatus().claimableCount > 0;
+    }
+
+    claimLevelReward(targetLv) {
+      const Data = window.WokDiner.Data;
+      const lvNum = Number(targetLv);
+      const item = (Data.LEVEL_REWARDS || []).find((r) => r.level === lvNum);
+      if (!item || (this.save.level || 1) < lvNum) return null;
+      if (!Array.isArray(this.save.claimedLevelRewards)) this.save.claimedLevelRewards = [];
+      if (this.save.claimedLevelRewards.includes(lvNum)) return null;
+      this.save.claimedLevelRewards.push(lvNum);
+      if (item.coin > 0) this.addCash(item.coin);
+      if (item.gem > 0) this.addGems(item.gem);
+      this.persist();
+      return item;
+    }
+
+    claimAllLevelRewards() {
+      const st = this.getLevelStatus();
+      let count = 0;
+      let totalCoin = 0;
+      let totalGem = 0;
+      for (const r of st.rewards) {
+        if (r.ready) {
+          this.claimLevelReward(r.level);
+          count += 1;
+          totalCoin += r.coin || 0;
+          totalGem += r.gem || 0;
+        }
+      }
+      return { count, totalCoin, totalGem };
+    }
+
+    // ===== 10/20/30 天篇章故事觸發器 =====
+    getPendingChapter() {
+      const Data = window.WokDiner.Data;
+      const chapters = Data.CHAPTER_STORIES || {};
+      const n = this.save.night || 1;
+      if (!chapters[n]) return null;
+      const done = Array.isArray(this.save.completedChapters) ? this.save.completedChapters : [];
+      if (n === 10 && this.save.bonusDay10Completed) return null;
+      return done.includes(n) ? null : { night: n, ...chapters[n] };
+    }
+
+    completeChapter(night) {
+      const Data = window.WokDiner.Data;
+      const n = Number(night);
+      const ch = (Data.CHAPTER_STORIES || {})[n];
+      if (!Array.isArray(this.save.completedChapters)) this.save.completedChapters = [];
+      if (this.save.completedChapters.includes(n)) return false;
+      this.save.completedChapters.push(n);
+      if (n === 10) this.save.bonusDay10Completed = true;
+      if (ch) {
+        if (!Array.isArray(this.save.unlockedVips)) this.save.unlockedVips = [];
+        (ch.unlockVips || []).forEach((vid) => {
+          if (!this.save.unlockedVips.includes(vid)) this.save.unlockedVips.push(vid);
+        });
+        if (ch.rewardCash) this.addCash(ch.rewardCash);
+        if (ch.rewardGems) this.addGems(ch.rewardGems);
+        if (ch.rewardExp) this.addExp(ch.rewardExp);
+      }
+      this.persist();
+      return true;
+    }
+
+    // ===== 每 30 天（每月）特殊顧客煩惱聊天 & 靈感碎片 =====
+    getPendingWorry() {
+      const Data = window.WokDiner.Data;
+      const list = Data.WORRY_EVENTS || [];
+      if (!list.length) return null;
+      const n = this.save.night || 1;
+      if (n < 30) return null;
+      const cycleKey = `${Math.floor(n / 30)}`;
+      const done = Array.isArray(this.save.completedWorries) ? this.save.completedWorries : [];
+      if (done.includes(cycleKey)) return null;
+      const idx = (Math.floor(n / 30) - 1) % list.length;
+      return { ...list[idx], cycleKey };
+    }
+
+    completeWorry(worryObj) {
+      if (!worryObj) return null;
+      if (!Array.isArray(this.save.completedWorries)) this.save.completedWorries = [];
+      const key = worryObj.cycleKey || worryObj.id;
+      if (!this.save.completedWorries.includes(key)) {
+        this.save.completedWorries.push(key);
+      }
+      const shards = worryObj.rewardShards || 3;
+      const exp = worryObj.rewardExp || 150;
+      const gems = worryObj.rewardGems || 2;
+      this.addInspirationShards(shards);
+      this.addExp(exp);
+      this.addGems(gems);
+      this.persist();
+      return { shards, exp, gems };
+    }
+
+    addInspirationShards(amount) {
+      this.save.inspirationShards = Math.max(0, (this.save.inspirationShards || 0) + Math.round(amount || 0));
+      this.persist();
+    }
+
+    unlockRecipeWithShards(recipeId, cost) {
+      const need = cost || 3;
+      if (this.save.unlockedRecipes.includes(recipeId)) return false;
+      if ((this.save.inspirationShards || 0) < need) return false;
+      this.save.inspirationShards -= need;
+      this.save.unlockedRecipes.push(recipeId);
+      this.persist();
+      return true;
     }
 
     claimPassReward(rewardId) {
@@ -631,7 +845,8 @@
       const n = nightOpt || this.save.night;
       const decor = this.getActiveDecorBuffs();
       const ev = this.getTonightEvent(n);
-      const patBonus = decor.patienceBonus + (ev ? (ev.patienceBonus || 0) : 0);
+      const lvPatBonus = this.hasSkill(30) ? 12 : 0;
+      const patBonus = decor.patienceBonus + (ev ? (ev.patienceBonus || 0) : 0) + lvPatBonus;
 
       if (n === 10 && !this.save.bonusDay10Completed) {
         return {
@@ -706,13 +921,7 @@
     }
 
     completeBonusDay10() {
-      if (this.save.bonusDay10Completed) return false;
-      this.save.bonusDay10Completed = true;
-      this.save.unlockedVips = ['teacher', 'principal', 'star', 'president'];
-      this.addCash(1200);
-      this.addGems(10);
-      this.persist();
-      return true;
+      return this.completeChapter(10);
     }
 
     // ===== 每週（滿 7 晚）古早味夜市彈珠台 & 每週新菜色 =====

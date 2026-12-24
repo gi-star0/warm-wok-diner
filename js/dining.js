@@ -176,6 +176,9 @@
               customerName: s.customer.name,
               isRegular: s.customer.isRegular,
               recipe: s.recipe,
+              isSpecial: Boolean(s.currentDish && s.currentDish.isSpecial),
+              dishIndex: (s.currentDishIndex || 0) + 1,
+              totalDishes: (s.orderQueue && s.orderQueue.length) || 1,
               customRequest: s.customRequest || null,
               patienceRatio: s.maxPatience > 0 ? Math.max(0, s.patience / s.maxPatience) : 1,
               patienceSec: Math.ceil(s.patience)
@@ -294,17 +297,45 @@
         const highPriceUnlocked = unlocked.filter((r) => r.price >= 180);
         const decorBuffs = State.getActiveDecorBuffs();
 
-        if (weeklyLatest && unlocked.some((r) => r.id === weeklyLatest.id) && Math.random() < 0.28) {
-          recipe = weeklyLatest;
-        } else if (decorBuffs.highPriceBias > 0 && highPriceUnlocked.length > 0 && Math.random() < decorBuffs.highPriceBias) {
-          recipe = highPriceUnlocked[Math.floor(Math.random() * highPriceUnlocked.length)];
-        } else if (hiddenUnlocked.length > 0 && Math.random() < 0.36) {
-          recipe = hiddenUnlocked[Math.floor(Math.random() * hiddenUnlocked.length)];
-        } else if (favUnlocked.length > 0 && Math.random() < 0.65) {
-          recipe = favUnlocked[Math.floor(Math.random() * favUnlocked.length)];
-        } else {
-          recipe = unlocked[Math.floor(Math.random() * unlocked.length)];
+        const pickOneDish = (excludeId) => {
+          const specialId = State.hasSkill && State.hasSkill(20) ? State.save.dailySpecialId : null;
+          const specialObj = specialId ? unlocked.find((r) => r.id === specialId && r.id !== excludeId) : null;
+          const cand = unlocked.filter((r) => r.id !== excludeId);
+          const pool = cand.length ? cand : unlocked;
+
+          if (specialObj && Math.random() < 0.55) {
+            return { recipe: specialObj, isSpecial: true };
+          }
+          if (weeklyLatest && pool.some((r) => r.id === weeklyLatest.id) && Math.random() < 0.25) {
+            return { recipe: weeklyLatest, isSpecial: false };
+          }
+          if (decorBuffs.highPriceBias > 0 && highPriceUnlocked.length > 0 && Math.random() < decorBuffs.highPriceBias) {
+            const hp = highPriceUnlocked.filter((r) => r.id !== excludeId);
+            if (hp.length) return { recipe: hp[Math.floor(Math.random() * hp.length)], isSpecial: false };
+          }
+          if (hiddenUnlocked.length > 0 && Math.random() < 0.32) {
+            const hd = hiddenUnlocked.filter((r) => r.id !== excludeId);
+            if (hd.length) return { recipe: hd[Math.floor(Math.random() * hd.length)], isSpecial: false };
+          }
+          if (favUnlocked.length > 0 && Math.random() < 0.6) {
+            const fv = favUnlocked.filter((r) => r.id !== excludeId);
+            if (fv.length) return { recipe: fv[Math.floor(Math.random() * fv.length)], isSpecial: false };
+          }
+          return { recipe: pool[Math.floor(Math.random() * pool.length)], isSpecial: false };
+        };
+
+        const d1 = pickOneDish(null);
+        recipe = d1.recipe;
+        var orderQueue = [{ recipe: d1.recipe, isSpecial: d1.isSpecial }];
+        // 第 20 天起：熟客有 80% 機率一次連點兩道菜！
+        if (State.save.night >= 20 && customer.isRegular && unlocked.length >= 2 && Math.random() < 0.80) {
+          const d2 = pickOneDish(d1.recipe.id);
+          orderQueue.push({ recipe: d2.recipe, isSpecial: d2.isSpecial });
         }
+      }
+
+      if (typeof orderQueue === 'undefined') {
+        var orderQueue = [{ recipe, isSpecial: false }];
       }
 
       const diff = window.WokDiner.State.getDifficultyConfig();
@@ -320,6 +351,9 @@
         seatIndex: freeSeat,
         orderId: 'ord_' + Date.now() + '_' + freeSeat,
         customer,
+        orderQueue,
+        currentDishIndex: 0,
+        currentDish: orderQueue[0],
         recipe,
         customRequest,
         teaServed: false,
@@ -388,9 +422,11 @@
           seat.phaseTimer -= dt;
           if (seat.phaseTimer <= 0) {
             seat.phase = 'waiting_food';
+            const dishTag = (seat.orderQueue && seat.orderQueue.length > 1) ? `（1/${seat.orderQueue.length}）` : '';
+            const spTag = (seat.currentDish && seat.currentDish.isSpecial) ? '⭐今日特餐・' : '';
             seat.bubble = seat.customRequest
-              ? `老闆，「${seat.recipe.name}」！${seat.customRequest.label}`
-              : `老闆，一份「${seat.recipe.name}」！`;
+              ? `老闆，${spTag}「${seat.recipe.name}」${dishTag}！${seat.customRequest.label}`
+              : `老闆，${spTag}一份「${seat.recipe.name}」${dishTag}！`;
             this._emitChange();
           }
         } else if (seat.phase === 'waiting_food') {
@@ -556,17 +592,24 @@
       const decorTip = decorBuffs.tipBonus || 0;
       const evTip = ev ? (ev.tipBonus || 0) : 0;
       const wokHeiExtra = dish.visual.wokHeiBonus ? 0.08 : 0;
+      const lv30Tip = (State.hasSkill && State.hasSkill(30) && (seat.customer.isRegular || seat.customer.isVip)) ? 0.15 : 0;
 
       // 燒焦菜僅收半價基本餐費（不給小費），拉開廚藝風險回饋
       const base = tier === 'burnt' ? Math.round(dish.recipe.price * 0.5) : dish.recipe.price;
 
       let tip = 0;
       if (tier === 'perfect') {
-        tip = Math.round(dish.recipe.price * (0.28 + (seat.customer.vipTipBonus || 0) + burnerTip + decorTip + evTip + wokHeiExtra));
+        tip = Math.round(dish.recipe.price * (0.28 + (seat.customer.vipTipBonus || 0) + burnerTip + decorTip + evTip + wokHeiExtra + lv30Tip));
         if (ev && ev.perfectFlatBonus) tip += ev.perfectFlatBonus;
         State.evening.perfectCount = (State.evening.perfectCount || 0) + 1;
       } else if (tier === 'good') {
-        tip = Math.random() < 0.65 ? Math.round(dish.recipe.price * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4 + burnerTip * 0.5 + decorTip + evTip * 0.5)) : 0;
+        tip = Math.random() < 0.65 ? Math.round(dish.recipe.price * (0.12 + (seat.customer.vipTipBonus || 0) * 0.4 + burnerTip * 0.5 + decorTip + evTip * 0.5 + lv30Tip * 0.6)) : 0;
+      }
+
+      // 食材盤風味小偏差：溫和減扣小費（每偏差 1 次 -15% 小費）
+      const dev = dish.visual.flavorDeviation || 0;
+      if (dev > 0 && tip > 0) {
+        tip = Math.max(0, Math.round(tip * Math.max(0.25, 1 - dev * 0.15)));
       }
 
       const sx = seat.seatIndex === 0 ? this.w * 0.27 : this.w * 0.73;
@@ -599,6 +642,8 @@
 
       const total = base + tip;
       State.addCash(total);
+      const expGain = tier === 'perfect' ? 22 : 12;
+      const expRes = State.addExp ? State.addExp(expGain) : { leveledUp: false };
       State.evening.servedCount += 1;
       State.evening.baseEarned += base;
       State.evening.tipsEarned += tip;
@@ -619,6 +664,16 @@
         life: 1.8
       });
 
+      if (expRes && expRes.leveledUp) {
+        this.floatingTexts.push({
+          x: this.w * 0.5,
+          y: this.h * 0.34,
+          text: `🎉 主理人升至 LV.${expRes.newLevel}！`,
+          color: '#fde047',
+          life: 2.8
+        });
+      }
+
       if (outcome.streakGemBonus > 0) {
         this.floatingTexts.push({
           x: sx,
@@ -627,6 +682,34 @@
           color: '#7dd3fc',
           life: 2.3
         });
+      }
+
+      // 第 20 天熟客連點第 2 道菜：先收第 1 道餐費，再無縫切換下一道並重給耐心條！
+      if (seat.orderQueue && seat.currentDishIndex + 1 < seat.orderQueue.length) {
+        seat.currentDishIndex += 1;
+        seat.currentDish = seat.orderQueue[seat.currentDishIndex];
+        seat.recipe = seat.currentDish.recipe;
+        seat.orderId = 'ord_' + Date.now() + '_' + seat.seatIndex + '_' + (seat.currentDishIndex + 1);
+        seat.phase = 'waiting_food';
+        seat.patience = seat.maxPatience;
+        seat.servedDish = null;
+        seat.teaServed = false;
+        seat.bubble = `這道好讚！再幫我加點「${seat.recipe.name}」（${seat.currentDishIndex + 1}/${seat.orderQueue.length}）！`;
+        helper.bubble = `收下第 1 道 NT$${total}～再加點喔！`;
+        helper.bubbleTimer = 2.0;
+        if (window.WokDiner.Audio) {
+          window.WokDiner.Audio.coinTip();
+          window.WokDiner.Audio.doorChime();
+        }
+        this.floatingTexts.push({
+          x: sx,
+          y: this.h * 0.49,
+          text: `🍽️ 加點第 ${seat.currentDishIndex + 1} 道！`,
+          color: '#fed7aa',
+          life: 2.1
+        });
+        this._emitChange();
+        return;
       }
 
       helper.bubble = tip > 0 ? `收齊 NT$${total} 還多留了小費！` : `NT$${total} 入帳啦～`;
