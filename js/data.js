@@ -234,7 +234,7 @@
       dishImg: './assets/food/dish_weekly_shrimp.png',
       steps: [
         { role: 'aroma', name: '嫩薑米酒香', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#f5deb3', shape: 'ginger' },
-        { role: 'main', name: '酥炸大蝦球', img: './assets/food/ing_chicken.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
+        { role: 'main', name: '酥炸大蝦球', img: './assets/food/ing_shrimp.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
         { role: 'sauce', name: '鳳梨美乃滋', img: './assets/food/ing_sauce.png', icon: '🍍', color: '#fde68a', shape: 'sauce', isLiquid: true, liquidColor: '#fef08a' },
         { role: 'garnish', name: '鮮切鳳梨粒', img: './assets/food/ing_peanut.png', icon: '✨', color: '#facc15', shape: 'diced' }
       ],
@@ -294,7 +294,7 @@
       dishImg: './assets/food/dish_weekly_squid.png',
       steps: [
         { role: 'aroma', name: '蒜末紅辣椒', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
-        { role: 'main', name: '彈牙酥龍珠', img: './assets/food/ing_clams.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
+        { role: 'main', name: '彈牙酥龍珠', img: './assets/food/ing_squid.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
         { role: 'sauce', name: '椒鹽米酒露', img: './assets/food/ing_sauce.png', icon: '🍶', color: '#78350f', shape: 'sauce', isLiquid: true, liquidColor: '#d97706' },
         { role: 'garnish', name: '蒜酥九層塔', img: './assets/food/ing_basil.png', icon: '🌿', color: '#2b7a3d', shape: 'basil' }
       ],
@@ -1163,8 +1163,8 @@
     { id: 'chicken', name: '雞肉塊', category: 'protein', img: './assets/food/ing_chicken.png', icon: '🍗', color: '#e07a5f', cookedColor: '#9b4222', shape: 'chunk' },
     { id: 'egg', name: '金黃蛋液', category: 'protein', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg', isLiquid: true, liquidColor: '#fbbf24' },
     { id: 'clams', name: '鮮蛤蜊', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦪', color: '#9ca3af', cookedColor: '#cbd5e1', shape: 'clam' },
-    { id: 'shrimp', name: '酥蝦球', category: 'protein', img: './assets/food/ing_chicken.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
-    { id: 'squid', name: '酥龍珠', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
+    { id: 'shrimp', name: '酥蝦球', category: 'protein', img: './assets/food/ing_shrimp.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
+    { id: 'squid', name: '酥龍珠', category: 'protein', img: './assets/food/ing_squid.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
 
     // 青菜配料 (3) — 竹編農產菜籃檯
     { id: 'spinach', name: '空心菜', category: 'veggie', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', cookedColor: '#1f7a34', shape: 'leaf' },
@@ -1265,9 +1265,9 @@
       id: 'wubo',
       name: '吳伯伯',
       title: '老街中藥行掌櫃',
-      sprite: './assets/char_cust_lin.png',
-      spriteHappy: './assets/char_cust_lin_happy.png',
-      spriteAngry: './assets/char_cust_lin_angry.png',
+      sprite: './assets/char_vip_wubo.png',
+      spriteHappy: './assets/char_vip_wubo.png',
+      spriteAngry: './assets/char_vip_wubo.png',
       isRegular: false,
       isVip: true,
       vipTipBonus: 0.45,
@@ -1294,9 +1294,9 @@
       id: 'kevin',
       name: '凱文',
       title: '旅遊美食 Vlog 主播',
-      sprite: './assets/char_cust_aqiang.png',
-      spriteHappy: './assets/char_cust_aqiang_happy.png',
-      spriteAngry: './assets/char_cust_aqiang_angry.png',
+      sprite: './assets/char_vip_kevin.png',
+      spriteHappy: './assets/char_vip_kevin.png',
+      spriteAngry: './assets/char_vip_kevin.png',
       isRegular: false,
       isVip: true,
       vipTipBonus: 0.5,
@@ -1323,9 +1323,9 @@
       id: 'kenta',
       name: '健太',
       title: '日本旅台建築師',
-      sprite: './assets/char_cust_zhiming.png',
-      spriteHappy: './assets/char_cust_zhiming_happy.png',
-      spriteAngry: './assets/char_cust_zhiming_angry.png',
+      sprite: './assets/char_vip_kenta.png',
+      spriteHappy: './assets/char_vip_kenta.png',
+      spriteAngry: './assets/char_vip_kenta.png',
       isRegular: false,
       isVip: true,
       vipTipBonus: 0.55,
@@ -1352,9 +1352,9 @@
       id: 'xiaoqing',
       name: '小晴',
       title: '夜班兒科護理師',
-      sprite: './assets/char_cust_xiaomei.png',
-      spriteHappy: './assets/char_cust_xiaomei_happy.png',
-      spriteAngry: './assets/char_cust_xiaomei_angry.png',
+      sprite: './assets/char_vip_xiaoqing.png',
+      spriteHappy: './assets/char_vip_xiaoqing.png',
+      spriteAngry: './assets/char_vip_xiaoqing.png',
       isRegular: false,
       isVip: true,
       vipTipBonus: 0.5,
@@ -1402,7 +1402,7 @@
         { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '對了對了，從今晚開始熟客肚子特別餓時可能會【連點兩道菜】，吃完第一道就會接著點第二道喔！' }
       ],
       outro: [
-        { speaker: '吳伯伯 & 凱文', sprite: './assets/char_cust_aqiang.png', text: '連點兩道菜都這麼穩、這麼油亮！你們這家小店的溫暖和手藝，真是越夜越迷人！' },
+        { speaker: '吳伯伯 & 凱文', sprite: './assets/char_vip_kevin.png', text: '連點兩道菜都這麼穩、這麼油亮！你們這家小店的溫暖和手藝，真是越夜越迷人！' },
         { speaker: '🎉 篇章達成', sprite: './assets/char_helper_akai.png', text: '恭喜完成第 20 天篇章！獲得 +200 EXP、NT$ 1,600、💎 +5，並永久解鎖【吳伯伯】與【凱文】兩位特別顧客！' }
       ]
     },
@@ -1417,7 +1417,7 @@
         { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '今晚打烊後，休息室會出現【顧客煩惱聊天】喔，陪客人聊聊就能收集「✨ 靈感碎片」解鎖新菜譜！' }
       ],
       outro: [
-        { speaker: '健太 & 小晴', sprite: './assets/char_cust_xiaomei.png', text: '謝謝老闆陪我們走過三十個暖烘烘的夜晚，這裡已經成為我們下班最想去的地方了。' },
+        { speaker: '健太 & 小晴', sprite: './assets/char_vip_xiaoqing.png', text: '謝謝老闆陪我們走過三十個暖烘烘的夜晚，這裡已經成為我們下班最想去的地方了。' },
         { speaker: '🎉 滿月篇章達成', sprite: './assets/char_helper_akai.png', text: '恭喜達成第 30 天滿月里程碑！獲得 +250 EXP、NT$ 2,200、💎 +8，永久解鎖【健太】與【小晴】並開啟每月煩惱聊天！' }
       ]
     }
@@ -1430,7 +1430,7 @@
       customerId: 'kenta',
       customerName: '健太',
       customerTitle: '日本旅台建築師',
-      sprite: './assets/char_cust_zhiming.png',
+      sprite: './assets/char_vip_kenta.png',
       title: '健太的深夜心事',
       opening: '「老闆…其實我接下的老屋修復案被業主嫌太舊想全部打掉。明明這些磨石子地板和木頭這麼有溫度，我不知道該怎麼堅持…」',
       choices: [
@@ -1456,7 +1456,7 @@
       customerId: 'xiaoqing',
       customerName: '小晴',
       customerTitle: '夜班兒科護理師',
-      sprite: './assets/char_cust_xiaomei.png',
+      sprite: './assets/char_vip_xiaoqing.png',
       title: '小晴的夜班煩惱',
       opening: '「老闆…今天有個小朋友半夜發燒哭鬧，我哄了好久才睡著，卻突然覺得自己好怕做得不夠好、常常懷疑還要不要撐下去…」',
       choices: [
@@ -1478,7 +1478,7 @@
       customerId: 'wubo',
       customerName: '吳伯伯',
       customerTitle: '老街中藥行掌櫃',
-      sprite: './assets/char_cust_lin.png',
+      sprite: './assets/char_vip_wubo.png',
       title: '吳伯伯的傳承煩惱',
       opening: '「年輕人越來越少走進中藥行了，我在想這些老薑、八角和古法配方，是不是終究會被時代忘掉…」',
       choices: [

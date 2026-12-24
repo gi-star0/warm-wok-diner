@@ -23,6 +23,7 @@
     './assets/food/ing_chicken.png', './assets/food/ing_chili.png',
     './assets/food/ing_clams.png', './assets/food/ing_ginger.png',
     './assets/food/ing_basil.png', './assets/food/ing_peanut.png',
+    './assets/food/ing_shrimp.png', './assets/food/ing_squid.png',
     './assets/food/dish_scallion_beef.png', './assets/food/dish_shacha_spinach.png',
     './assets/food/dish_caipu_egg.png', './assets/food/dish_sanbei_chicken.png',
     './assets/food/dish_kungpao_chicken.png', './assets/food/dish_ginger_clams.png',

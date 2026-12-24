@@ -736,10 +736,10 @@
       const unlockedRecipes = State.getUnlockedRecipeObjects();
       const avatarSrc = this._getProtagAvatarSrc();
 
-      const skillIcons = {
-        10: '💡',
-        20: '⭐',
-        30: '✋'
+      const skillImgs = {
+        10: './assets/ui_skill_lv10.png',
+        20: './assets/ui_skill_lv20.png',
+        30: './assets/ui_skill_lv30.png'
       };
       const skillTint = {
         10: 'sk-tint-10',
@@ -766,7 +766,9 @@
         return `
           <div class="lv-skill-card ${sk.unlocked ? 'unlocked' : ''}">
             <div class="lv-skill-ico-box ${skillTint[sk.level] || ''}">
-              <span>${skillIcons[sk.level] || sk.icon}</span>
+              ${skillImgs[sk.level]
+                ? `<img class="lv-skill-ico-img" src="${skillImgs[sk.level]}" alt="${sk.name}">`
+                : `<span>${sk.icon}</span>`}
             </div>
             <div class="lv-skill-meta">
               <h4>LV.${sk.level}・${sk.name}</h4>
