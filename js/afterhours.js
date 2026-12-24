@@ -140,29 +140,6 @@
           if (e.target.id === 'pass-modal') this.closePassModal();
         });
       }
-      const passOne = document.getElementById('btn-pass-claim-one');
-      if (passOne) {
-        passOne.addEventListener('click', () => {
-          const st = window.WokDiner.State.getLevelStatus();
-          const firstReady = st.rewards.find((r) => r.ready);
-          if (firstReady && window.WokDiner.State.claimLevelReward(firstReady.level)) {
-            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-            this.refreshRoomHud();
-            this._renderPassModal();
-          }
-        });
-      }
-      const passAll = document.getElementById('btn-pass-claim-all');
-      if (passAll) {
-        passAll.addEventListener('click', () => {
-          const res = window.WokDiner.State.claimAllLevelRewards();
-          if (res.count > 0) {
-            if (window.WokDiner.Audio) window.WokDiner.Audio.pinballWin ? window.WokDiner.Audio.pinballWin() : window.WokDiner.Audio.stampUnlock();
-            this.refreshRoomHud();
-            this._renderPassModal();
-          }
-        });
-      }
     }
 
     _bindMirrorEvents() {
@@ -870,13 +847,6 @@
           if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
         });
       }
-
-      const hint = document.getElementById('pass-claimable-hint');
-      if (hint) hint.textContent = `當前可領取獎勵：${st.claimableCount}`;
-      const bOne = document.getElementById('btn-pass-claim-one');
-      if (bOne) bOne.disabled = st.claimableCount === 0;
-      const bAll = document.getElementById('btn-pass-claim-all');
-      if (bAll) bAll.disabled = st.claimableCount === 0;
 
       body.querySelectorAll('[data-lv-claim]').forEach((btn) => {
         btn.addEventListener('click', () => {

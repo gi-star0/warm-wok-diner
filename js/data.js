@@ -1136,11 +1136,11 @@
     return p ? p.basePrice : 1000;
   }
 
-  // ===== 四分類具象化備料檯（醬料／爆香辛料／肉蛋海鮮／青菜配料） =====
+  // ===== 四分類具象化備料檯（依菜譜下料順序：爆香辛料 → 肉蛋海鮮 → 醬料 → 青菜配料） =====
   const INGREDIENT_CATEGORIES = [
-    { id: 'sauce', label: '醬料', icon: '🫙', bg: './assets/pantry_bg_sauce.jpg', sceneLabel: '木質調味瓶架' },
     { id: 'aroma', label: '爆香辛料', icon: '🧄', bg: './assets/pantry_bg_aroma.jpg', sceneLabel: '老木砧板切料檯' },
     { id: 'protein', label: '肉蛋海鮮', icon: '🥩', bg: './assets/pantry_bg_protein.jpg', sceneLabel: '碎冰保鮮備料檯' },
+    { id: 'sauce', label: '醬料', icon: '🫙', bg: './assets/pantry_bg_sauce.jpg', sceneLabel: '木質調味瓶架' },
     { id: 'veggie', label: '青菜配料', icon: '🥬', bg: './assets/pantry_bg_veggie.jpg', sceneLabel: '竹編農產菜籃檯' }
   ];
 

@@ -14,7 +14,7 @@
       this.coachCelebrateUntil = 0;
       this.coachFirstDishServed = false;
       this.pinballSkippedWeek = null;
-      this.pantryCategory = 'sauce';
+      this.pantryCategory = 'aroma';
       this.pantryCollapsed = false;
 
       this.wok = new window.WokDiner.WokEngine(document.getElementById('wok-canvas'), {
@@ -531,7 +531,7 @@
         tab.classList.toggle('has-rec', recCats.includes(cat));
       });
 
-      const catObj = (Data.INGREDIENT_CATEGORIES || []).find((c) => c.id === this.pantryCategory) || { id: 'sauce', bg: './assets/pantry_bg_sauce.jpg', sceneLabel: '木質調味瓶架' };
+      const catObj = (Data.INGREDIENT_CATEGORIES || []).find((c) => c.id === this.pantryCategory) || { id: 'aroma', bg: './assets/pantry_bg_aroma.jpg', sceneLabel: '老木砧板切料檯' };
       if (sceneEl && sceneEl.dataset.scene !== catObj.id) {
         sceneEl.dataset.scene = catObj.id;
         sceneEl.classList.remove('scene-swap');
@@ -780,6 +780,7 @@
       State.resetEveningStats();
       this.coachFirstDishServed = false;
       this.coachCelebrateUntil = 0;
+      this.pantryCategory = 'aroma';
       const newRecipes = State.checkDailyRecipeUnlocks ? State.checkDailyRecipeUnlocks() : [];
       this.wok.activeOrder = null;
       this.wok.setFire(0);
