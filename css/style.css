@@ -327,6 +327,7 @@ body.game-fullscreen #game-shell {
   font-weight: 700;
   color: #ffd599;
   letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 .lantern-dots {
@@ -4728,7 +4729,7 @@ body.game-fullscreen #game-shell {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
   font-size: 10px;
@@ -4745,12 +4746,12 @@ body.game-fullscreen #game-shell {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 1px 6px;
+  padding: 1px 4px;
   border-radius: 999px;
   background: rgba(120, 53, 15, 0.65);
   border: 1px solid rgba(251, 191, 36, 0.4);
   color: #fef3c7;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -6270,16 +6271,496 @@ body.game-fullscreen #game-shell {
   margin-top: -2px;
 }
 
-/* 保留鑽石造型外框配色 */
-#screen-play.ui-skin-girly #pantry-panel {
-  background: linear-gradient(180deg, #f9d6df, #e8adc0) !important;
-  border-color: #f48fb1 !important;
+/* =====================================================================
+   v4：常駐 4 料配方小清單 ＋ LV.30 小幫手神助攻遞料
+   ===================================================================== */
+#active-dish-plaque.active-dish-plaque {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 68%;
+  padding: 4px 8px 4px;
+  pointer-events: none;
+}
+.active-dish-title {
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dish-recipe-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  align-items: center;
+}
+.drs-item {
+  font-family: 'Noto Sans TC', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 0px 4px;
+  border-radius: 4px;
+  background: rgba(255, 240, 205, 0.16);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  color: #fef3c7;
+  white-space: nowrap;
+}
+.drs-item.done {
+  background: rgba(22, 163, 74, 0.36);
+  border-color: #86efac;
+  color: #dcfce7;
+  opacity: 0.72;
+  text-decoration: line-through;
+}
+
+/* LV.30 小幫手遞料手＋小陶碟 */
+.helper-hand-pass {
+  position: absolute;
+  right: -2px;
+  bottom: 4px;
+  z-index: 9;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  animation: helperSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1), helperBob 2.2s ease-in-out infinite 0.3s;
+  -webkit-tap-highlight-color: transparent;
+}
+.helper-hand-pass.hhp-pop {
+  animation: helperTapPop 0.28s ease-out;
+}
+@keyframes helperSlideIn {
+  from { transform: translateX(65px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes helperBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes helperTapPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12) translateY(-6px); }
+  100% { transform: scale(1); }
+}
+.hhp-bubble {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff9ec, #fde68a);
+  border: 1.5px solid #b45309;
+  color: #451a03;
+  font-size: 9px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.42);
+  margin-bottom: -6px;
+  z-index: 2;
+}
+.hhp-plate-stage {
+  position: relative;
+  width: 108px;
+  height: 76px;
+}
+.hhp-hand-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.52));
+}
+.hhp-ing-img {
+  position: absolute;
+  top: 2px;
+  left: 16px;
+  width: 48px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(24, 10, 2, 0.55));
+  pointer-events: none;
+}
+.hhp-ing-name {
+  margin-top: -12px;
+  margin-right: 16px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f59e0b, #c2410c);
+  border: 1.5px solid #fef08a;
+  color: #fffef5;
+  font-size: 9.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  z-index: 2;
+}
+
+/* =====================================================================
+   v4：3 套鑽石內場 UI 皮膚全面對齊新版「夾板＋爐火板＋四分類備料檯」結構
+   ===================================================================== */
+
+/* ---------- 🌿 日系簡約 (ui-skin-minimal) ---------- */
+#screen-play.ui-skin-minimal .hud-night-plaque {
+  background: #fbf8f3 !important;
+  border-color: #d6c8b2 !important;
+}
+#screen-play.ui-skin-minimal #kitchen-window-wrap.kitchen-clipboard-board {
+  border-color: #c8b698 !important;
+  background:
+    repeating-linear-gradient(180deg, rgba(160, 130, 95, 0.05) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #e7dac4 0%, #d8c5a8 100%) !important;
+  box-shadow: inset 0 2px 6px rgba(255,255,255,0.45), 0 4px 12px rgba(45, 30, 15, 0.28) !important;
+}
+#screen-play.ui-skin-minimal .kitchen-clipboard-board .order-bubble {
+  background: linear-gradient(180deg, #fffdf8 0%, #f5eee0 100%) !important;
+  border-color: #cbbba0 !important;
+  color: #3f2b1c !important;
+}
+#screen-play.ui-skin-minimal .ob-clip {
+  background: linear-gradient(180deg, #d6c5ad, #b09878) !important;
+  border-color: #7c6244 !important;
+}
+#screen-play.ui-skin-minimal #kitchen-ready-pill {
+  background: linear-gradient(180deg, #faf6ee, #e5dac7) !important;
+  border-color: #b79b74 !important;
+  color: #3f2b1c !important;
+}
+#screen-play.ui-skin-minimal .kitchen-stage-top-stack .state-action-pill {
+  background: rgba(251, 248, 243, 0.94) !important;
+  border-color: #c8b698 !important;
+  color: #463222 !important;
+}
+#screen-play.ui-skin-minimal .cook-steps-bar {
+  background: rgba(244, 238, 226, 0.92) !important;
+  border-color: #c8b698 !important;
+}
+#screen-play.ui-skin-minimal .cs-pill { color: #7c654d !important; }
+#screen-play.ui-skin-minimal .cs-pill.is-done { color: #2c374c !important; }
+#screen-play.ui-skin-minimal .cs-pill.is-active {
+  background: linear-gradient(180deg, #2c374c, #1e2636) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+#screen-play.ui-skin-minimal #active-dish-plaque.active-dish-plaque {
+  background: rgba(251, 248, 243, 0.94) !important;
+  border-color: #c8b698 !important;
+  color: #3f2b1c !important;
+}
+#screen-play.ui-skin-minimal .drs-item {
+  background: rgba(212, 163, 89, 0.16) !important;
+  border-color: #cbbba0 !important;
+  color: #4b3626 !important;
+}
+#screen-play.ui-skin-minimal .drs-item.done {
+  background: rgba(34, 197, 94, 0.18) !important;
+  border-color: #16a34a !important;
+  color: #166534 !important;
+}
+#screen-play.ui-skin-minimal #kitchen-controls {
+  background: linear-gradient(180deg, #f2ece0 0%, #e4d8c5 100%) !important;
+  border-top-color: #c8b698 !important;
+}
+#screen-play.ui-skin-minimal #fire-panel.fire-metal-panel {
+  background: linear-gradient(180deg, #faf7f0 0%, #eae1d2 100%) !important;
+  border-top-color: #ffffff !important;
+  border-bottom-color: #d2c2a8 !important;
+}
+#screen-play.ui-skin-minimal .fire-two-line {
+  color: #4b3626 !important;
+  text-shadow: none !important;
+}
+#screen-play.ui-skin-minimal .fire-metal-panel .fire-btn {
+  background: #fffdf9 !important;
+  border-color: #d4c4aa !important;
+  color: #4b3626 !important;
+  box-shadow: 0 2px 0 #d4c4aa !important;
+}
+#screen-play.ui-skin-minimal .fire-metal-panel .fire-btn.active {
+  background: #2c374c !important;
+  border-color: #1e2636 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 8px rgba(44, 55, 76, 0.45) !important;
 }
 #screen-play.ui-skin-minimal #pantry-panel {
-  background: linear-gradient(180deg, #f3ecdf, #e2d5be) !important;
+  background: linear-gradient(180deg, #f5efe4 0%, #e5d8c3 100%) !important;
+  border-color: #c2ab86 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 3px 8px rgba(70, 50, 28, 0.16) !important;
+}
+#screen-play.ui-skin-minimal .pantry-tabs.pantry-tabs-4 .pantry-tab {
+  background: #ede4d3 !important;
+  border-color: #cbbba0 !important;
+  color: #5b4330 !important;
+}
+#screen-play.ui-skin-minimal .pantry-tabs.pantry-tabs-4 .pantry-tab.active {
+  background: linear-gradient(180deg, #df7752, #cb5f3b) !important;
+  border-color: #b44f2d !important;
+  color: #ffffff !important;
+}
+#screen-play.ui-skin-minimal .piw-empty,
+#screen-play.ui-skin-minimal .piw-label,
+#screen-play.ui-skin-minimal .pantry-count {
+  color: #5b4330 !important;
+}
+#screen-play.ui-skin-minimal .piw-chip {
+  background: #fffdf8 !important;
+  border-color: #cbbba0 !important;
+  color: #463222 !important;
+}
+#screen-play.ui-skin-minimal .pantry-mini-btn {
+  background: #fffdf8 !important;
+  border-color: #cbbba0 !important;
+  color: #463222 !important;
+}
+#screen-play.ui-skin-minimal .pantry-scene {
+  border-color: #c2ab86 !important;
+}
+#screen-play.ui-skin-minimal .pantry-scene-tag {
+  background: rgba(250, 246, 238, 0.9) !important;
+  border-color: #c2ab86 !important;
+  color: #463222 !important;
+}
+#screen-play.ui-skin-minimal .prop-tag {
+  background: rgba(255, 253, 248, 0.96) !important;
   border-color: #b89f78 !important;
+  color: #3f2b1c !important;
+}
+#screen-play.ui-skin-minimal .pantry-prop-btn.is-rec .prop-tag {
+  background: #fef08a !important;
+  border-color: #b45309 !important;
+  color: #451a03 !important;
+}
+#screen-play.ui-skin-minimal .toss-btn:not(:disabled) {
+  background: linear-gradient(180deg, #e59369, #cf6742) !important;
+  border-color: #f6bfa3 !important;
+  color: #ffffff !important;
+}
+#screen-play.ui-skin-minimal .plate-btn:not(:disabled) {
+  background: linear-gradient(180deg, #fffdf8, #ece1cd) !important;
+  border-color: #b89f78 !important;
+  color: #3f2b1c !important;
+  text-shadow: none !important;
+}
+#screen-play.ui-skin-minimal .trash-btn:not(:disabled) {
+  background: linear-gradient(180deg, #989681, #777564) !important;
+  border-color: #b8b6a3 !important;
+  color: #ffffff !important;
+}
+
+/* ---------- ⚙️ 復古工業 (ui-skin-industrial) ---------- */
+#screen-play.ui-skin-industrial .hud-night-plaque {
+  background: #2b2520 !important;
+  border-color: #8a6c48 !important;
+}
+#screen-play.ui-skin-industrial #kitchen-window-wrap.kitchen-clipboard-board {
+  border-color: #6f5d49 !important;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 3px, transparent 3px 10px),
+    linear-gradient(180deg, #3c3631 0%, #24201c 100%) !important;
+}
+#screen-play.ui-skin-industrial .kitchen-clipboard-board .order-bubble {
+  background: linear-gradient(180deg, #efe4ce 0%, #dac7a4 100%) !important;
+  border-color: #8c6e4b !important;
+  color: #2c1e12 !important;
+}
+#screen-play.ui-skin-industrial .ob-clip {
+  background: linear-gradient(180deg, #5c5f66, #2b2e33) !important;
+  border-color: #17191c !important;
+}
+#screen-play.ui-skin-industrial #kitchen-controls {
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,0.06) 0 4px, transparent 4px 10px),
+              linear-gradient(180deg, #3f3832 0%, #231f1b 100%) !important;
+  border-top-color: #8a6c48 !important;
+}
+#screen-play.ui-skin-industrial #fire-panel.fire-metal-panel {
+  background: linear-gradient(180deg, #4f545c 0%, #2a2d33 100%) !important;
+  border-top-color: #7c828a !important;
+  border-bottom-color: #17191c !important;
 }
 #screen-play.ui-skin-industrial #pantry-panel {
-  background: linear-gradient(180deg, #3b4046, #25292e) !important;
-  border-color: #7c828a !important;
+  background: linear-gradient(180deg, #3f3b38 0%, #252220 100%) !important;
+  border-color: #8c6e4b !important;
 }
+#screen-play.ui-skin-industrial .pantry-tabs.pantry-tabs-4 .pantry-tab {
+  background: linear-gradient(180deg, #34302c, #211d1a) !important;
+  border-color: #6b5842 !important;
+  color: #e6d1b0 !important;
+}
+#screen-play.ui-skin-industrial .pantry-tabs.pantry-tabs-4 .pantry-tab.active {
+  background: linear-gradient(180deg, #9c6b36, #69441e) !important;
+  border-color: #e5a957 !important;
+  color: #fff6e0 !important;
+}
+#screen-play.ui-skin-industrial .pantry-scene {
+  border-color: #6b5842 !important;
+}
+#screen-play.ui-skin-industrial .toss-btn:not(:disabled) {
+  background: repeating-linear-gradient(-45deg, #44392f 0 8px, #684f30 8px 14px) !important;
+  border-color: #d9a054 !important;
+}
+#screen-play.ui-skin-industrial .plate-btn:not(:disabled) {
+  background: linear-gradient(180deg, #b88442, #7a5222) !important;
+  border-color: #f3c882 !important;
+}
+#screen-play.ui-skin-industrial .trash-btn:not(:disabled) {
+  background: linear-gradient(180deg, #525760, #31353b) !important;
+  border-color: #8c929c !important;
+}
+
+/* ---------- 🎀 可愛甜美 (ui-skin-girly) ---------- */
+#screen-play.ui-skin-girly .hud-night-plaque {
+  background: #fff5f8 !important;
+  border-color: #f48fb1 !important;
+}
+#screen-play.ui-skin-girly #kitchen-window-wrap.kitchen-clipboard-board {
+  border: 3px dashed #f48fb1 !important;
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.22) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #fbd2df 0%, #f3b2c8 100%) !important;
+  box-shadow: inset 0 2px 6px rgba(255,255,255,0.6), 0 4px 12px rgba(214, 78, 128, 0.28) !important;
+}
+#screen-play.ui-skin-girly .kitchen-clipboard-board .order-bubble {
+  background: linear-gradient(180deg, #fffafd 0%, #ffe6ef 100%) !important;
+  border: 2px solid #f08ab0 !important;
+  color: #7d2544 !important;
+}
+#screen-play.ui-skin-girly .ob-clip {
+  background: linear-gradient(180deg, #f48fb1, #d65c87) !important;
+  border-color: #a83760 !important;
+}
+#screen-play.ui-skin-girly #kitchen-ready-pill {
+  background: linear-gradient(180deg, #fff5f8, #f9d0df) !important;
+  border-color: #ec4899 !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .kitchen-stage-top-stack .state-action-pill {
+  background: rgba(255, 245, 249, 0.95) !important;
+  border-color: #f48fb1 !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .cook-steps-bar {
+  background: rgba(255, 242, 247, 0.94) !important;
+  border-color: #f48fb1 !important;
+}
+#screen-play.ui-skin-girly .cs-pill { color: #9d3258 !important; }
+#screen-play.ui-skin-girly .cs-pill.is-done { color: #db2777 !important; }
+#screen-play.ui-skin-girly .cs-pill.is-active {
+  background: linear-gradient(180deg, #f472b6, #db2777) !important;
+  color: #ffffff !important;
+}
+#screen-play.ui-skin-girly #active-dish-plaque.active-dish-plaque {
+  background: rgba(255, 245, 249, 0.95) !important;
+  border-color: #f48fb1 !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .drs-item {
+  background: #ffe4ef !important;
+  border-color: #f48fb1 !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .drs-item.done {
+  background: #dcfce7 !important;
+  border-color: #22c55e !important;
+  color: #166534 !important;
+}
+#screen-play.ui-skin-girly #kitchen-controls {
+  background: linear-gradient(180deg, #ffe6ef 0%, #f9cbd9 100%) !important;
+  border-top: 2px solid #f48fb1 !important;
+}
+#screen-play.ui-skin-girly #fire-panel.fire-metal-panel {
+  background: linear-gradient(180deg, #fff5f8 0%, #f9d5e2 100%) !important;
+  border-top-color: #ffffff !important;
+  border-bottom-color: #ee9aba !important;
+}
+#screen-play.ui-skin-girly .fire-two-line {
+  color: #9d3258 !important;
+  text-shadow: none !important;
+}
+#screen-play.ui-skin-girly .fire-metal-panel .fire-btn {
+  background: #fffafd !important;
+  border-color: #f0a1bf !important;
+  color: #831843 !important;
+  box-shadow: 0 2px 0 #ea9db9 !important;
+}
+#screen-play.ui-skin-girly .fire-metal-panel .fire-btn.active {
+  background: linear-gradient(180deg, #f472b6, #db2777) !important;
+  border-color: #be185d !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 10px rgba(236, 72, 153, 0.5) !important;
+}
+#screen-play.ui-skin-girly #pantry-panel {
+  background: linear-gradient(180deg, #fddde7 0%, #f4bfd0 100%) !important;
+  border-color: #f48fb1 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.78), 0 3px 8px rgba(214, 78, 128, 0.2) !important;
+}
+#screen-play.ui-skin-girly .pantry-tabs.pantry-tabs-4 .pantry-tab {
+  background: #fff0f5 !important;
+  border-color: #f0a1bf !important;
+  color: #9d3258 !important;
+}
+#screen-play.ui-skin-girly .pantry-tabs.pantry-tabs-4 .pantry-tab.active {
+  background: linear-gradient(180deg, #f472b6, #db2777) !important;
+  border-color: #be185d !important;
+  color: #ffffff !important;
+}
+#screen-play.ui-skin-girly .piw-empty,
+#screen-play.ui-skin-girly .piw-label,
+#screen-play.ui-skin-girly .pantry-count {
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .piw-chip,
+#screen-play.ui-skin-girly .pantry-mini-btn {
+  background: #fffafd !important;
+  border-color: #f0a1bf !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .pantry-scene {
+  border-color: #ec7ea8 !important;
+}
+#screen-play.ui-skin-girly .pantry-scene-tag {
+  background: rgba(255, 245, 249, 0.94) !important;
+  border-color: #f48fb1 !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .prop-tag {
+  background: rgba(255, 250, 253, 0.96) !important;
+  border-color: #ec7ea8 !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .pantry-prop-btn.is-rec .prop-tag {
+  background: #fef08a !important;
+  border-color: #db2777 !important;
+  color: #831843 !important;
+}
+#screen-play.ui-skin-girly .toss-btn:not(:disabled) {
+  background: linear-gradient(180deg, #fb7185, #e11d48) !important;
+  border-color: #fecdd3 !important;
+  color: #ffffff !important;
+}
+#screen-play.ui-skin-girly .plate-btn:not(:disabled) {
+  background: linear-gradient(180deg, #fde047, #f59e0b) !important;
+  border-color: #fef9c3 !important;
+  color: #78350f !important;
+  text-shadow: none !important;
+}
+#screen-play.ui-skin-girly .trash-btn:not(:disabled) {
+  background: linear-gradient(180deg, #f9a8d4, #ec4899) !important;
+  border-color: #fce7f3 !important;
+  color: #ffffff !important;
+}
+#screen-play.ui-skin-girly #bottom-tabs {
+  background: #ffdbe8 !important;
+  border-top: 2px solid #f48fb1 !important;
+}
+#screen-play.ui-skin-girly .view-switch {
+  background: #f9c4d7 !important;
+  border-color: #ee8db1 !important;
+}
+#screen-play.ui-skin-girly #view-switch-thumb {
+  background: linear-gradient(135deg, #f472b6, #db2777) !important;
+}
+#screen-play.ui-skin-girly .switch-side { color: #831843 !important; }
+#screen-play.ui-skin-girly .switch-side.active { color: #ffffff !important; }
