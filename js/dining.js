@@ -229,7 +229,17 @@
       seat.servedDish = dish;
       seat.phase = 'seeing';
       seat.phaseTimer = 1.75;
-      seat.bubble = this._pickLine(seat.customer.lines.seeing[dish.visual.tier]);
+      const tier = dish.visual.tier;
+      const wrongList = (dish.visual.wrongIngredients || []).join('、');
+      if (tier === 'mismatched') {
+        seat.bubble = wrongList
+          ? `呃…老闆，加了「${wrongList}」這盤神秘料理…是暗黑實驗菜嗎💦`
+          : '呃…這盤料理看起來有點神秘…真的是我要點的菜嗎💦';
+      } else if (dish.visual.creativeTwist && wrongList) {
+        seat.bubble = `咦？多了一股「${wrongList}」的意外香氣，挺特別的耶！`;
+      } else {
+        seat.bubble = this._pickLine(seat.customer.lines.seeing[tier] || seat.customer.lines.seeing.watery);
+      }
 
       if (window.WokDiner.Audio) window.WokDiner.Audio.plateServe();
       this._emitChange();
@@ -467,7 +477,13 @@
             seat.phase = 'eating';
             seat.phaseTimer = 3.1;
             const tier = seat.servedDish.visual.tier;
-            seat.bubble = this._pickLine(seat.customer.lines.eating[tier]);
+            if (tier === 'mismatched') {
+              seat.bubble = '嗚哇！這味道超衝擊…下次還是照正常菜譜炒吧哈哈💦';
+            } else if (seat.servedDish.visual.creativeTwist) {
+              seat.bubble = '嗯～跟平常不太一樣，但熱呼呼的也別有一番風味啦！';
+            } else {
+              seat.bubble = this._pickLine(seat.customer.lines.eating[tier] || seat.customer.lines.eating.watery);
+            }
             if (window.WokDiner.Audio) {
               window.WokDiner.Audio.chopsticks();
               if (tier === 'perfect') {
@@ -611,8 +627,10 @@
       const evTip = ev ? (ev.tipBonus || 0) : 0;
       const wokHeiExtra = dish.visual.wokHeiBonus ? 0.08 : 0;
 
-      // 燒焦菜僅收半價基本餐費（不給小費），拉開廚藝風險回饋
-      const base = tier === 'burnt' ? Math.round(dish.recipe.price * 0.5) : dish.recipe.price;
+      // 燒焦菜收半價，不對應實驗菜僅收 35% 材料費（不給小費）
+      const base = tier === 'mismatched'
+        ? Math.round(dish.recipe.price * 0.35)
+        : (tier === 'burnt' ? Math.round(dish.recipe.price * 0.5) : dish.recipe.price);
 
       let tip = 0;
       if (tier === 'perfect') {
@@ -674,10 +692,12 @@
       this.floatingTexts.push({
         x: sx,
         y: this.h * 0.58,
-        text: tier === 'burnt'
-          ? `+NT$${base} (燒焦半價)`
-          : (tip > 0 ? `+NT$${base} (+小費 ${tip})` : `+NT$${base}`),
-        color: tier === 'burnt' ? '#fca5a5' : (tip > 0 ? '#fde047' : '#a7f3d0'),
+        text: tier === 'mismatched'
+          ? `🧪 走味實驗菜 +NT$${base}`
+          : (tier === 'burnt'
+            ? `+NT$${base} (燒焦半價)`
+            : (tip > 0 ? `+NT$${base} (+小費 ${tip})` : `+NT$${base}`)),
+        color: tier === 'mismatched' ? '#d8b4fe' : (tier === 'burnt' ? '#fca5a5' : (tip > 0 ? '#fde047' : '#a7f3d0')),
         life: 1.8
       });
 

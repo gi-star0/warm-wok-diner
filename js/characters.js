@@ -172,7 +172,7 @@
   // ==================== 外場客人繪製（支援手繪原本／開心／生氣三種表情差分） ====================
   function drawCustomer(ctx, x, y, scale, customer, mood, time) {
     const isHappyMood = mood === 'seeing_perfect' || mood === 'eating_perfect' || mood === 'seeing_good' || mood === 'eating_good';
-    const isAngryMood = mood === 'angry' || mood === 'seeing_burnt' || mood === 'eating_burnt' || mood === 'impatient';
+    const isAngryMood = mood === 'angry' || mood === 'seeing_burnt' || mood === 'eating_burnt' || mood === 'seeing_mismatched' || mood === 'eating_mismatched' || mood === 'impatient';
     const chosenPath = (isHappyMood && customer.spriteHappy)
       ? customer.spriteHappy
       : (isAngryMood && customer.spriteAngry)
@@ -195,7 +195,7 @@
       poseRot = Math.sin(time * 0.0055) * 0.025;
     } else if (mood === 'eating_good') {
       poseDy = Math.sin(time * 0.007) * 1.6;
-    } else if (mood === 'seeing_burnt' || mood === 'eating_burnt') {
+    } else if (mood === 'seeing_burnt' || mood === 'eating_burnt' || mood === 'seeing_mismatched' || mood === 'eating_mismatched') {
       poseDy = 2.5;
       poseRot = 0.03;
     } else if (mood === 'angry') {
@@ -317,6 +317,16 @@
       ctx.quadraticCurveTo(w * 0.17, dropY + 2, w * 0.22, dropY - 7);
       ctx.fill();
       ctx.stroke();
+    } else if (mood === 'seeing_mismatched' || mood === 'eating_mismatched') {
+      const bob = Math.sin(time * 0.014) * 3;
+      ctx.fillStyle = '#e9d5ff';
+      ctx.strokeStyle = '#581c87';
+      ctx.lineWidth = 2.6;
+      ctx.font = 'bold 20px sans-serif';
+      ctx.strokeText('?', -w * 0.28, -h * 0.80 + bob);
+      ctx.fillText('?', -w * 0.28, -h * 0.80 + bob);
+      ctx.strokeText('💦', w * 0.16, -h * 0.78 - bob);
+      ctx.fillText('💦', w * 0.16, -h * 0.78 - bob);
     } else if (mood === 'seeing_burnt' || mood === 'eating_burnt') {
       // 有獨立生氣表情原圖時，僅在旁側補冷汗與豎線不遮臉
       if (!hasCustomExpr) {

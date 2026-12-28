@@ -28,6 +28,7 @@
     './assets/food/prop_vinegar.png', './assets/food/prop_sesame_oil.png',
     './assets/food/prop_sweet_chili.png',
     './assets/food/dish_hakka_tangyuan.png', './assets/food/dish_pork_knuckle_rice.png',
+    './assets/food/dish_fullmoon_noodles.png',
     './assets/food/dish_scallion_beef.png', './assets/food/dish_shacha_spinach.png',
     './assets/food/dish_caipu_egg.png', './assets/food/dish_sanbei_chicken.png',
     './assets/food/dish_kungpao_chicken.png', './assets/food/dish_ginger_clams.png',
@@ -66,6 +67,7 @@
       this.garnishAddedAt = -1;
       this.addedIngredientIds = [];
       this.wrongIngredients = [];
+      this.wrongIngredientIds = [];
       this.flavorDeviation = 0;
       this.perfectChimed = false;
 
@@ -241,6 +243,7 @@
       this.garnishAddedAt = -1;
       this.addedIngredientIds = [];
       this.wrongIngredients = [];
+      this.wrongIngredientIds = [];
       this.flavorDeviation = 0;
       this.perfectChimed = false;
       this.liquidPour = null;
@@ -310,22 +313,35 @@
       const isRequired = req.includes(ingId);
       const alreadyAdded = this.addedIngredientIds.includes(ingId);
 
-      // 溫和容錯：下錯料或重複下料不炸鍋，僅記「風味小偏差」
-      if (!isRequired || alreadyAdded) {
-        this.flavorDeviation += 1;
-        this.wrongIngredients.push(ing.name);
+      // 鍋內最多放滿 4 樣食材；重複下料溫和提示不佔格
+      if (alreadyAdded) {
         if (Audio && Audio.wrongIngCue) Audio.wrongIngCue();
-        const reason = alreadyAdded
-          ? `「${ing.name}」已經放過囉（風味小偏差）`
-          : `這道菜不放「${ing.name}」（風味小偏差・小費略減）`;
+        const reason = `「${ing.name}」已經放過囉`;
         if (this.callbacks.onFlavorDeviation) this.callbacks.onFlavorDeviation(ing, reason);
         this._notifyStateChange();
-        return { ok: false, reason: alreadyAdded ? 'duplicate' : 'wrong', message: reason };
+        return { ok: false, reason: 'duplicate', message: reason };
+      }
+      if (this.addedIngredientIds.length >= 4) {
+        if (Audio && Audio.wrongIngCue) Audio.wrongIngCue();
+        const reason = '🍳 鍋裡已放滿 4 樣食材囉！請起鍋或按重炒';
+        if (this.callbacks.onFlavorDeviation) this.callbacks.onFlavorDeviation(ing, reason);
+        this._notifyStateChange();
+        return { ok: false, reason: 'full', message: reason };
       }
 
-      const stepPos = req.indexOf(ingId);
-      const visualStep = (recipe.steps && recipe.steps[stepPos]) || {
-        role: stepPos === 0 ? 'aroma' : stepPos === 1 ? 'main' : stepPos === 2 ? 'sauce' : 'garnish',
+      // 允許不對應的食材真的下鍋炒製，記為風味走偏／實驗料理
+      if (!isRequired) {
+        this.flavorDeviation += 1;
+        this.wrongIngredients.push(ing.name);
+        this.wrongIngredientIds.push(ingId);
+        if (Audio && Audio.wrongIngCue) Audio.wrongIngCue();
+        const reason = `🧪 放入非配方「${ing.name}」— 風味正在走偏…`;
+        if (this.callbacks.onFlavorDeviation) this.callbacks.onFlavorDeviation(ing, reason);
+      }
+
+      const stepPos = isRequired ? req.indexOf(ingId) : this.addedIngredientIds.length;
+      const visualStep = (isRequired && recipe.steps && recipe.steps[stepPos]) || {
+        role: this.stepIndex === 0 ? 'aroma' : this.stepIndex === 1 ? 'main' : this.stepIndex === 2 ? 'sauce' : 'garnish',
         name: ing.name,
         img: ing.img,
         icon: ing.icon,
@@ -521,20 +537,39 @@
       const aromaOk = this.aromaQuality >= 0.45;
       const fireMatched = avgHeat >= 0.60;
 
+      const wrongCount = (this.wrongIngredientIds || []).length;
       let tier = 'good';
       let missReason = '';
-      if (char >= 0.52 || prog.progress >= 0.96) {
+      let isMismatched = false;
+      let creativeTwist = false;
+      let customDishName = '';
+
+      if (wrongCount >= 2) {
+        tier = 'mismatched';
+        isMismatched = true;
+        customDishName = '神秘實驗炒菜';
+        missReason = `不對應食材實驗料理（${this.wrongIngredients.join('、')}）`;
+      } else if (char >= 0.52 || prog.progress >= 0.96) {
         tier = 'burnt';
         missReason = '火候過頭燒焦了';
       } else if (prog.progress < prog.perfectMin * 0.78 || (this.fireLevel === 1 && recipe.idealFire >= 3 && avgHeat < 0.55)) {
         tier = 'watery';
         missReason = '火力不足、稍微出水';
       } else if (prog.inPerfect && hasGarnish && hasAction && aromaOk && fireMatched) {
-        tier = this.flavorDeviation > 0 ? 'good' : 'perfect';
-        if (this.flavorDeviation > 0) missReason = '有風味小偏差';
+        if (wrongCount === 1) {
+          tier = 'good';
+          creativeTwist = true;
+          missReason = `加入非配方「${this.wrongIngredients[0]}」・風味微偏差`;
+        } else {
+          tier = this.flavorDeviation > 0 ? 'good' : 'perfect';
+          if (this.flavorDeviation > 0) missReason = '有風味小偏差';
+        }
       } else {
         tier = 'good';
-        if (this.flavorDeviation > 0) missReason = '有風味小偏差';
+        if (wrongCount === 1) {
+          creativeTwist = true;
+          missReason = `加入非配方「${this.wrongIngredients[0]}」・風味微偏差`;
+        } else if (this.flavorDeviation > 0) missReason = '有風味小偏差';
         else if (!hasGarnish) missReason = '未放齊 4 樣食材';
         else if (!hasAction) missReason = '記得攪拌或翻鍋';
         else if (!fireMatched) missReason = '火候偏離理想火力';
@@ -545,6 +580,9 @@
 
       return {
         tier,
+        isMismatched,
+        creativeTwist,
+        customDishName,
         wokHeiBonus,
         missReason,
         flavorDeviation: this.flavorDeviation,
@@ -555,7 +593,7 @@
         char,
         wateriness: tier === 'watery' ? 0.65 : 0.08,
         garnishFresh: hasGarnish ? 1 : 0.5,
-        steamDensity: tier === 'perfect' ? 1.0 : tier === 'good' ? 0.72 : 0.35
+        steamDensity: tier === 'perfect' ? 1.0 : tier === 'mismatched' ? 0.92 : tier === 'good' ? 0.72 : 0.35
       };
     }
 
@@ -1153,6 +1191,17 @@
       ctx.beginPath();
       ctx.ellipse(0, 0, radius * 0.76, radius * 0.50, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (v.tier === 'mismatched') {
+      ctx.fillStyle = 'rgba(126, 34, 206, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * 0.78, radius * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const pulse = time !== undefined ? (0.55 + 0.45 * Math.sin(time * 0.01)) : 0.8;
+      ctx.fillStyle = `rgba(216, 180, 254, ${0.85 * pulse})`;
+      ctx.font = `bold ${Math.round(radius * 0.42)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('?', -radius * 0.35, -radius * 0.12);
+      ctx.fillText('?', radius * 0.32, radius * 0.04);
     } else if (v.tier === 'perfect') {
       const pulse = time !== undefined ? (0.65 + 0.35 * Math.sin(time * 0.008)) : 0.85;
       ctx.fillStyle = `rgba(255, 250, 220, ${0.55 * pulse})`;
@@ -1172,7 +1221,9 @@
         const alpha = (1 - phase) * 0.42 * v.steamDensity;
         ctx.fillStyle = v.tier === 'burnt'
           ? `rgba(80, 75, 72, ${alpha})`
-          : `rgba(255, 246, 232, ${alpha})`;
+          : (v.tier === 'mismatched'
+            ? `rgba(192, 132, 252, ${alpha * 1.15})`
+            : `rgba(255, 246, 232, ${alpha})`);
         ctx.beginPath();
         ctx.arc(sx, sy, 4 + phase * 6, 0, Math.PI * 2);
         ctx.fill();

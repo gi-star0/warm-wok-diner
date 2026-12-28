@@ -1288,7 +1288,8 @@
         perfect: '油亮鍋氣・客人驚豔',
         good: '暖胃家常・順口滿足',
         watery: '火候偏溫・稍微出水',
-        burnt: '燒焦半價・下回慢點'
+        burnt: '燒焦半價・下回慢點',
+        mismatched: '🧪 暗黑實驗菜・客人嚇一跳'
       };
 
       let dishesHtml = '';

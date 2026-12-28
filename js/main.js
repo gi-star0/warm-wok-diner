@@ -15,6 +15,8 @@
       this.coachFirstDishServed = false;
       this.pinballSkippedWeek = null;
       this.pantryCategory = 'aroma';
+      this._lastPantryCat = null;
+      this._pantrySuppressClick = false;
       this.pantryCollapsed = false;
 
       this.wok = new window.WokDiner.WokEngine(document.getElementById('wok-canvas'), {
@@ -298,7 +300,7 @@
         });
       }
 
-      // 三分類食材盤互動
+      // 四分類食材盤橫向滑動互動（最多顯示 3 種，支援手指滑動／桌機拖曳／左右箭頭）
       document.querySelectorAll('.pantry-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
           Audio.ensureContext();
@@ -306,6 +308,57 @@
           this._renderPantry();
         });
       });
+      const pProps = document.getElementById('pantry-props');
+      const pPrev = document.getElementById('pantry-scroll-prev');
+      const pNext = document.getElementById('pantry-scroll-next');
+      if (pPrev && pProps) {
+        pPrev.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pProps.scrollBy({ left: -Math.round(pProps.clientWidth * 0.72), behavior: 'smooth' });
+        });
+      }
+      if (pNext && pProps) {
+        pNext.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pProps.scrollBy({ left: Math.round(pProps.clientWidth * 0.72), behavior: 'smooth' });
+        });
+      }
+      if (pProps) {
+        let dragDown = false;
+        let dragX = 0;
+        let dragScrollLeft = 0;
+        pProps.addEventListener('scroll', () => {
+          const showHint = (State.hasSkill && State.hasSkill(10)) || (State.save.night === 1 && !State.save.tutorialDone && !this.coachDismissed);
+          const missingIds = showHint ? this.wok.getMissingRequiredIds() : [];
+          this._updatePantryScrollArrows(missingIds);
+        }, { passive: true });
+        pProps.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') return; // 觸控使用原生流暢滑動
+          dragDown = true;
+          this._pantrySuppressClick = false;
+          dragX = e.clientX;
+          dragScrollLeft = pProps.scrollLeft;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragDown) return;
+          const dx = e.clientX - dragX;
+          if (Math.abs(dx) > 8) {
+            this._pantrySuppressClick = true;
+            pProps.classList.add('is-dragging');
+            pProps.scrollLeft = dragScrollLeft - dx;
+          }
+        });
+        const endPantryDrag = () => {
+          if (!dragDown) return;
+          dragDown = false;
+          pProps.classList.remove('is-dragging');
+          if (this._pantrySuppressClick) {
+            window.setTimeout(() => { this._pantrySuppressClick = false; }, 120);
+          }
+        };
+        window.addEventListener('pointerup', endPantryDrag);
+        window.addEventListener('pointercancel', endPantryDrag);
+      }
       const pCol = document.getElementById('btn-pantry-collapse');
       if (pCol) {
         pCol.addEventListener('click', () => {
@@ -529,12 +582,14 @@
       if (!propsEl || !inWok) return;
 
       const added = this.wok.addedIngredientIds || [];
+      const wrongIds = this.wok.wrongIngredientIds || [];
       if (added.length === 0) {
         inWok.innerHTML = '<span class="piw-empty">鍋內：尚未下料</span>';
       } else {
         inWok.innerHTML = '<span class="piw-label">鍋內：</span>' + added.map((id) => {
           const ing = Data.getIngredient(id);
-          return `<span class="piw-chip">${ing ? ing.icon + ing.name : id}</span>`;
+          const isW = wrongIds.includes(id);
+          return `<span class="piw-chip ${isW ? 'is-wrong' : ''}">${isW ? '⚠️' : ''}${ing ? ing.icon + ing.name : id}</span>`;
         }).join('');
       }
       // 更新右側 4 格膠囊進度槽與 0/4 計數
@@ -571,28 +626,67 @@
       if (sceneTag) sceneTag.textContent = catObj.sceneLabel || '';
 
       const list = (Data.INGREDIENTS || []).filter((i) => i.category === this.pantryCategory);
+      const keepScroll = this._lastPantryCat === catObj.id;
+      const savedScrollLeft = keepScroll ? propsEl.scrollLeft : 0;
+      this._lastPantryCat = catObj.id;
+
       propsEl.dataset.scene = catObj.id;
       propsEl.innerHTML = list.map((ing) => {
         const isAdded = added.includes(ing.id);
+        const isWrongAdded = isAdded && wrongIds.includes(ing.id);
         const isRec = missingIds.includes(ing.id);
         return `
-          <button type="button" class="pantry-prop-btn ${isAdded ? 'is-added' : ''} ${isRec ? 'is-rec' : ''}" data-ing-id="${ing.id}" ${!this.wok.activeOrder ? 'disabled' : ''}>
+          <button type="button" class="pantry-prop-btn ${isAdded ? 'is-added' : ''} ${isWrongAdded ? 'is-wrong-added' : ''} ${isRec ? 'is-rec' : ''}" data-ing-id="${ing.id}" ${!this.wok.activeOrder ? 'disabled' : ''}>
             <div class="prop-sprite-wrap">
               <img src="${ing.img}" alt="${ing.name}">
-              ${isAdded ? '<span class="prop-check">✓</span>' : ''}
+              ${isAdded ? `<span class="prop-check">${isWrongAdded ? '⚠️' : '✓'}</span>` : ''}
             </div>
             <span class="prop-tag">${ing.name}</span>
           </button>
         `;
       }).join('');
 
+      propsEl.scrollLeft = savedScrollLeft;
+      requestAnimationFrame(() => this._updatePantryScrollArrows(missingIds));
+
       propsEl.querySelectorAll('[data-ing-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (this._pantrySuppressClick) return;
           window.WokDiner.Audio.ensureContext();
           this.wok.addIngredientById(btn.dataset.ingId);
           this.syncAllPlayUI();
         });
       });
+    }
+
+    _updatePantryScrollArrows(missingIds) {
+      const propsEl = document.getElementById('pantry-props');
+      const prevBtn = document.getElementById('pantry-scroll-prev');
+      const nextBtn = document.getElementById('pantry-scroll-next');
+      if (!propsEl || !prevBtn || !nextBtn) return;
+
+      const maxScroll = Math.max(0, propsEl.scrollWidth - propsEl.clientWidth);
+      const canLeft = propsEl.scrollLeft > 6;
+      const canRight = propsEl.scrollLeft < maxScroll - 6;
+      prevBtn.classList.toggle('hidden', !canLeft);
+      nextBtn.classList.toggle('hidden', !canRight);
+
+      let recLeft = false;
+      let recRight = false;
+      const mList = Array.isArray(missingIds) ? missingIds : [];
+      if (mList.length > 0 && (canLeft || canRight)) {
+        const viewL = propsEl.scrollLeft;
+        const viewR = viewL + propsEl.clientWidth;
+        propsEl.querySelectorAll('.pantry-prop-btn').forEach((b) => {
+          if (!mList.includes(b.dataset.ingId)) return;
+          const bl = b.offsetLeft;
+          const br = bl + b.offsetWidth;
+          if (br <= viewL + 8) recLeft = true;
+          else if (bl >= viewR - 8) recRight = true;
+        });
+      }
+      prevBtn.classList.toggle('has-rec-offscreen', recLeft);
+      nextBtn.classList.toggle('has-rec-offscreen', recRight);
     }
 
     enterFullscreen() {
@@ -1196,7 +1290,7 @@
       const missing = (this.wok.activeOrder && this.wok.getMissingRequiredIds)
         ? this.wok.getMissingRequiredIds()
         : [];
-      if (!unlocked || !this.wok.activeOrder || missing.length === 0) {
+      if (!unlocked || !this.wok.activeOrder || missing.length === 0 || (this.wok.addedIngredientIds && this.wok.addedIngredientIds.length >= 4)) {
         btn.classList.add('hidden');
         btn.dataset.ingId = '';
         return;
@@ -1262,12 +1356,17 @@
         trayEl.innerHTML = tray.map((d) => {
           const sel = this.dining.selectedTrayId === d.id;
           const orphan = this.dining.isDishOrphaned(d);
+          const isMis = Boolean(d.visual && d.visual.isMismatched);
+          const displayName = isMis ? `🧪 ${d.visual.customDishName || '神秘實驗炒菜'}` : d.recipe.name;
+          const displayHint = orphan
+            ? '客人已離座・可倒掉'
+            : (isMis ? `原單：${d.recipe.name}（可倒掉或端看反應）` : `給 ${d.customerName}（點座位上菜）`);
           return `
-            <div class="tray-dish-card ${sel ? 'selected' : ''} ${orphan ? 'orphaned' : ''}" data-tray-id="${d.id}" role="button" tabindex="0">
+            <div class="tray-dish-card ${sel ? 'selected' : ''} ${orphan ? 'orphaned' : ''} ${isMis ? 'is-mismatched' : ''}" data-tray-id="${d.id}" role="button" tabindex="0">
               <canvas class="tray-thumb" data-dish-id="${d.id}" width="84" height="84"></canvas>
               <div class="tray-dish-info">
-                <span class="tray-dish-name">${d.recipe.name}</span>
-                <span class="tray-dish-hint">${orphan ? '客人已離座・可倒掉' : `給 ${d.customerName}（點座位上菜）`}</span>
+                <span class="tray-dish-name">${displayName}</span>
+                <span class="tray-dish-hint">${displayHint}</span>
               </div>
               <button type="button" class="tray-discard-btn" data-discard-dish="${d.id}" title="倒掉這盤料理" aria-label="倒掉${d.recipe.name}">🗑️</button>
             </div>

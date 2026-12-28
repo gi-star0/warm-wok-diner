@@ -363,6 +363,26 @@
       idealFire: 2,
       targetToss: 3,
       cookTime: 11
+    },
+    {
+      id: 'story_fullmoon_noodles',
+      name: '深夜月見炒泡麵',
+      price: 280,
+      unlockType: 'story',
+      storyDay: 30,
+      shortDesc: '金黃月見蛋・暖心沙茶炒麵',
+      tip: '蒜末爆香後淋入蛋液與沙茶醬，大火快炒出金黃月見香氣，撒一把翠綠青菜立刻起鍋！',
+      plateColor: '#f5efe6',
+      dishImg: './assets/food/dish_fullmoon_noodles.png',
+      steps: [
+        { role: 'aroma', name: '蒜末爆香', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
+        { role: 'main', name: '金黃月見蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg', isLiquid: true, liquidColor: '#fbbf24' },
+        { role: 'sauce', name: '正宗沙茶醬', img: './assets/food/prop_shacha.png', icon: '🫙', color: '#7a3f1d', shape: 'sauce', isLiquid: true, liquidColor: '#8d4820' },
+        { role: 'garnish', name: '翠綠空心菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', shape: 'leaf' }
+      ],
+      idealFire: 3,
+      targetToss: 3,
+      cookTime: 10.5
     }
   ];
 
@@ -1330,6 +1350,10 @@
     story_pork_knuckle_rice: {
       requiredIngredients: ['ginger', 'beef', 'soy_wine', 'spinach'],
       storyNote: '林校長與吳伯伯學生時代一起存錢才吃得到的月底學生餐廳豬腳飯，滷香裡藏著各自追夢的青春約定。'
+    },
+    story_fullmoon_noodles: {
+      requiredIngredients: ['garlic', 'egg', 'shacha', 'spinach'],
+      storyNote: '健太與小晴在滿月雨夜的老屋簷下相識，一碗頂著圓潤月見蛋黃的台味炒泡麵，溫暖了三十個守護巷口的夜晚。'
     }
   };
 
@@ -1423,7 +1447,7 @@
       vipTipBonus: 0.55,
       unlockChapter: 30,
       bio: '來台北參與老屋修復案，下班最愛坐在台式吧台感受像家一樣的暖黃燈光。',
-      favorites: ['caipu_egg', 'ginger_clams', 'weekly_golden_tofu'],
+      favorites: ['story_fullmoon_noodles', 'caipu_egg', 'ginger_clams', 'weekly_golden_tofu'],
       lines: {
         arrive: ['こんばんは！今天的風有點涼，好想吃熱炒。', '這個燈籠的光線，讓我想起東京的小巷食堂。'],
         seeing: {
@@ -1452,7 +1476,7 @@
       vipTipBonus: 0.5,
       unlockChapter: 30,
       bio: '值完急診夜班總是精疲力盡，但一口熱騰騰的快炒就能重新充飽電。',
-      favorites: ['shacha_spinach', 'garlic_spicy_spinach', 'weekly_pineapple_shrimp'],
+      favorites: ['story_fullmoon_noodles', 'shacha_spinach', 'garlic_spicy_spinach', 'weekly_pineapple_shrimp'],
       lines: {
         arrive: ['終於交班啦～老闆今晚也有留燈等我們嗎？', '好餓好累，想吃一點會讓人笑出來的料理！'],
         seeing: {
@@ -1559,18 +1583,69 @@
       ]
     },
     30: {
-      title: '第 30 天篇章・滿月之夜與心事小聊',
+      title: '第 30 天篇章・滿月屋簷與月見炒麵',
+      isStoryNight: true,
+      bannerSub: '第 30 天・滿月故事夜',
+      bannerTitle: '🌕 滿月屋簷與月見炒麵',
+      bannerTag: '健太與小晴在暖燈下的三十夜約定！',
+      unlockRecipes: ['story_fullmoon_noodles'],
       unlockVips: ['kenta', 'xiaoqing'],
+      storyGuests: [
+        { customerId: 'kenta', recipeId: 'story_fullmoon_noodles', arriveLine: '今晚的月亮好圓，好期待老闆的「深夜月見炒泡麵」✨' },
+        { customerId: 'xiaoqing', recipeId: 'story_fullmoon_noodles', arriveLine: '謝謝老闆陪我們走過三十夜，我要大口吃掉那顆月見蛋！' }
+      ],
       rewardExp: 250,
       rewardCash: 2200,
       rewardGems: 8,
       intro: [
-        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '哇啊～不知不覺已經【第 30 天・滿月紀念夜】了！建築師健太跟夜班護理師小晴也常常趁打烊前來找我們聊聊呢！' },
-        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '今晚打烊後，休息室會出現【顧客煩惱聊天】喔，陪客人聊聊就能收集「✨ 靈感碎片」解鎖新菜譜！' }
+        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今天是我們開店滿【第 30 天・滿月紀念夜】囉！建築師健太跟夜班護理師小晴說要包場慶祝三十夜！' },
+        { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'こんばんは老闆！其實我跟小晴最早是在一個滿月雨夜、躲在老磨石子屋簷下避雨時認識的。' },
+        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '那晚我剛值完急診大夜班又冷又餓，健太正好畫完老屋草圖，我們兩個人就這樣分著傘走進了這條暖燈小巷。', choices: [
+          {
+            label: '「原來兩位是在滿月老屋簷下結緣的！」',
+            replyLines: [
+              { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'はい！雨後的月光映在磨石子地板上，真的像夢一樣溫暖。' }
+            ]
+          },
+          {
+            label: '「三十夜來謝謝兩位一直幫小店打氣！」',
+            replyLines: [
+              { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '應該是我們要謝謝老闆才對，每次看到這盞燈就知道可以放心休息了。' }
+            ]
+          }
+        ]},
+        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '那晚仰望著圓圓的月亮，我心裡就在想——要是有一碗頂著圓滾滾金黃蛋黃、拌滿沙茶香的深夜炒泡麵該有多好呀！', choices: [
+          {
+            label: '「把滿月放進碗裡…月見炒泡麵我來做！」',
+            replyLines: [
+              { speaker: '主理人・靈感閃現', sprite: './assets/char_vip_kenta.png', text: '靈感湧現——蒜末爆香、拌入正宗沙茶醬與翠綠空心菜，再臥上一顆像滿月一樣圓亮的金黃月見蛋！', unlockRecipeId: 'story_fullmoon_noodles', dishImg: './assets/food/dish_fullmoon_noodles.png', dishLabel: '✨ 靈感解鎖：深夜月見炒泡麵' }
+            ]
+          },
+          {
+            label: '「今晚就請兩位吃這碗滿月紀念炒麵吧！」',
+            replyLines: [
+              { speaker: '健太 & 小晴', sprite: './assets/char_vip_xiaoqing.png', text: 'うわぁ～太幸福了吧！！老闆快幫我們煮兩碗「深夜月見炒泡麵」吧！', unlockRecipeId: 'story_fullmoon_noodles', dishImg: './assets/food/dish_fullmoon_noodles.png', dishLabel: '✨ 靈感解鎖：深夜月見炒泡麵' }
+            ]
+          }
+        ]}
       ],
       outro: [
-        { speaker: '健太 & 小晴', sprite: './assets/char_vip_xiaoqing.png', text: '謝謝老闆陪我們走過三十個暖烘烘的夜晚，這裡已經成為我們下班最想去的地方了。' },
-        { speaker: '🎉 滿月篇章達成', sprite: './assets/char_helper_akai.png', text: '恭喜達成第 30 天滿月里程碑！獲得 +250 EXP、NT$ 2,200、💎 +8，永久解鎖【健太】與【小晴】並開啟每月煩惱聊天！' }
+        { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'うまい！！蛋黃戳破拌進沙茶麵裡的那瞬間，真的就像把今晚的滿月吃進肚子裡一樣暖！' },
+        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '三十個夜晚一下就過去了，覺得心裡的疲憊都被這碗月見炒泡麵溫柔接住了，謝謝老闆一直都在。', choices: [
+          {
+            label: '「不管未來幾個三十天，這裡都為你們點燈！」',
+            replyLines: [
+              { speaker: '健太 & 小晴', sprite: './assets/char_vip_xiaoqing.png', text: '謝謝老闆！有心事的時候我們一定會來找你聊聊的！' }
+            ]
+          },
+          {
+            label: '「下次有什麼煩惱，打烊後也來喝杯熱茶吧！」',
+            replyLines: [
+              { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '一定！其實我最近的老屋案子正有一點點小煩惱…晚點打烊回休息室再跟你聊聊喔！' }
+            ]
+          }
+        ]},
+        { speaker: '🎉 第 30 天滿月故事夜達成', sprite: './assets/char_helper_akai.png', text: '獲得 +250 EXP、NT$ 2,200、💎 +8！永久收錄特別菜譜【深夜月見炒泡麵】，解鎖【健太】與【小晴】，並開啟休息室每月煩惱聊天！' }
       ]
     }
   };
