@@ -873,6 +873,7 @@
   const BONUS_DAY10_STORY = {
     intro: [
       { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今晚是開店滿【第 10 天】的特別故事夜，我們不收散客喔，因為陳老師跟人氣明星安安包了兩個吧台位說要來敘舊！' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '歡迎兩位！店裡的暖燈早就點好囉，快進來坐吧台吧～' },
       { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '晚安呀老闆～不好意思打擾了！其實…安安跟我從小學就是好朋友，今晚她剛唱完演唱會就偷溜過來找我啦。' },
       { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '嘿嘿噓～別告訴經紀人喔！小時候我們放學最愛擠在巷口空地一起唱歌跳舞，唱到肚子咕嚕叫就跑去找老奶奶。', choices: [
         {
@@ -892,7 +893,7 @@
         {
           label: '「那股油蔥蝦米香，我好像抓到訣竅了！」',
           replyLines: [
-            { speaker: '主理人・靈感閃現', sprite: './assets/char_vip_teacher.png', text: '腦海中浮現暖香的湯頭畫面——蒜末油蔥爆香、Q彈湯圓與鮮蝦米、淋上醬油米酒高湯，最後撒一把翠綠青菜！', unlockRecipeId: 'story_hakka_tangyuan', dishImg: './assets/food/dish_hakka_tangyuan.png', dishLabel: '✨ 靈感解鎖：客家鹹湯圓' }
+            { speaker: '我（店長）・靈感閃現', sprite: 'PROTAGONIST', isProtag: true, text: '腦海中浮現暖香的湯頭畫面——蒜末油蔥爆香、Q彈湯圓與鮮蝦米、淋上醬油米酒高湯，最後撒一把翠綠青菜！', unlockRecipeId: 'story_hakka_tangyuan', dishImg: './assets/food/dish_hakka_tangyuan.png', dishLabel: '✨ 靈感解鎖：客家鹹湯圓' }
           ]
         },
         {
@@ -1353,7 +1354,7 @@
     },
     story_fullmoon_noodles: {
       requiredIngredients: ['garlic', 'egg', 'shacha', 'spinach'],
-      storyNote: '健太與小晴在滿月雨夜的老屋簷下相識，一碗頂著圓潤月見蛋黃的台味炒泡麵，溫暖了三十個守護巷口的夜晚。'
+      storyNote: '健太老師與建築系大學生小晴在滿月夜暢談老屋與舊車站改造的暖心宵夜，一碗頂著圓潤月見蛋黃的台味炒泡麵，致敬所有被溫柔留下的老地方。'
     }
   };
 
@@ -1467,7 +1468,7 @@
     {
       id: 'xiaoqing',
       name: '小晴',
-      title: '夜班兒科護理師',
+      title: '建築系大學生',
       sprite: './assets/char_vip_xiaoqing.png',
       spriteHappy: './assets/char_vip_xiaoqing.png',
       spriteAngry: './assets/char_vip_xiaoqing.png',
@@ -1475,21 +1476,21 @@
       isVip: true,
       vipTipBonus: 0.5,
       unlockChapter: 30,
-      bio: '值完急診夜班總是精疲力盡，但一口熱騰騰的快炒就能重新充飽電。',
+      bio: '熱愛老建築的建築系大學生，從大一開始就是健太老師的忠實粉絲，書包裡永遠帶著素描本和珍珠奶茶。',
       favorites: ['story_fullmoon_noodles', 'shacha_spinach', 'garlic_spicy_spinach', 'weekly_pineapple_shrimp'],
       lines: {
-        arrive: ['終於交班啦～老闆今晚也有留燈等我們嗎？', '好餓好累，想吃一點會讓人笑出來的料理！'],
+        arrive: ['剛從系館畫完透視圖～老闆今晚也有留燈嗎？', '好餓喔！拿著珍奶跟速寫本來補一下靈感能量！'],
         seeing: {
-          perfect: ['哇～光聞到香味眼淚都要感動掉下來了！'],
-          good: ['好溫暖的一盤菜，謝謝老闆守護深夜！'],
-          watery: ['嗯，清淡一點也好消化啦。'],
-          burnt: ['哎呀焦了點，不過我知道老闆也很忙辛苦了。']
+          perfect: ['哇～這色澤跟暖燈光影太犯規了，我要先畫一張草圖！'],
+          good: ['這盤熱炒跟磨石子吧台超搭的，構圖一百分！'],
+          watery: ['嗯，比較清爽耶，先喝一口珍奶再嚐嚐看～'],
+          burnt: ['哎呀火候像趕圖一樣太猛啦，沒關係老闆辛苦了！']
         },
         eating: {
-          perfect: ['超好吃！！整個夜班的疲倦一秒歸零！'],
-          good: ['暖暖地吃完好舒服，回去可以安心睡覺了。'],
-          watery: ['味道溫柔了一點，下次想要更香脆一點點～'],
-          burnt: ['有點苦耶…沒關係，下次再幫我炒盤滿分的！']
+          perfect: ['超好吃！！評圖熬夜的疲憊一秒歸零，靈感滿出來了！'],
+          good: ['暖暖地吃完超舒服，回去畫設計圖一定超順！'],
+          watery: ['味道溫溫的，下次再催出更香的鍋氣一定超讚！'],
+          burnt: ['微苦啦哈哈～就像沒睡飽畫歪的線條，下次一定滿分！']
         }
       }
     }
@@ -1533,6 +1534,7 @@
       rewardGems: 5,
       intro: [
         { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今天滿【第 20 天】囉，今晚是特別故事夜，只有兩位老朋友預約包場——林校長跟老街中藥行的吳伯伯！' },
+        { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '兩位老同學久違重聚，今晚店裡就包給你們慢慢聊喔！' },
         { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '哎呀吳兄，一轉眼幾十年過去了，當年咱們倆可是每晚在圖書館一起苦讀的好夥伴呢。' },
         { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '哈哈是啊！後來夢想分岔在不同道路上——你去當了春風化雨的校長，我守著家裡的老中藥行各自打拼。', choices: [
           {
@@ -1552,7 +1554,7 @@
           {
             label: '「老薑爆香、醬汁滷透…我馬上煮出來！」',
             replyLines: [
-              { speaker: '主理人・靈感閃現', sprite: './assets/char_vip_wubo.png', text: '腦海裡冒出濃郁滷香——老薑片爆香、軟嫩豬腳拌入古早醬油米酒慢燒收汁，再搭脆酸菜與青江菜！', unlockRecipeId: 'story_pork_knuckle_rice', dishImg: './assets/food/dish_pork_knuckle_rice.png', dishLabel: '✨ 靈感解鎖：懷舊豬腳飯' }
+              { speaker: '我（店長）・靈感閃現', sprite: 'PROTAGONIST', isProtag: true, text: '腦海裡冒出濃郁滷香——老薑片爆香、軟嫩豬腳拌入古早醬油米酒慢燒收汁，再搭脆酸菜與青江菜！', unlockRecipeId: 'story_pork_knuckle_rice', dishImg: './assets/food/dish_pork_knuckle_rice.png', dishLabel: '✨ 靈感解鎖：懷舊豬腳飯' }
             ]
           },
           {
@@ -1583,46 +1585,48 @@
       ]
     },
     30: {
-      title: '第 30 天篇章・滿月屋簷與月見炒麵',
+      title: '第 30 天篇章・滿月老站與月見炒麵',
       isStoryNight: true,
       bannerSub: '第 30 天・滿月故事夜',
-      bannerTitle: '🌕 滿月屋簷與月見炒麵',
-      bannerTag: '健太與小晴在暖燈下的三十夜約定！',
+      bannerTitle: '🌕 滿月老站與月見炒麵',
+      bannerTag: '建築系大學生小晴與偶像健太老師的暖心重逢！',
       unlockRecipes: ['story_fullmoon_noodles'],
       unlockVips: ['kenta', 'xiaoqing'],
       storyGuests: [
         { customerId: 'kenta', recipeId: 'story_fullmoon_noodles', arriveLine: '今晚的月亮好圓，好期待老闆的「深夜月見炒泡麵」✨' },
-        { customerId: 'xiaoqing', recipeId: 'story_fullmoon_noodles', arriveLine: '謝謝老闆陪我們走過三十夜，我要大口吃掉那顆月見蛋！' }
+        { customerId: 'xiaoqing', recipeId: 'story_fullmoon_noodles', arriveLine: '能跟偶像健太老師一起等「深夜月見炒泡麵」，根本作夢吧！' }
       ],
       rewardExp: 250,
       rewardCash: 2200,
       rewardGems: 8,
       intro: [
-        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今天是我們開店滿【第 30 天・滿月紀念夜】囉！建築師健太跟夜班護理師小晴說要包場慶祝三十夜！' },
-        { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'こんばんは老闆！其實我跟小晴最早是在一個滿月雨夜、躲在老磨石子屋簷下避雨時認識的。' },
-        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '那晚我剛值完急診大夜班又冷又餓，健太正好畫完老屋草圖，我們兩個人就這樣分著傘走進了這條暖燈小巷。', choices: [
+        { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '老闆！今天是開店滿【第 30 天・滿月紀念夜】囉！建築師健太老師跟建築系大學生小晴說要來店裡聊天慶祝！' },
+        { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '歡迎兩位！哇～小晴剛下課還抱著素描本和珍奶呀，今晚請慢坐！' },
+        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '天啊…老闆你快掐我一下！我真的跟【健太老師】坐在同一張吧台耶！我也是讀建築系的，從大一開始就超級崇拜老師的作品！' },
+        { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'えっ、ほんとうに？謝謝妳喜歡我的設計～真是好有緣分啊！' },
+        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '我超愛老師幫小鎮做的那個【木構展望地標】，還有把【廢棄老火車站改造成觀光景點】的風格——保留紅磚拱門、舊磨石子地和暖黃燈光，沒有全部拆光光真的超溫柔！', choices: [
           {
-            label: '「原來兩位是在滿月老屋簷下結緣的！」',
+            label: '「老師改造的老車站真的好有台灣味又好溫暖！」',
             replyLines: [
-              { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'はい！雨後的月光映在磨石子地板上，真的像夢一樣溫暖。' }
+              { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '嬉しい！我希望每個老地方留下的不只是磚瓦，還有大家曾經在月台等車、聊天的溫度。' }
             ]
           },
           {
-            label: '「三十夜來謝謝兩位一直幫小店打氣！」',
+            label: '「小晴連速寫本都畫了老師的作品嗎？」',
             replyLines: [
-              { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '應該是我們要謝謝老闆才對，每次看到這盞燈就知道可以放心休息了。' }
+              { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '有有有！這整本都是我去寫生時畫的拱門和光影，今天竟然能拿給老師本尊看，我手都在發抖啦！' }
             ]
           }
         ]},
-        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '那晚仰望著圓圓的月亮，我心裡就在想——要是有一碗頂著圓滾滾金黃蛋黃、拌滿沙茶香的深夜炒泡麵該有多好呀！', choices: [
+        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '上次我就是在那座改造後的老車站廣場畫畫到傍晚，剛好遇到又大又圓的滿月～那時心裡超想吃一碗頂著圓潤蛋黃、拌滿沙茶香的【深夜月見炒泡麵】！', choices: [
           {
             label: '「把滿月放進碗裡…月見炒泡麵我來做！」',
             replyLines: [
-              { speaker: '主理人・靈感閃現', sprite: './assets/char_vip_kenta.png', text: '靈感湧現——蒜末爆香、拌入正宗沙茶醬與翠綠空心菜，再臥上一顆像滿月一樣圓亮的金黃月見蛋！', unlockRecipeId: 'story_fullmoon_noodles', dishImg: './assets/food/dish_fullmoon_noodles.png', dishLabel: '✨ 靈感解鎖：深夜月見炒泡麵' }
+              { speaker: '我（店長）・靈感閃現', sprite: 'PROTAGONIST', isProtag: true, text: '靈感湧現——蒜末爆香、拌入正宗沙茶醬與翠綠空心菜，再臥上一顆像滿月一樣圓亮的金黃月見蛋！', unlockRecipeId: 'story_fullmoon_noodles', dishImg: './assets/food/dish_fullmoon_noodles.png', dishLabel: '✨ 靈感解鎖：深夜月見炒泡麵' }
             ]
           },
           {
-            label: '「今晚就請兩位吃這碗滿月紀念炒麵吧！」',
+            label: '「今晚就用滿月炒麵敬你們的建築夢想！」',
             replyLines: [
               { speaker: '健太 & 小晴', sprite: './assets/char_vip_xiaoqing.png', text: 'うわぁ～太幸福了吧！！老闆快幫我們煮兩碗「深夜月見炒泡麵」吧！', unlockRecipeId: 'story_fullmoon_noodles', dishImg: './assets/food/dish_fullmoon_noodles.png', dishLabel: '✨ 靈感解鎖：深夜月見炒泡麵' }
             ]
@@ -1630,22 +1634,22 @@
         ]}
       ],
       outro: [
-        { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'うまい！！蛋黃戳破拌進沙茶麵裡的那瞬間，真的就像把今晚的滿月吃進肚子裡一樣暖！' },
-        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '三十個夜晚一下就過去了，覺得心裡的疲憊都被這碗月見炒泡麵溫柔接住了，謝謝老闆一直都在。', choices: [
+        { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'うまい！！蛋黃戳破拌進沙茶麵裡的那瞬間，真的就像把今晚的滿月和這家老店的暖光都吃進肚子裡了！' },
+        { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '而且剛剛健太老師竟然幫我看完速寫本，還說我抓光影很有天份，邀我下次去觀摩他的老屋修復案耶！', choices: [
           {
-            label: '「不管未來幾個三十天，這裡都為你們點燈！」',
+            label: '「太棒了！未來換小晴改造屬於自己的老地標！」',
             replyLines: [
-              { speaker: '健太 & 小晴', sprite: './assets/char_vip_xiaoqing.png', text: '謝謝老闆！有心事的時候我們一定會來找你聊聊的！' }
+              { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '我一定會加油的！到時候完工慶功宴，我也要拉老師回來吃月見炒泡麵！' }
             ]
           },
           {
-            label: '「下次有什麼煩惱，打烊後也來喝杯熱茶吧！」',
+            label: '「做設計遇到卡關，隨時來喝杯熱茶聊聊喔！」',
             replyLines: [
-              { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '一定！其實我最近的老屋案子正有一點點小煩惱…晚點打烊回休息室再跟你聊聊喔！' }
+              { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '一定！其實我最近的老屋案子正有一點小煩惱…晚點打烊回休息室再跟老闆聊聊喔！' }
             ]
           }
         ]},
-        { speaker: '🎉 第 30 天滿月故事夜達成', sprite: './assets/char_helper_akai.png', text: '獲得 +250 EXP、NT$ 2,200、💎 +8！永久收錄特別菜譜【深夜月見炒泡麵】，解鎖【健太】與【小晴】，並開啟休息室每月煩惱聊天！' }
+        { speaker: '🎉 第 30 天滿月故事夜達成', sprite: 'PROTAGONIST', isProtag: true, text: '獲得 +250 EXP、NT$ 2,200、💎 +8！永久收錄特別菜譜【深夜月見炒泡麵】，解鎖【健太】與【小晴】，並開啟休息室每月煩惱聊天！' }
       ]
     }
   };
@@ -1682,18 +1686,18 @@
       id: 'worry_xiaoqing',
       customerId: 'xiaoqing',
       customerName: '小晴',
-      customerTitle: '夜班兒科護理師',
+      customerTitle: '建築系大學生',
       sprite: './assets/char_vip_xiaoqing.png',
-      title: '小晴的夜班煩惱',
-      opening: '「老闆…今天有個小朋友半夜發燒哭鬧，我哄了好久才睡著，卻突然覺得自己好怕做得不夠好、常常懷疑還要不要撐下去…」',
+      title: '小晴的畢業設計煩惱',
+      opening: '「老闆…我的畢業設計想改造一座廢棄的老地方車站，但同學都做超炫的玻璃摩天大樓，我好擔心自己的設計會不會太安靜、不夠搶眼…」',
       choices: [
         {
-          label: '「妳的溫柔就是他們夜晚最安定的燈。」',
-          reply: '「嗚…被妳這麼一說突然覺得好暖。其實小朋友睡著前有緊緊抓著我的手指呢，我會繼續守護他們的！」'
+          label: '「就像這間小店一樣，讓人想留下來的溫度最搶眼。」',
+          reply: '「嗚…被老闆這麼一說眼眶突然熱熱的！對呀，建築最重要的不是有多高，而是走進去的人覺得幸不幸福！我明天就照原本的心意繼續畫！」'
         },
         {
-          label: '「偶爾也記得把自己當病人好好照顧喔。」',
-          reply: '「說得對耶！我都忘記要對自己溫柔一點了，謝謝老闆這份暖胃又暖心的宵夜！」'
+          label: '「健太老師也最喜歡有故事的老地方，妳一定要堅持！」',
+          reply: '「對耶！我也要把老車站的暖黃燈光跟磨石子月台畫得更溫柔，謝謝老闆替我補滿信心和能量！」'
         }
       ],
       rewardShards: 3,

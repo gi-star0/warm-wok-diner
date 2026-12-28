@@ -10,6 +10,7 @@
       this.toastTimer = null;
       this.storyQueue = [];
       this.storyOnDone = null;
+      this.storyFinishLabel = '開始料理！';
       this.coachDismissed = false;
       this.coachCelebrateUntil = 0;
       this.coachFirstDishServed = false;
@@ -666,10 +667,15 @@
       if (!propsEl || !prevBtn || !nextBtn) return;
 
       const maxScroll = Math.max(0, propsEl.scrollWidth - propsEl.clientWidth);
+      const hasOverflow = maxScroll > 6;
       const canLeft = propsEl.scrollLeft > 6;
       const canRight = propsEl.scrollLeft < maxScroll - 6;
-      prevBtn.classList.toggle('hidden', !canLeft);
-      nextBtn.classList.toggle('hidden', !canRight);
+
+      // 3 種以下（例如青菜配料）隱藏兩側箭頭；超過 3 種時固定在外側留白軌道，滑到底改為 disabled 不消失，避免連點誤觸第 3 格食材
+      prevBtn.classList.toggle('hidden', !hasOverflow);
+      nextBtn.classList.toggle('hidden', !hasOverflow);
+      prevBtn.disabled = !canLeft;
+      nextBtn.disabled = !canRight;
 
       let recLeft = false;
       let recRight = false;
@@ -733,13 +739,14 @@
       this.pinball.open(weekNum);
     }
 
-    playStorySequence(lines, onDone) {
+    playStorySequence(lines, onDone, opts) {
       if (!lines || lines.length === 0) {
         if (onDone) onDone();
         return;
       }
       this.storyQueue = lines.slice();
       this.storyOnDone = onDone || null;
+      this.storyFinishLabel = (opts && opts.finishLabel) || '開始料理！';
       document.getElementById('story-overlay').classList.remove('hidden');
       this._advanceStory();
     }
@@ -772,11 +779,15 @@
         }
       }
 
-      document.getElementById('story-speaker').textContent = line.speaker || '故事';
+      const speakerEl = document.getElementById('story-speaker');
+      speakerEl.textContent = line.speaker || '故事';
+      const isProtagLine = Boolean(line.isProtag || line.sprite === 'PROTAGONIST');
+      speakerEl.classList.toggle('is-protag', isProtagLine);
       document.getElementById('story-text').textContent = line.text || '';
       const img = document.getElementById('story-portrait');
-      if (line.sprite) {
-        img.src = line.sprite;
+      const resolvedSprite = line.sprite === 'PROTAGONIST' ? this._getCoachPortraitSrc() : line.sprite;
+      if (resolvedSprite) {
+        img.src = resolvedSprite;
         img.style.visibility = 'visible';
       } else {
         img.style.visibility = 'hidden';
@@ -798,18 +809,23 @@
           btn.textContent = ch.label;
           btn.addEventListener('click', () => {
             if (Audio && Audio.notebookFlip) Audio.notebookFlip();
-            if (Array.isArray(ch.replyLines) && ch.replyLines.length > 0) {
-              this.storyQueue = ch.replyLines.concat(this.storyQueue);
-            } else if (ch.reply) {
-              this.storyQueue.unshift({ speaker: line.speaker, sprite: line.sprite, text: ch.reply });
-            }
+            const protagBeat = {
+              speaker: '我（店長）',
+              sprite: 'PROTAGONIST',
+              isProtag: true,
+              text: ch.label
+            };
+            const follow = (Array.isArray(ch.replyLines) && ch.replyLines.length > 0)
+              ? ch.replyLines
+              : (ch.reply ? [{ speaker: line.speaker, sprite: line.sprite, text: ch.reply }] : []);
+            this.storyQueue = [protagBeat, ...follow, ...this.storyQueue];
             this._advanceStory();
           });
           choicesEl.appendChild(btn);
         });
       } else {
         nextBtn.classList.remove('hidden');
-        nextBtn.textContent = this.storyQueue.length > 0 ? '繼續 ▶' : '開始料理！';
+        nextBtn.textContent = this.storyQueue.length > 0 ? '繼續 ▶' : (this.storyFinishLabel || '開始料理！');
       }
     }
 
@@ -1029,11 +1045,11 @@
       if (pendingChapter) {
         State.completeChapter(pendingChapter.night);
         Audio.delighted();
-        this.playStorySequence(pendingChapter.outro, finishClosing);
+        this.playStorySequence(pendingChapter.outro, finishClosing, { finishLabel: '前往結算 ▶' });
       } else if (this.dining.isBonusDay10 && !State.save.bonusDay10Completed) {
         State.completeBonusDay10();
         Audio.delighted();
-        this.playStorySequence(window.WokDiner.Data.BONUS_DAY10_STORY.outro, finishClosing);
+        this.playStorySequence(window.WokDiner.Data.BONUS_DAY10_STORY.outro, finishClosing, { finishLabel: '前往結算 ▶' });
       } else {
         finishClosing();
       }
@@ -1418,7 +1434,7 @@
     }
 
     _loop(now) {
-      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+      const dt = Math.min(0.12, (now - this.lastTime) / 1000);
       this.lastTime = now;
 
       if (this.currentScreen === 'play') {

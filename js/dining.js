@@ -228,7 +228,7 @@
 
       seat.servedDish = dish;
       seat.phase = 'seeing';
-      seat.phaseTimer = 1.75;
+      seat.phaseTimer = 1.2;
       const tier = dish.visual.tier;
       const wrongList = (dish.visual.wrongIngredients || []).join('、');
       if (tier === 'mismatched') {
@@ -475,7 +475,7 @@
           seat.phaseTimer -= dt;
           if (seat.phaseTimer <= 0) {
             seat.phase = 'eating';
-            seat.phaseTimer = 3.1;
+            seat.phaseTimer = 2.0;
             const tier = seat.servedDish.visual.tier;
             if (tier === 'mismatched') {
               seat.bubble = '嗚哇！這味道超衝擊…下次還是照正常菜譜炒吧哈哈💦';
@@ -537,7 +537,7 @@
 
       this.helpers.forEach((h, hIdx) => {
         if (!unlockedHelpers.includes(h.id)) return;
-        const step = dt * 0.55;
+        const step = dt * 1.15;
         if (Math.abs(h.xNorm - h.targetXNorm) > 0.01) {
           h.xNorm += Math.sign(h.targetXNorm - h.xNorm) * Math.min(step, Math.abs(h.targetXNorm - h.xNorm));
         } else if (h.teaTargetSeat !== -1) {
@@ -590,7 +590,7 @@
 
       if (triggered) {
         seat.phase = 'feedback';
-        seat.phaseTimer = 3.2;
+        seat.phaseTimer = 2.4;
         seat.bubble = seat.customer.feedbackQuote;
         if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
         this._emitChange();
