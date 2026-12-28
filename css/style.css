@@ -3205,7 +3205,10 @@ body.game-fullscreen #game-shell {
   color: #f0f9ff;
 }
 .btn-buy.btn-gem:disabled {
-  opacity: 0.45;
+  opacity: 0.82;
+  background: linear-gradient(135deg, #334155, #1e293b);
+  border-color: #64748b;
+  color: #e0f2fe;
 }
 .quest-row {
   align-items: center;
