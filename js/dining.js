@@ -1296,9 +1296,9 @@
     _drawSpeechBubble(ctx, x, y, text, bgColor, textColor, maxWidth) {
       ctx.save();
       ctx.font = '11.5px "Noto Sans TC", sans-serif';
-      const lines = wrapText(ctx, text, maxWidth - 18);
+      const lines = wrapText(ctx, text, maxWidth - 24);
       const lineH = 15.5;
-      const bw = Math.min(maxWidth, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18);
+      const bw = Math.min(this.w - 16, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 24);
       const bh = lines.length * lineH + 12;
 
       const bx = Math.max(8, Math.min(this.w - bw - 8, x - bw / 2));

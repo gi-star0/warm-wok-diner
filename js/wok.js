@@ -24,6 +24,7 @@
     './assets/food/ing_clams.png', './assets/food/ing_ginger.png',
     './assets/food/ing_basil.png', './assets/food/ing_peanut.png',
     './assets/food/ing_shrimp.png', './assets/food/ing_squid.png',
+    './assets/food/ing_tangyuan.png', './assets/food/ing_pork_knuckle.png', './assets/food/ing_noodles.png',
     './assets/food/prop_soy_wine.png', './assets/food/prop_shacha.png',
     './assets/food/prop_vinegar.png', './assets/food/prop_sesame_oil.png',
     './assets/food/prop_sweet_chili.png',

@@ -480,6 +480,18 @@
             State.persist();
             this.applyKitchenUISkin();
             this.showToast(`🎨 已切換內場皮膚：${names[nextSkin]}`);
+          } else if (act === 'cycledining') {
+            const order = ['classic', 'minimal', 'industrial', 'girly'];
+            const names = { classic: '🏮 經典暖木外場', minimal: '🌿 日系簡約外場', industrial: '⚙️ 復古工業外場', girly: '🎀 可愛甜美外場' };
+            const curIdx = order.indexOf(State.save.activeDiningScene || 'classic');
+            const nextScene = order[(curIdx + 1) % order.length];
+            if (nextScene !== 'classic') {
+              if (!Array.isArray(State.save.completedSets)) State.save.completedSets = [];
+              if (!State.save.completedSets.includes(nextScene)) State.save.completedSets.push(nextScene);
+            }
+            State.save.activeDiningScene = nextScene;
+            State.persist();
+            this.showToast(`🏠 已切換外場風格：${names[nextScene]}`);
           } else if (act === 'endnight') {
             devModal.classList.add('hidden');
             this.closeShopForNight();

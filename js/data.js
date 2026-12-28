@@ -336,7 +336,7 @@
       dishImg: './assets/food/dish_hakka_tangyuan.png',
       steps: [
         { role: 'aroma', name: '蒜末油蔥香', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
-        { role: 'main', name: '飽滿鹹湯圓鮮蝦', img: './assets/food/ing_shrimp.png', icon: '🍤', color: '#f5f0e1', cookedColor: '#e9dfc8', shape: 'chunk' },
+        { role: 'main', name: '客家鹹湯圓', img: './assets/food/ing_tangyuan.png', icon: '🍡', color: '#f5f0e1', cookedColor: '#e9dfc8', shape: 'chunk' },
         { role: 'sauce', name: '醬油米酒高湯', img: './assets/food/prop_soy_wine.png', icon: '🍶', color: '#6b3a1c', shape: 'sauce', isLiquid: true, liquidColor: '#a66b38' },
         { role: 'garnish', name: '翠綠茼蒿青菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', shape: 'leaf' }
       ],
@@ -356,7 +356,7 @@
       dishImg: './assets/food/dish_pork_knuckle_rice.png',
       steps: [
         { role: 'aroma', name: '老薑爆香', img: './assets/food/ing_ginger.png', icon: '🫚', color: '#e9c46a', shape: 'ginger' },
-        { role: 'main', name: '軟嫩滷豬腳肉', img: './assets/food/ing_beef.png', icon: '🍖', color: '#8f3026', cookedColor: '#5c2c1d', shape: 'chunk' },
+        { role: 'main', name: '軟嫩滷豬腳塊', img: './assets/food/ing_pork_knuckle.png', icon: '🍖', color: '#e6b89c', cookedColor: '#8b4513', shape: 'chunk' },
         { role: 'sauce', name: '古早滷汁米酒', img: './assets/food/prop_soy_wine.png', icon: '🍶', color: '#451a03', shape: 'sauce', isLiquid: true, liquidColor: '#692a10' },
         { role: 'garnish', name: '酸菜青江菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', shape: 'leaf' }
       ],
@@ -371,12 +371,12 @@
       unlockType: 'story',
       storyDay: 30,
       shortDesc: '金黃月見蛋・暖心沙茶炒麵',
-      tip: '蒜末爆香後淋入蛋液與沙茶醬，大火快炒出金黃月見香氣，撒一把翠綠青菜立刻起鍋！',
+      tip: '蒜末爆香後下泡麵麵餅與正宗沙茶醬大火快炒，撒翠綠空心菜再臥上金黃月見蛋立刻起鍋！',
       plateColor: '#f5efe6',
       dishImg: './assets/food/dish_fullmoon_noodles.png',
       steps: [
         { role: 'aroma', name: '蒜末爆香', img: './assets/food/ing_garlic.png', icon: '🧄', color: '#f5e1b9', shape: 'minced' },
-        { role: 'main', name: '金黃月見蛋液', img: './assets/food/ing_egg.png', icon: '🥚', color: '#facc15', cookedColor: '#eab308', shape: 'egg', isLiquid: true, liquidColor: '#fbbf24' },
+        { role: 'main', name: '泡麵麵餅', img: './assets/food/ing_noodles.png', icon: '🍜', color: '#eab308', cookedColor: '#b45309', shape: 'chunk' },
         { role: 'sauce', name: '正宗沙茶醬', img: './assets/food/prop_shacha.png', icon: '🫙', color: '#7a3f1d', shape: 'sauce', isLiquid: true, liquidColor: '#8d4820' },
         { role: 'garnish', name: '翠綠空心菜', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', shape: 'leaf' }
       ],
@@ -1204,7 +1204,7 @@
       id: 'minimal',
       name: '日系簡約內場 UI',
       icon: '🌿',
-      gemCost: 120,
+      gemCost: 38,
       thumb: './assets/thumb_kui_minimal.jpg',
       buffLabel: '燒焦速度 -8%',
       buff: { burnSlow: 0.08 },
@@ -1214,7 +1214,7 @@
       id: 'industrial',
       name: '復古工業內場 UI',
       icon: '⚙️',
-      gemCost: 168,
+      gemCost: 55,
       thumb: './assets/thumb_kui_industrial.jpg',
       buffLabel: '小費 +8%',
       buff: { tipBonus: 0.08 },
@@ -1224,7 +1224,7 @@
       id: 'girly',
       name: '可愛甜美內場 UI',
       icon: '🎀',
-      gemCost: 228,
+      gemCost: 78,
       thumb: './assets/thumb_kui_girly.jpg',
       buffLabel: '小費 +10%・耐心 +4s',
       buff: { tipBonus: 0.10, patienceBonus: 4 },
@@ -1244,7 +1244,7 @@
   // ===== 四分類具象化備料檯（依菜譜下料順序：爆香辛料 → 肉蛋海鮮 → 醬料 → 青菜配料） =====
   const INGREDIENT_CATEGORIES = [
     { id: 'aroma', label: '爆香辛料', icon: '🧄', bg: './assets/pantry_bg_aroma.jpg', sceneLabel: '老木砧板切料檯' },
-    { id: 'protein', label: '肉蛋海鮮', icon: '🥩', bg: './assets/pantry_bg_protein.jpg', sceneLabel: '碎冰保鮮備料檯' },
+    { id: 'protein', label: '肉蛋主料', icon: '🥩', bg: './assets/pantry_bg_protein.jpg', sceneLabel: '碎冰保鮮備料檯' },
     { id: 'sauce', label: '醬料', icon: '🫙', bg: './assets/pantry_bg_sauce.jpg', sceneLabel: '木質調味瓶架' },
     { id: 'veggie', label: '青菜配料', icon: '🥬', bg: './assets/pantry_bg_veggie.jpg', sceneLabel: '竹編農產菜籃檯' }
   ];
@@ -1270,6 +1270,9 @@
     { id: 'clams', name: '鮮蛤蜊', category: 'protein', img: './assets/food/ing_clams.png', icon: '🦪', color: '#9ca3af', cookedColor: '#cbd5e1', shape: 'clam' },
     { id: 'shrimp', name: '酥蝦球', category: 'protein', img: './assets/food/ing_shrimp.png', icon: '🍤', color: '#fb923c', cookedColor: '#ea580c', shape: 'chunk' },
     { id: 'squid', name: '酥龍珠', category: 'protein', img: './assets/food/ing_squid.png', icon: '🦑', color: '#d4a373', cookedColor: '#b45309', shape: 'chunk' },
+    { id: 'tangyuan', name: '客家湯圓', category: 'protein', img: './assets/food/ing_tangyuan.png', icon: '🍡', color: '#f5f0e1', cookedColor: '#e9dfc8', shape: 'chunk' },
+    { id: 'pork_knuckle', name: '滷豬腳塊', category: 'protein', img: './assets/food/ing_pork_knuckle.png', icon: '🍖', color: '#e6b89c', cookedColor: '#8b4513', shape: 'chunk' },
+    { id: 'noodles', name: '泡麵麵餅', category: 'protein', img: './assets/food/ing_noodles.png', icon: '🍜', color: '#eab308', cookedColor: '#b45309', shape: 'chunk' },
 
     // 青菜配料 (3) — 竹編農產菜籃檯
     { id: 'spinach', name: '空心菜', category: 'veggie', img: './assets/food/ing_spinach.png', icon: '🥬', color: '#2f9e44', cookedColor: '#1f7a34', shape: 'leaf' },
@@ -1345,15 +1348,15 @@
       storyNote: '厚切肉片逼出焦香油脂，大量青蔥快翻出令人難忘的脆嫩口感。'
     },
     story_hakka_tangyuan: {
-      requiredIngredients: ['garlic', 'shrimp', 'soy_wine', 'spinach'],
+      requiredIngredients: ['garlic', 'tangyuan', 'soy_wine', 'spinach'],
       storyNote: '陳老師與人氣明星安安兒時練舞唱歌後最愛一起吃的巷口老奶奶客家鹹湯圓，一口暖湯唱出青春回憶。'
     },
     story_pork_knuckle_rice: {
-      requiredIngredients: ['ginger', 'beef', 'soy_wine', 'spinach'],
+      requiredIngredients: ['ginger', 'pork_knuckle', 'soy_wine', 'spinach'],
       storyNote: '林校長與吳伯伯學生時代一起存錢才吃得到的月底學生餐廳豬腳飯，滷香裡藏著各自追夢的青春約定。'
     },
     story_fullmoon_noodles: {
-      requiredIngredients: ['garlic', 'egg', 'shacha', 'spinach'],
+      requiredIngredients: ['garlic', 'noodles', 'shacha', 'spinach'],
       storyNote: '健太老師與建築系大學生小晴在滿月夜暢談老屋與舊車站改造的暖心宵夜，一碗頂著圓潤月見蛋黃的台味炒泡麵，致敬所有被溫柔留下的老地方。'
     }
   };
