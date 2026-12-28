@@ -631,6 +631,12 @@ body.game-fullscreen #game-shell {
   padding: 3px 11px;
   border-radius: 999px;
 }
+.story-speaker.is-protag {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  border: 1px solid #fde68a;
+  color: #fffef2;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.3);
+}
 
 .story-text {
   font-size: 13.5px;
@@ -3929,14 +3935,14 @@ body.game-fullscreen #game-shell {
   transition: top 0.25s ease, bottom 0.25s ease;
 }
 .boss-coach.pos-top {
-  top: 258px !important;
+  top: 222px !important;
 }
 .boss-coach.pos-bottom {
   bottom: 146px;
 }
 .coach-portrait-wrap {
-  width: 86px !important;
-  height: 112px !important;
+  width: 56px !important;
+  height: 68px !important;
   background: none;
   border: none;
   border-radius: 0;
@@ -3944,8 +3950,8 @@ body.game-fullscreen #game-shell {
   overflow: visible;
   flex-shrink: 0;
   pointer-events: none;
-  margin-left: -4px;
-  margin-bottom: -4px;
+  margin-left: -2px;
+  margin-bottom: -2px;
 }
 .coach-portrait-wrap img {
   width: 100%;
@@ -3957,12 +3963,12 @@ body.game-fullscreen #game-shell {
 }
 .coach-bubble {
   flex: 1;
-  margin-bottom: 4px !important;
+  margin-bottom: 2px !important;
   background: linear-gradient(180deg, #fff9ec, #f3e0be);
-  border: 2.2px solid #b45309;
-  border-radius: 14px;
-  padding: 7px 10px 8px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+  border: 2px solid #b45309;
+  border-radius: 12px;
+  padding: 5px 9px;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
 }
 .coach-head {
@@ -3991,7 +3997,7 @@ body.game-fullscreen #game-shell {
   cursor: pointer;
 }
 .coach-text {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #3a1f0e;
   line-height: 1.38;
@@ -6137,6 +6143,8 @@ body.game-fullscreen #game-shell {
 .pantry-scene {
   position: relative;
   height: 104px;
+  display: flex;
+  align-items: stretch;
   border-radius: 10px;
   overflow: hidden;
   border: 2px solid #8a5c30;
@@ -6193,9 +6201,11 @@ body.game-fullscreen #game-shell {
 .pantry-props {
   position: relative;
   z-index: 2;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
   height: 100%;
-  padding: 12px 10px 4px;
+  padding: 12px 6px 4px;
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-end;
@@ -6221,20 +6231,18 @@ body.game-fullscreen #game-shell {
   flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: flex-start;
-  padding: 14px 10px 4px;
+  padding: 14px 6px 4px;
   gap: 6px;
 }
 
 .pantry-scroll-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
-  width: 22px;
-  height: 44px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(251, 191, 36, 0.72);
-  background: rgba(38, 20, 9, 0.78);
+  position: relative;
+  z-index: 4;
+  flex: 0 0 24px;
+  height: auto;
+  border-radius: 0;
+  border: none;
+  background: rgba(34, 18, 8, 0.72);
   color: #fde68a;
   font-size: 11px;
   font-weight: 900;
@@ -6242,17 +6250,21 @@ body.game-fullscreen #game-shell {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-  transition: transform 0.12s ease, background 0.15s ease;
+  pointer-events: auto;
+  transition: background 0.15s ease, opacity 0.15s ease;
 }
-.pantry-scroll-arrow.prev { left: 3px; }
-.pantry-scroll-arrow.next { right: 3px; }
-.pantry-scroll-arrow:active { transform: translateY(-50%) scale(0.92); }
-.pantry-scroll-arrow.has-rec-offscreen {
+.pantry-scroll-arrow.prev { border-right: 1px solid rgba(251, 191, 36, 0.35); }
+.pantry-scroll-arrow.next { border-left: 1px solid rgba(251, 191, 36, 0.35); }
+.pantry-scroll-arrow:disabled {
+  opacity: 0.24;
+  cursor: default;
+  pointer-events: auto;
+}
+.pantry-scroll-arrow:not(:disabled):active { background: rgba(120, 53, 15, 0.88); }
+.pantry-scroll-arrow.has-rec-offscreen:not(:disabled) {
   background: linear-gradient(180deg, #f59e0b, #b45309);
-  border-color: #fef08a;
   color: #fffef2;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.85);
+  box-shadow: inset 0 0 10px rgba(254, 240, 138, 0.65);
 }
 
 /* 無方框的具象化手繪道具按鈕（每個佔滿 1/3 視窗寬度） */
