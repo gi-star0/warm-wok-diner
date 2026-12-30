@@ -6920,7 +6920,7 @@ body.game-fullscreen #game-shell {
 .reward-vfx-layer {
   position: absolute;
   inset: 0;
-  z-index: 95;
+  z-index: 120;
   pointer-events: none;
   overflow: hidden;
 }
@@ -7336,6 +7336,76 @@ body.game-fullscreen #game-shell {
   border-radius: 999px;
   background: linear-gradient(90deg, #f59e0b, #fde68a);
   transition: width 0.16s linear;
+}
+
+/* 結算專屬經驗值進度條卡片 */
+.settle-exp-card {
+  background: linear-gradient(135deg, #3f2311 0%, #261409 100%);
+  border: 1.5px solid #d99b4e;
+  border-radius: 13px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  color: #fef3c7;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.settle-exp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.settle-lv-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.settle-lv-wrap b {
+  color: #fde047;
+  font-size: 14px;
+}
+.settle-exp-delta {
+  color: #6ee7b7;
+  font-size: 12px;
+  font-weight: 900;
+}
+.settle-lvup-badge {
+  display: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  color: #fffef2;
+  font-size: 10.5px;
+  font-weight: 900;
+  border: 1px solid #fef08a;
+}
+.settle-lvup-badge.show {
+  display: inline-block;
+  animation: vfxPillPop 0.55s ease;
+}
+.settle-exp-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 243, 220, 0.16);
+  border: 1px solid rgba(217, 155, 78, 0.45);
+  overflow: hidden;
+}
+.settle-exp-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fde047, #4ade80);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+}
+.settle-exp-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #fcd34d;
+  font-weight: 700;
 }
 
 .receipt-row.total.vfx-total-pop {
