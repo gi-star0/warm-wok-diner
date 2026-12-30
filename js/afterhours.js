@@ -994,8 +994,8 @@
         const metaMap = Data.VIP_STORY_META || {};
         const groups = [
           { day: 10, title: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', ids: ['star', 'teacher'] },
-          { day: 20, title: '🏮 第 20 天後續・分岔夢想與豬腳飯', ids: ['principal', 'wubo', 'kevin'] },
-          { day: 30, title: '🌕 第 30 天後續・滿月老站與月見炒麵', ids: ['xiaoqing', 'kenta', 'president'] }
+          { day: 20, title: '🏮 第 20 天後續・分岔夢想與豬腳飯', ids: ['wubo', 'kevin'] },
+          { day: 30, title: '🌕 第 30 天後續・滿月老站與月見炒麵', ids: ['xiaoqing', 'kenta'] }
         ];
         bodyHtml = groups.map((grp) => {
           const dayDone = State.isChapterCompleted(grp.day);
