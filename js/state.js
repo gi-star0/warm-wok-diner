@@ -78,6 +78,8 @@
       },
       bonusDay10Completed: false,
       unlockedVips: [],
+      vipVisits: {},
+      unlockedVipStories: {},
       exp: 0,
       level: 1,
       dailySpecialId: null,
@@ -181,6 +183,8 @@
       claimedLevelRewards: Array.isArray(parsed.claimedLevelRewards) ? parsed.claimedLevelRewards : [],
       completedChapters: Array.isArray(parsed.completedChapters) ? parsed.completedChapters : (parsed.bonusDay10Completed ? [10] : []),
       completedWorries: Array.isArray(parsed.completedWorries) ? parsed.completedWorries : [],
+      vipVisits: (parsed.vipVisits && typeof parsed.vipVisits === 'object') ? { ...parsed.vipVisits } : {},
+      unlockedVipStories: (parsed.unlockedVipStories && typeof parsed.unlockedVipStories === 'object') ? { ...parsed.unlockedVipStories } : {},
       inspirationShards: typeof parsed.inspirationShards === 'number' && !isNaN(parsed.inspirationShards) ? Math.max(0, Math.round(parsed.inspirationShards)) : 0,
       dailySpecialId: parsed.dailySpecialId || null,
       weeklyPinballCompletedWeeks: Array.isArray(parsed.weeklyPinballCompletedWeeks) ? parsed.weeklyPinballCompletedWeeks : [],
@@ -398,8 +402,12 @@
 
     // ===== 雙貨幣：鑽石 & 兌換 & 鑽石特區 =====
     addGems(amount) {
-      this.save.gems = Math.max(0, (this.save.gems || 0) + Math.round(amount));
+      const add = Math.round(amount || 0);
+      this.save.gems = Math.max(0, (this.save.gems || 0) + add);
       this.persist();
+      if (add > 0 && window.WokDiner.emitRewardVfx) {
+        window.WokDiner.emitRewardVfx({ type: 'gem', amount: add });
+      }
     }
 
     spendGems(amount) {
@@ -602,6 +610,9 @@
         }
       }
       this.persist();
+      if (window.WokDiner.emitRewardVfx) {
+        window.WokDiner.emitRewardVfx({ type: 'exp', amount: add, leveledUp, newLevel: lv });
+      }
       return { leveledUp, oldLevel, newLevel: lv, exp: curExp };
     }
 
@@ -1011,9 +1022,88 @@
       return true;
     }
 
-    addCash(amount) {
-      this.save.cash += Math.max(0, Math.round(amount));
+    // ===== 特別顧客專屬故事模式（金幣門票解鎖・僅限 8 位 VIP 顧客） =====
+    recordVipVisit(customerId) {
+      if (!customerId) return;
+      if (!this.save.vipVisits || typeof this.save.vipVisits !== 'object') this.save.vipVisits = {};
+      this.save.vipVisits[customerId] = (this.save.vipVisits[customerId] || 0) + 1;
       this.persist();
+    }
+
+    isVipMet(vipId) {
+      if (!vipId) return false;
+      const inPool = Array.isArray(this.save.unlockedVips) && this.save.unlockedVips.includes(vipId);
+      const visits = (this.save.vipVisits && this.save.vipVisits[vipId]) || 0;
+      return inPool || visits >= 1;
+    }
+
+    getVipStoryStatus(vipId) {
+      const Data = window.WokDiner.Data;
+      const raw = (Data.VIP_STORY_CHAPTERS && Data.VIP_STORY_CHAPTERS[vipId]) || [];
+      const unlockedList = (this.save.unlockedVipStories && Array.isArray(this.save.unlockedVipStories[vipId]))
+        ? this.save.unlockedVipStories[vipId]
+        : [];
+      const met = this.isVipMet(vipId);
+      const visits = (this.save.vipVisits && this.save.vipVisits[vipId]) || 0;
+      const chapters = raw.map((ch, idx) => {
+        const chNum = idx + 1;
+        const unlocked = unlockedList.includes(chNum);
+        const prevUnlocked = chNum === 1 ? true : unlockedList.includes(chNum - 1);
+        let lockedReason = '';
+        if (!met) lockedReason = '尚未結識這位特別顧客（推進故事夜解鎖）';
+        else if (!prevUnlocked) lockedReason = `請先解鎖第 ${chNum - 1} 章`;
+        return {
+          chNum,
+          title: ch.title,
+          cost: ch.cost,
+          lines: ch.lines,
+          unlocked,
+          canUnlock: !unlocked && met && prevUnlocked,
+          lockedReason
+        };
+      });
+      return { met, visits, chapters };
+    }
+
+    getStoryCollectionSummary() {
+      const Data = window.WokDiner.Data;
+      const map = Data.VIP_STORY_CHAPTERS || {};
+      let unlockedCount = 0;
+      let totalCount = 0;
+      Object.keys(map).forEach((vid) => {
+        const list = map[vid] || [];
+        totalCount += list.length;
+        const own = (this.save.unlockedVipStories && Array.isArray(this.save.unlockedVipStories[vid]))
+          ? this.save.unlockedVipStories[vid]
+          : [];
+        unlockedCount += own.length;
+      });
+      return { unlockedCount, totalCount, allCompleted: totalCount > 0 && unlockedCount >= totalCount };
+    }
+
+    unlockVipStoryChapter(vipId, chNum) {
+      const st = this.getVipStoryStatus(vipId);
+      const ch = st.chapters.find((c) => c.chNum === Number(chNum));
+      if (!ch || ch.unlocked || !ch.canUnlock) return { ok: false, reason: 'locked' };
+      if (!this.spendCash(ch.cost)) return { ok: false, reason: 'cash' };
+      if (!this.save.unlockedVipStories || typeof this.save.unlockedVipStories !== 'object') {
+        this.save.unlockedVipStories = {};
+      }
+      if (!Array.isArray(this.save.unlockedVipStories[vipId])) {
+        this.save.unlockedVipStories[vipId] = [];
+      }
+      this.save.unlockedVipStories[vipId].push(ch.chNum);
+      this.persist();
+      return { ok: true, chapter: ch };
+    }
+
+    addCash(amount) {
+      const add = Math.max(0, Math.round(amount || 0));
+      this.save.cash += add;
+      this.persist();
+      if (add > 0 && window.WokDiner.emitRewardVfx) {
+        window.WokDiner.emitRewardVfx({ type: 'cash', amount: add });
+      }
     }
 
     updateProtagonist(patch) {

@@ -71,6 +71,8 @@
       this._syncAudioSettings();
       this.applyKitchenUISkin();
       window.WokDiner.applyKitchenUISkin = () => this.applyKitchenUISkin();
+      window.WokDiner.emitRewardVfx = (payload) => this.emitRewardVfx(payload);
+      window.WokDiner.playStory = (lines, onDone, opts) => this.playStorySequence(lines, onDone, opts);
 
       window.addEventListener('resize', () => {
         this.wok.resize();
@@ -492,6 +494,19 @@
             State.save.activeDiningScene = nextScene;
             State.persist();
             this.showToast(`🏠 已切換外場風格：${names[nextScene]}`);
+          } else if (act === 'unlockvips') {
+            if (!Array.isArray(State.save.unlockedVips)) State.save.unlockedVips = [];
+            (window.WokDiner.Data.VIP_CUSTOMERS || []).forEach((v) => {
+              if (!State.save.unlockedVips.includes(v.id)) State.save.unlockedVips.push(v.id);
+              if (State.recordVipVisit) State.recordVipVisit(v.id);
+            });
+            State.persist();
+            this.showToast('🛠️ 已結識全部 8 位特別顧客，可至故事模式解鎖！');
+          } else if (act === 'storymode') {
+            devModal.classList.add('hidden');
+            this._showScreen('afterhours');
+            this.afterHours.openRoom(false);
+            this.afterHours.openModal('story_mode');
           } else if (act === 'endnight') {
             devModal.classList.add('hidden');
             this.closeShopForNight();
@@ -927,6 +942,122 @@
       this.currentScreen = name;
       document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
       document.getElementById(`screen-${name}`).classList.add('active');
+    }
+
+    emitRewardVfx(payload) {
+      if (!payload || !payload.amount || payload.amount <= 0) return;
+      const layer = document.getElementById('reward-vfx-layer');
+      const frame = document.getElementById('app-frame') || document.body;
+      if (!layer || !frame) return;
+      const fRect = frame.getBoundingClientRect();
+      if (fRect.width < 100) return;
+
+      const pickVisibleEl = (ids) => {
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.bottom > fRect.top && r.top < fRect.bottom) return el;
+        }
+        return null;
+      };
+
+      const startX = fRect.width * 0.5;
+      const startY = fRect.height * 0.54;
+      const type = payload.type;
+
+      const spawnFloatPill = (label, cls, x, y) => {
+        const pill = document.createElement('div');
+        pill.className = `vfx-float-pill ${cls}`;
+        pill.textContent = label;
+        pill.style.left = `${x}px`;
+        pill.style.top = `${y}px`;
+        layer.appendChild(pill);
+        const rm = () => { if (pill.parentNode) pill.parentNode.removeChild(pill); };
+        pill.addEventListener('animationend', rm, { once: true });
+        window.setTimeout(rm, 1500);
+      };
+
+      const popTarget = (el) => {
+        if (!el) return;
+        const box = el.closest('.hud-currency-pill, .cozy-currency-pill, .diorama-cash-pill') || el;
+        box.classList.remove('vfx-pill-pop');
+        void box.offsetWidth;
+        box.classList.add('vfx-pill-pop');
+        window.setTimeout(() => box.classList.remove('vfx-pill-pop'), 460);
+      };
+
+      if (type === 'cash' || type === 'gem') {
+        const isCash = type === 'cash';
+        const targetEl = pickVisibleEl(isCash
+          ? ['hud-cash', 'ah-cash', 'diorama-cash']
+          : ['hud-gems', 'ah-gems', 'diorama-gems']);
+        let tx = isCash ? fRect.width * 0.62 : fRect.width * 0.74;
+        let ty = 26;
+        if (targetEl) {
+          const tRect = targetEl.getBoundingClientRect();
+          tx = tRect.left - fRect.left + tRect.width / 2;
+          ty = tRect.top - fRect.top + tRect.height / 2;
+        }
+        const iconSrc = isCash ? './assets/ui_coin.png' : './assets/ui_gem.png';
+        const count = Math.min(7, Math.max(3, isCash ? Math.round(Math.log10(payload.amount + 10) * 2.2) : Math.min(6, payload.amount + 1)));
+        for (let i = 0; i < count; i++) {
+          const img = document.createElement('img');
+          img.src = iconSrc;
+          img.className = 'vfx-fly-icon';
+          img.alt = '';
+          const sx = startX + (Math.random() - 0.5) * 70;
+          const sy = startY + (Math.random() - 0.5) * 44;
+          const mx = (Math.random() - 0.5) * 90;
+          const my = -24 - Math.random() * 48;
+          img.style.left = `${sx}px`;
+          img.style.top = `${sy}px`;
+          img.style.setProperty('--mx', `${mx}px`);
+          img.style.setProperty('--my', `${my}px`);
+          img.style.setProperty('--tx', `${tx - sx}px`);
+          img.style.setProperty('--ty', `${ty - sy}px`);
+          img.style.animationDelay = `${i * 45}ms`;
+          layer.appendChild(img);
+          const rm = () => { if (img.parentNode) img.parentNode.removeChild(img); };
+          img.addEventListener('animationend', rm, { once: true });
+          window.setTimeout(rm, 1100 + i * 50);
+        }
+        spawnFloatPill(
+          isCash ? `+NT$ ${payload.amount.toLocaleString()}` : `+💎 ${payload.amount}`,
+          isCash ? 'is-cash' : 'is-gem',
+          startX + (isCash ? -28 : 28),
+          startY - (isCash ? 16 : 42)
+        );
+        window.setTimeout(() => popTarget(targetEl), 520);
+      } else if (type === 'exp') {
+        spawnFloatPill(`+${payload.amount} EXP`, 'is-exp', startX, startY - 68);
+        if (payload.leveledUp && payload.newLevel) {
+          const banner = document.createElement('div');
+          banner.className = 'vfx-levelup-banner';
+          banner.textContent = `🎉 LEVEL UP! LV.${payload.newLevel}`;
+          layer.appendChild(banner);
+          const rmB = () => { if (banner.parentNode) banner.parentNode.removeChild(banner); };
+          banner.addEventListener('animationend', rmB, { once: true });
+          window.setTimeout(rmB, 2250);
+
+          const icons = ['✨', '⭐', '🌟', '🎉', '✨', '⭐'];
+          for (let i = 0; i < 10; i++) {
+            const sp = document.createElement('span');
+            sp.className = 'vfx-spark';
+            sp.textContent = icons[i % icons.length];
+            sp.style.left = `${startX}px`;
+            sp.style.top = `${fRect.height * 0.25}px`;
+            const ang = (Math.PI * 2 * i) / 10;
+            const dist = 68 + Math.random() * 58;
+            sp.style.setProperty('--sx', `${Math.round(Math.cos(ang) * dist)}px`);
+            sp.style.setProperty('--sy', `${Math.round(Math.sin(ang) * dist)}px`);
+            layer.appendChild(sp);
+            const rmS = () => { if (sp.parentNode) sp.parentNode.removeChild(sp); };
+            sp.addEventListener('animationend', rmS, { once: true });
+            window.setTimeout(rmS, 1250);
+          }
+        }
+      }
     }
 
     showToast(msg) {

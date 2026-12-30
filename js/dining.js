@@ -586,6 +586,9 @@
     _finishEating(seat) {
       const State = window.WokDiner.State;
       const tier = seat.servedDish.visual.tier;
+      if (seat.customer && seat.customer.isVip && State.recordVipVisit) {
+        State.recordVipVisit(seat.customer.id);
+      }
       const triggered = State.recordRegularVisit(seat.customer.id, tier);
 
       if (triggered) {

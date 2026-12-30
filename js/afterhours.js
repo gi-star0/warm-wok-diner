@@ -74,6 +74,15 @@
         });
       }
 
+      const storiesBtn = document.getElementById('btn-room-stories');
+      if (storiesBtn) {
+        storiesBtn.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this.storyModeTab = 'vips';
+          this.openModal('story_mode');
+        });
+      }
+
       const pinballBtn = document.getElementById('btn-room-pinball');
       if (pinballBtn) {
         pinballBtn.addEventListener('click', () => {
@@ -650,6 +659,11 @@
       if (wBtn) wBtn.classList.toggle('hidden', State.getPendingWorry() === null);
       const passBadge = document.getElementById('badge-pass');
       if (passBadge) passBadge.classList.toggle('hidden', !(State.hasUnclaimedLevelRewards && State.hasUnclaimedLevelRewards()));
+      const storiesBadge = document.getElementById('badge-stories');
+      if (storiesBadge && State.getStoryCollectionSummary) {
+        const sum = State.getStoryCollectionSummary();
+        storiesBadge.textContent = `${sum.unlockedCount}/${sum.totalCount}`;
+      }
     }
 
     // ==================== 深夜顧客「煩惱聊天」彈窗（贈送靈感碎片） ====================
@@ -944,7 +958,157 @@
       } else if (kind === 'shop') {
         titleEl.textContent = '🏮 小店模型・店面與採買';
         this._renderShop(container);
+      } else if (kind === 'story_mode') {
+        titleEl.textContent = '📖 特別顧客故事模式';
+        this._renderStoryMode(container);
       }
+    }
+
+    _renderStoryMode(el) {
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      if (!this.storyModeTab) this.storyModeTab = 'vips';
+      const sum = State.getStoryCollectionSummary();
+      const pct = sum.totalCount > 0 ? Math.round((sum.unlockedCount / sum.totalCount) * 100) : 0;
+
+      const tabsHtml = `
+        <div class="ah-subtabs" style="margin-bottom:8px;">
+          <button type="button" class="ah-subtab ${this.storyModeTab === 'vips' ? 'active' : ''}" data-smtab="vips">🎭 特別顧客故事 (${sum.unlockedCount}/${sum.totalCount})</button>
+          <button type="button" class="ah-subtab ${this.storyModeTab === 'main' ? 'active' : ''}" data-smtab="main">🏮 主線故事夜回顧</button>
+        </div>
+      `;
+
+      let bodyHtml = '';
+      if (this.storyModeTab === 'vips') {
+        const vipList = (Data.VIP_CUSTOMERS || []).filter((v) => Data.VIP_STORY_CHAPTERS && Data.VIP_STORY_CHAPTERS[v.id]);
+        bodyHtml = vipList.map((v) => {
+          const st = State.getVipStoryStatus(v.id);
+          const chRows = st.chapters.map((ch) => {
+            if (ch.unlocked) {
+              return `
+                <div class="story-ch-row">
+                  <div class="story-ch-meta">
+                    <strong>第 ${ch.chNum} 章・${ch.title}</strong>
+                    <small style="color:#15803d;">✅ 已解鎖・隨時可重溫</small>
+                  </div>
+                  <button type="button" class="story-ch-btn is-replay" data-sm-replay="${v.id}:${ch.chNum}">▶ 重溫本章</button>
+                </div>
+              `;
+            }
+            const afford = State.save.cash >= ch.cost;
+            const disabled = !ch.canUnlock || !afford;
+            const sub = ch.canUnlock
+              ? (afford ? '使用金幣門票即可解鎖本章暖心對話' : `金幣不足（尚缺 NT$ ${(ch.cost - State.save.cash).toLocaleString()}）`)
+              : ch.lockedReason;
+            return `
+              <div class="story-ch-row">
+                <div class="story-ch-meta">
+                  <strong>第 ${ch.chNum} 章・${ch.title}</strong>
+                  <small>${sub}</small>
+                </div>
+                <button type="button" class="story-ch-btn" data-sm-unlock="${v.id}:${ch.chNum}" ${disabled ? 'disabled' : ''}>🪙 NT$ ${ch.cost.toLocaleString()}</button>
+              </div>
+            `;
+          }).join('');
+          return `
+            <div class="story-vip-card">
+              <div class="story-vip-head">
+                <img src="${v.sprite}" alt="${v.name}">
+                <div style="flex:1;min-width:0;">
+                  <h4>${v.name} <small style="font-size:10.5px;color:#9a3412;font-weight:700;">${st.met ? `已結識${st.visits > 0 ? `・來訪 ${st.visits} 次` : ''}` : '尚未結識'}</small></h4>
+                  <p>${v.title}</p>
+                </div>
+              </div>
+              ${chRows}
+            </div>
+          `;
+        }).join('');
+      } else {
+        const done = Array.isArray(State.save.completedChapters) ? State.save.completedChapters : [];
+        const nights = [10, 20, 30].filter((n) => Data.CHAPTER_STORIES && Data.CHAPTER_STORIES[n]);
+        bodyHtml = nights.map((n) => {
+          const ch = Data.CHAPTER_STORIES[n];
+          const isDone = done.includes(n) || (n === 10 && State.save.bonusDay10Completed);
+          return `
+            <div class="story-vip-card">
+              <div class="story-ch-row" style="margin-top:0;">
+                <div class="story-ch-meta">
+                  <strong>${ch.title}</strong>
+                  <small>${isDone ? '已完成・可重溫開場與結尾完整劇情' : `營業至第 ${n} 天自動解鎖`}</small>
+                </div>
+                <button type="button" class="story-ch-btn is-replay" data-sm-main="${n}" ${isDone ? '' : 'disabled'}>${isDone ? '▶ 重溫' : '未解鎖 🔒'}</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      el.innerHTML = `
+        <div class="story-mode-head">
+          <div class="story-mode-head-top">
+            <span>📖 特別顧客故事收藏：${sum.unlockedCount} / ${sum.totalCount} 章</span>
+            <span>🪙 NT$ ${State.save.cash.toLocaleString()}</span>
+          </div>
+          <div class="story-mode-bar"><div class="story-mode-fill" style="width:${pct}%"></div></div>
+          ${sum.allCompleted ? '<div class="story-all-done-banner">🏆 全特別顧客故事已圓滿收藏・剩餘金幣就是小店最驕傲的老本！</div>' : ''}
+        </div>
+        ${tabsHtml}
+        ${bodyHtml}
+      `;
+
+      el.querySelectorAll('[data-smtab]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+          this.storyModeTab = b.dataset.smtab;
+          this._renderStoryMode(el);
+        });
+      });
+
+      el.querySelectorAll('[data-sm-unlock]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [vid, chStr] = b.dataset.smUnlock.split(':');
+          const res = State.unlockVipStoryChapter(vid, Number(chStr));
+          if (res && res.ok && res.chapter) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+            this.refreshRoomHud();
+            this._renderStoryMode(el);
+            if (window.WokDiner.playStory) {
+              window.WokDiner.playStory(res.chapter.lines, () => {
+                this.refreshRoomHud();
+                this._renderStoryMode(el);
+              }, { finishLabel: '收進故事集 ▶' });
+            }
+          }
+        });
+      });
+
+      el.querySelectorAll('[data-sm-replay]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [vid, chStr] = b.dataset.smReplay.split(':');
+          const st = State.getVipStoryStatus(vid);
+          const ch = st.chapters.find((c) => c.chNum === Number(chStr));
+          if (ch && window.WokDiner.playStory) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            window.WokDiner.playStory(ch.lines, () => {
+              this._renderStoryMode(el);
+            }, { finishLabel: '回到故事模式 ▶' });
+          }
+        });
+      });
+
+      el.querySelectorAll('[data-sm-main]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const n = Number(b.dataset.smMain);
+          const ch = Data.CHAPTER_STORIES && Data.CHAPTER_STORIES[n];
+          if (ch && window.WokDiner.playStory) {
+            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+            const fullLines = [...(ch.intro || []), ...(ch.outro || [])];
+            window.WokDiner.playStory(fullLines, () => {
+              this._renderStoryMode(el);
+            }, { finishLabel: '回到故事模式 ▶' });
+          }
+        });
+      });
     }
 
     _renderDockKitchen(el) {
@@ -1345,7 +1509,7 @@
           ${ev.eventBonusEarned > 0 ? `<div class="receipt-row" style="color:#b45309;"><span>特殊夜晚獎勵（${ev.eventName}）</span><span>NT$ ${ev.eventBonusEarned}</span></div>` : ''}
           ${ev.expEarned > 0 ? `<div class="receipt-row" style="color:#0f766e;"><span>經驗值成長</span><span>+${ev.expEarned} EXP${ev.levelUpTo ? `（🎉 升至 LV.${ev.levelUpTo}！）` : ''}</span></div>` : ''}
           ${ev.lostCount > 0 ? `<div class="receipt-row" style="color:#b91c1c;"><span>超時／送錯餐離開</span><span>${ev.lostCount} 位</span></div>` : ''}
-          <div class="receipt-row total"><span>今晚總收入</span><span>NT$ ${total + (ev.eventBonusEarned || 0)}</span></div>
+          <div class="receipt-row total vfx-total-pop"><span>今晚總收入</span><span id="settle-total-num">NT$ 0</span></div>
         </div>
         ${feedbackBanner}
         <div class="notebook-paper">
@@ -1353,6 +1517,25 @@
           ${dishesHtml}
         </div>
       `;
+
+      // 今晚總收入滾動數字特效
+      const targetTotal = total + (ev.eventBonusEarned || 0);
+      const totalEl = el.querySelector('#settle-total-num');
+      if (totalEl) {
+        if (targetTotal <= 0) {
+          totalEl.textContent = 'NT$ 0';
+        } else {
+          const startTs = performance.now();
+          const dur = 680;
+          const stepNum = (nowTs) => {
+            const p = Math.min(1, (nowTs - startTs) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            totalEl.textContent = `NT$ ${Math.round(targetTotal * eased).toLocaleString()}`;
+            if (p < 1) requestAnimationFrame(stepNum);
+          };
+          requestAnimationFrame(stepNum);
+        }
+      }
 
       const pbGo = el.querySelector('#btn-settle-pinball');
       if (pbGo) {
