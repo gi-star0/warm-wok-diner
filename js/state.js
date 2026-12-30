@@ -99,7 +99,8 @@
         hairStyle: 'classic',
         hairColor: '#543522',
         top: 'classic',
-        accessory: 'classic'
+        accessory: 'classic',
+        expression: 'classic'
       },
       audio: {
         sfxMuted: false,
@@ -207,6 +208,7 @@
     if (!['#543522', '#1c1917', '#9a3412'].includes(p.hairColor)) p.hairColor = '#543522';
     if (!unlockedProtagTops.includes(p.top)) p.top = 'classic';
     if (!['classic', 'cap', 'towel'].includes(p.accessory)) p.accessory = 'classic';
+    if (!['classic', 'happy', 'effort', 'sad'].includes(p.expression)) p.expression = 'classic';
 
     if (!['akai_classic', 'akai_khaki', 'akai_school'].includes(merged.equippedOutfits.akai)) {
       merged.equippedOutfits.akai = 'akai_classic';
@@ -256,6 +258,11 @@
         eventBonusEarned: 0,
         perfectCount: 0,
         eventName: '',
+        startLevel: (this.save && this.save.level) || 1,
+        startExp: (this.save && this.save.exp) || 0,
+        expEarned: 0,
+        levelUpTo: null,
+        settlementAnimPlayed: false,
         dishesCooked: [],
         newFeedbacks: []
       };
@@ -263,6 +270,8 @@
 
     resetEveningStats() {
       this.evening = this.createEveningStats();
+      this.evening.startLevel = this.save.level || 1;
+      this.evening.startExp = this.save.exp || 0;
       if (this.save.quests.dailyNight !== this.save.night) {
         this.save.quests.dailyNight = this.save.night;
         this.save.quests.dailyClaimed = [];
@@ -411,9 +420,6 @@
       const add = Math.round(amount || 0);
       this.save.gems = Math.max(0, (this.save.gems || 0) + add);
       this.persist();
-      if (add > 0 && window.WokDiner.emitRewardVfx) {
-        window.WokDiner.emitRewardVfx({ type: 'gem', amount: add });
-      }
     }
 
     spendGems(amount) {
@@ -611,14 +617,8 @@
       const leveledUp = lv > oldLevel;
       if (leveledUp) {
         this.evening.levelUpTo = lv;
-        if (window.WokDiner.Audio && window.WokDiner.Audio.levelUpCue) {
-          window.WokDiner.Audio.levelUpCue();
-        }
       }
       this.persist();
-      if (window.WokDiner.emitRewardVfx) {
-        window.WokDiner.emitRewardVfx({ type: 'exp', amount: add, leveledUp, newLevel: lv });
-      }
       return { leveledUp, oldLevel, newLevel: lv, exp: curExp };
     }
 
@@ -1132,9 +1132,6 @@
       const add = Math.max(0, Math.round(amount || 0));
       this.save.cash += add;
       this.persist();
-      if (add > 0 && window.WokDiner.emitRewardVfx) {
-        window.WokDiner.emitRewardVfx({ type: 'cash', amount: add });
-      }
     }
 
     updateProtagonist(patch) {

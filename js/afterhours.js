@@ -181,6 +181,13 @@
 
     // ==================== 房間主循環 ====================
     openRoom(showSettlementFirst) {
+      const ev = window.WokDiner.State.evening || {};
+      this.roomMoodOverride = null;
+      if (showSettlementFirst && ev.servedCount > 0) {
+        if ((ev.lostCount || 0) > 0) this.roomMoodOverride = 'sad';
+        else if ((ev.perfectCount || 0) >= 2) this.roomMoodOverride = 'happy';
+        else this.roomMoodOverride = 'effort';
+      }
       this.refreshRoomHud();
       this._startRoomLoop();
       if (showSettlementFirst) {
@@ -900,10 +907,14 @@
         ctx.fillStyle = lampGlow;
         ctx.fillRect(0, 0, w, h);
 
-        // 女店長站在休息室右下角（恰好落在底部暖木快捷列上方，不阻擋任何物件點擊）
-        const cfg = window.WokDiner.State.save.protagonist;
+        // 女店長站在休息室右下角（若玩家未指定固定表情，會依今晚營業表現展現開心／難過／經典神情）
+        const saveCfg = window.WokDiner.State.save.protagonist || {};
+        let roomCfg = saveCfg;
+        if ((!saveCfg.expression || saveCfg.expression === 'classic') && this.roomMoodOverride) {
+          roomCfg = { ...saveCfg, expression: this.roomMoodOverride };
+        }
         const scale = Math.min(w / 355, 1.15);
-        window.WokDiner.Characters.drawProtagonist(ctx, w * 0.81, h * 0.905, scale, cfg, t);
+        window.WokDiner.Characters.drawProtagonist(ctx, w * 0.81, h * 0.905, scale, roomCfg, t);
 
         // 溫暖浮塵微光
         ctx.fillStyle = 'rgba(255, 224, 160, 0.38)';
@@ -1528,15 +1539,20 @@
         mismatched: '🧪 暗黑實驗菜・客人嚇一跳'
       };
 
+      // 依菜品彙整出餐次數，避免後期帳單太長
       let dishesHtml = '';
-      if (ev.dishesCooked.length === 0) {
+      if (!ev.dishesCooked || ev.dishesCooked.length === 0) {
         dishesHtml = '<p style="font-size:13px;color:#785337;">今晚早早歇息，爐火還沒開呢。</p>';
       } else {
-        dishesHtml = ev.dishesCooked.map((d) => {
-          const r = Data.getRecipe(d.recipeId);
+        const countMap = new Map();
+        ev.dishesCooked.forEach((d) => {
+          countMap.set(d.recipeId, (countMap.get(d.recipeId) || 0) + 1);
+        });
+        dishesHtml = Array.from(countMap.entries()).map(([rid, cnt]) => {
+          const r = Data.getRecipe(rid);
           return `<div class="receipt-row">
-            <span>${r ? r.name : d.recipeId}（${d.customerName}）</span>
-            <span style="font-size:12px;color:#7c2d12;">${tierText[d.tier] || ''}</span>
+            <span>${r ? r.name : rid}</span>
+            <span style="font-size:12.5px;font-weight:800;color:#7c2d12;">× ${cnt} 次</span>
           </div>`;
         }).join('');
       }
@@ -1569,6 +1585,15 @@
         `;
       }
 
+      const startLv = ev.startLevel || State.save.level || 1;
+      const startExp = typeof ev.startExp === 'number' ? ev.startExp : (State.save.exp || 0);
+      const endLv = State.save.level || 1;
+      const endExp = State.save.exp || 0;
+      const needStart = State.expForLevel ? State.expForLevel(startLv) : 40;
+      const needEnd = State.expForLevel ? State.expForLevel(endLv) : 40;
+      const targetTotal = total + (ev.eventBonusEarned || 0);
+      const shouldAnimate = !ev.settlementAnimPlayed;
+
       el.innerHTML = `
         ${pinballBanner}
         <div class="notebook-paper">
@@ -1579,33 +1604,102 @@
           <div class="receipt-row"><span>料理基本餐費</span><span>NT$ ${ev.baseEarned}</span></div>
           <div class="receipt-row"><span>客人稱讚小費</span><span>NT$ ${ev.tipsEarned}</span></div>
           ${ev.eventBonusEarned > 0 ? `<div class="receipt-row" style="color:#b45309;"><span>特殊夜晚獎勵（${ev.eventName}）</span><span>NT$ ${ev.eventBonusEarned}</span></div>` : ''}
-          ${ev.expEarned > 0 ? `<div class="receipt-row" style="color:#0f766e;"><span>經驗值成長</span><span>+${ev.expEarned} EXP${ev.levelUpTo ? `（🎉 升至 LV.${ev.levelUpTo}！）` : ''}</span></div>` : ''}
           ${ev.lostCount > 0 ? `<div class="receipt-row" style="color:#b91c1c;"><span>超時／送錯餐離開</span><span>${ev.lostCount} 位</span></div>` : ''}
-          <div class="receipt-row total vfx-total-pop"><span>今晚總收入</span><span id="settle-total-num">NT$ 0</span></div>
+          <div class="receipt-row total vfx-total-pop"><span>今晚總收入</span><span id="settle-total-num">NT$ ${shouldAnimate ? '0' : targetTotal.toLocaleString()}</span></div>
         </div>
+
+        <div class="settle-exp-card">
+          <div class="settle-exp-top">
+            <span class="settle-lv-wrap">👩‍🍳 主理人 <b id="settle-lv-num">LV.${shouldAnimate ? startLv : endLv}</b> <span id="settle-lvup-badge" class="settle-lvup-badge ${(!shouldAnimate && endLv > startLv) ? 'show' : ''}">🎉 升級！</span></span>
+            <span class="settle-exp-delta">+${ev.expEarned || 0} EXP</span>
+          </div>
+          <div class="settle-exp-track">
+            <div id="settle-exp-fill" class="settle-exp-fill" style="width:${Math.min(100, ((shouldAnimate ? startExp : endExp) / Math.max(1, shouldAnimate ? needStart : needEnd)) * 100).toFixed(1)}%"></div>
+          </div>
+          <div class="settle-exp-foot">
+            <span id="settle-exp-text">EXP ${shouldAnimate ? startExp : endExp} / ${shouldAnimate ? needStart : needEnd}</span>
+          </div>
+        </div>
+
         ${feedbackBanner}
         <div class="notebook-paper">
-          <div class="nb-heading"><span>🔥 今晚炒出的每一盤菜</span></div>
+          <div class="nb-heading">
+            <span>🔥 今晚料理出餐統計</span>
+            <span style="font-size:12px;font-weight:400;">共 ${ev.dishesCooked.length} 盤</span>
+          </div>
           ${dishesHtml}
         </div>
       `;
 
-      // 今晚總收入滾動數字特效
-      const targetTotal = total + (ev.eventBonusEarned || 0);
-      const totalEl = el.querySelector('#settle-total-num');
-      if (totalEl) {
-        if (targetTotal <= 0) {
-          totalEl.textContent = 'NT$ 0';
-        } else {
-          const startTs = performance.now();
-          const dur = 680;
-          const stepNum = (nowTs) => {
-            const p = Math.min(1, (nowTs - startTs) / dur);
-            const eased = 1 - Math.pow(1 - p, 3);
-            totalEl.textContent = `NT$ ${Math.round(targetTotal * eased).toLocaleString()}`;
-            if (p < 1) requestAnimationFrame(stepNum);
+      // 結算專屬動畫：金幣增加特效＋總收入數字滾動＋經驗值進度條推進與升級慶祝
+      if (shouldAnimate) {
+        ev.settlementAnimPlayed = true;
+        const totalEl = el.querySelector('#settle-total-num');
+        if (totalEl) {
+          if (targetTotal <= 0) {
+            totalEl.textContent = 'NT$ 0';
+          } else {
+            if (window.WokDiner.emitRewardVfx) {
+              window.WokDiner.emitRewardVfx({ type: 'cash', amount: targetTotal });
+            }
+            const startTs = performance.now();
+            const dur = 760;
+            const stepNum = (nowTs) => {
+              const p = Math.min(1, (nowTs - startTs) / dur);
+              const eased = 1 - Math.pow(1 - p, 3);
+              totalEl.textContent = `NT$ ${Math.round(targetTotal * eased).toLocaleString()}`;
+              if (p < 1) requestAnimationFrame(stepNum);
+            };
+            requestAnimationFrame(stepNum);
+          }
+        }
+
+        const fillEl = el.querySelector('#settle-exp-fill');
+        const lvEl = el.querySelector('#settle-lv-num');
+        const txtEl = el.querySelector('#settle-exp-text');
+        const badgeEl = el.querySelector('#settle-lvup-badge');
+        if (fillEl && lvEl && txtEl && (ev.expEarned || 0) > 0) {
+          let curLv = startLv;
+          let curExp = startExp;
+          let remaining = ev.expEarned || 0;
+          const stepNext = () => {
+            const need = State.expForLevel ? State.expForLevel(curLv) : 40;
+            const toLevelUp = need - curExp;
+            if (remaining >= toLevelUp && curLv < 99) {
+              fillEl.style.transition = 'width 0.55s cubic-bezier(0.22, 0.9, 0.3, 1)';
+              fillEl.style.width = '100%';
+              txtEl.textContent = `EXP ${need} / ${need}`;
+              remaining -= toLevelUp;
+              window.setTimeout(() => {
+                curLv += 1;
+                curExp = 0;
+                lvEl.textContent = `LV.${curLv}`;
+                if (badgeEl) {
+                  badgeEl.classList.remove('show');
+                  void badgeEl.offsetWidth;
+                  badgeEl.classList.add('show');
+                }
+                if (window.WokDiner.Audio && window.WokDiner.Audio.levelUpCue) {
+                  window.WokDiner.Audio.levelUpCue();
+                }
+                if (window.WokDiner.emitRewardVfx) {
+                  window.WokDiner.emitRewardVfx({ type: 'settlement_levelup', newLevel: curLv });
+                }
+                fillEl.style.transition = 'none';
+                fillEl.style.width = '0%';
+                const nextNeed = State.expForLevel ? State.expForLevel(curLv) : 40;
+                txtEl.textContent = `EXP 0 / ${nextNeed}`;
+                void fillEl.offsetWidth;
+                window.setTimeout(stepNext, 140);
+              }, 580);
+            } else {
+              curExp = Math.min(need, curExp + remaining);
+              fillEl.style.transition = 'width 0.65s cubic-bezier(0.22, 0.9, 0.3, 1)';
+              fillEl.style.width = `${Math.min(100, (curExp / Math.max(1, need)) * 100).toFixed(1)}%`;
+              txtEl.textContent = `EXP ${Math.round(curExp)} / ${need}`;
+            }
           };
-          requestAnimationFrame(stepNum);
+          window.setTimeout(stepNext, 320);
         }
       }
 
@@ -2131,7 +2225,8 @@
           { id: 'hairStyle', label: '髮型' },
           { id: 'hairColor', label: '髮色' },
           { id: 'top', label: '服裝' },
-          { id: 'accessory', label: '配件' }
+          { id: 'accessory', label: '配件' },
+          { id: 'expression', label: '表情' }
         ];
         if (!cats.some((c) => c.id === this.mirrorCat)) this.mirrorCat = 'hairStyle';
 
@@ -2168,10 +2263,14 @@
           optsHtml = cust.accessories.map((item) =>
             `<button class="mopt-pill ${p.accessory === item.id ? 'active' : ''}" data-set-p="accessory:${item.id}">${item.name}</button>`
           ).join('');
+        } else if (this.mirrorCat === 'expression') {
+          optsHtml = (cust.expressions || []).map((item) =>
+            `<button class="mopt-pill ${(p.expression || 'classic') === item.id ? 'active' : ''}" data-set-p="expression:${item.id}">${item.name}</button>`
+          ).join('');
         }
 
         body.innerHTML = `
-          <div class="mirror-cat-tabs" style="grid-template-columns:repeat(4,1fr);">${catTabsHtml}</div>
+          <div class="mirror-cat-tabs" style="grid-template-columns:repeat(5,1fr);">${catTabsHtml}</div>
           <div class="mirror-options-grid">${optsHtml}</div>
         `;
 

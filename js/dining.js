@@ -729,16 +729,6 @@
         life: 1.8
       });
 
-      if (expRes && expRes.leveledUp) {
-        this.floatingTexts.push({
-          x: this.w * 0.5,
-          y: this.h * 0.34,
-          text: `🎉 主理人升至 LV.${expRes.newLevel}！`,
-          color: '#fde047',
-          life: 2.8
-        });
-      }
-
       if (outcome.streakGemBonus > 0) {
         this.floatingTexts.push({
           x: sx,

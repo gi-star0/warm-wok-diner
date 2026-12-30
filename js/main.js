@@ -835,7 +835,9 @@
       speakerEl.classList.toggle('is-protag', isProtagLine);
       document.getElementById('story-text').textContent = line.text || '';
       const img = document.getElementById('story-portrait');
-      const resolvedSprite = line.sprite === 'PROTAGONIST' ? this._getCoachPortraitSrc() : line.sprite;
+      const resolvedSprite = line.sprite === 'PROTAGONIST'
+        ? this._getCoachPortraitSrc(line.expr || this._inferProtagExpr(line.text))
+        : line.sprite;
       if (resolvedSprite) {
         img.src = resolvedSprite;
         img.style.visibility = 'visible';
@@ -970,7 +972,7 @@
     emitRewardVfx(payload) {
       if (!payload || !payload.amount || payload.amount <= 0) return;
       const layer = document.getElementById('reward-vfx-layer');
-      const frame = document.getElementById('app-frame') || document.body;
+      const frame = document.getElementById('game-shell') || document.body;
       if (!layer || !frame) return;
       const fRect = frame.getBoundingClientRect();
       if (fRect.width < 100) return;
@@ -1052,33 +1054,30 @@
           startY - (isCash ? 16 : 42)
         );
         window.setTimeout(() => popTarget(targetEl), 520);
-      } else if (type === 'exp') {
-        spawnFloatPill(`+${payload.amount} EXP`, 'is-exp', startX, startY - 68);
-        if (payload.leveledUp && payload.newLevel) {
-          const banner = document.createElement('div');
-          banner.className = 'vfx-levelup-banner';
-          banner.textContent = `🎉 LEVEL UP! LV.${payload.newLevel}`;
-          layer.appendChild(banner);
-          const rmB = () => { if (banner.parentNode) banner.parentNode.removeChild(banner); };
-          banner.addEventListener('animationend', rmB, { once: true });
-          window.setTimeout(rmB, 2250);
+      } else if (type === 'settlement_levelup' && payload.newLevel) {
+        const banner = document.createElement('div');
+        banner.className = 'vfx-levelup-banner';
+        banner.textContent = `🎉 LEVEL UP! LV.${payload.newLevel}`;
+        layer.appendChild(banner);
+        const rmB = () => { if (banner.parentNode) banner.parentNode.removeChild(banner); };
+        banner.addEventListener('animationend', rmB, { once: true });
+        window.setTimeout(rmB, 2250);
 
-          const icons = ['✨', '⭐', '🌟', '🎉', '✨', '⭐'];
-          for (let i = 0; i < 10; i++) {
-            const sp = document.createElement('span');
-            sp.className = 'vfx-spark';
-            sp.textContent = icons[i % icons.length];
-            sp.style.left = `${startX}px`;
-            sp.style.top = `${fRect.height * 0.25}px`;
-            const ang = (Math.PI * 2 * i) / 10;
-            const dist = 68 + Math.random() * 58;
-            sp.style.setProperty('--sx', `${Math.round(Math.cos(ang) * dist)}px`);
-            sp.style.setProperty('--sy', `${Math.round(Math.sin(ang) * dist)}px`);
-            layer.appendChild(sp);
-            const rmS = () => { if (sp.parentNode) sp.parentNode.removeChild(sp); };
-            sp.addEventListener('animationend', rmS, { once: true });
-            window.setTimeout(rmS, 1250);
-          }
+        const icons = ['✨', '⭐', '🌟', '🎉', '✨', '⭐'];
+        for (let i = 0; i < 10; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'vfx-spark';
+          sp.textContent = icons[i % icons.length];
+          sp.style.left = `${startX}px`;
+          sp.style.top = `${fRect.height * 0.25}px`;
+          const ang = (Math.PI * 2 * i) / 10;
+          const dist = 68 + Math.random() * 58;
+          sp.style.setProperty('--sx', `${Math.round(Math.cos(ang) * dist)}px`);
+          sp.style.setProperty('--sy', `${Math.round(Math.sin(ang) * dist)}px`);
+          layer.appendChild(sp);
+          const rmS = () => { if (sp.parentNode) sp.parentNode.removeChild(sp); };
+          sp.addEventListener('animationend', rmS, { once: true });
+          window.setTimeout(rmS, 1250);
         }
       }
     }
@@ -1675,9 +1674,24 @@
       });
     }
 
-    _getCoachPortraitSrc() {
+    _inferProtagExpr(text) {
+      if (!text) return 'classic';
+      if (/難過|抱歉|對不起|遺憾|擔心|哭|眼淚|焦/.test(text)) return 'sad';
+      if (/加油|開火|決心|馬上|努力|衝|一定會/.test(text)) return 'effort';
+      if (/開心|幸運|謝謝|太棒|耶|慶祝|歡迎|哈哈|喜歡/.test(text)) return 'happy';
+      return 'classic';
+    }
+
+    _getCoachPortraitSrc(exprOpt) {
       const p = window.WokDiner.State.save.protagonist || {};
       const cust = window.WokDiner.Data.PROTAGONIST_CUSTOMIZATION || {};
+      const desiredExpr = (exprOpt && ['happy', 'effort', 'sad'].includes(exprOpt))
+        ? exprOpt
+        : (p.expression && ['happy', 'effort', 'sad'].includes(p.expression) ? p.expression : null);
+      if (desiredExpr && exprOpt !== 'classic') {
+        const ex = (cust.expressions || []).find((x) => x.id === desiredExpr);
+        if (ex && ex.sprite) return ex.sprite;
+      }
       if (p.top && p.top.startsWith('set_')) {
         const t = (cust.tops || []).find((x) => x.id === p.top);
         if (t && t.femaleFullSprite) return t.femaleFullSprite;
@@ -1713,7 +1727,18 @@
       }
 
       const portrait = document.getElementById('coach-portrait');
-      const src = this._getCoachPortraitSrc();
+      let coachExpr = null;
+      if (this.coachCelebrateUntil > 0) {
+        coachExpr = 'happy';
+      } else if (this.wok.activeOrder && this.wok.stepIndex >= 4) {
+        const psCheck = this.wok.getProgressState();
+        if (psCheck && psCheck.overcooked) coachExpr = 'sad';
+        else if (psCheck && psCheck.inPerfect) coachExpr = 'happy';
+        else coachExpr = 'effort';
+      } else if (this.wok.activeOrder) {
+        coachExpr = 'effort';
+      }
+      const src = this._getCoachPortraitSrc(coachExpr);
       if (portrait && portrait.getAttribute('src') !== src) portrait.src = src;
 
       const stepEl = document.getElementById('coach-step-badge');

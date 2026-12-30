@@ -8,6 +8,9 @@
     './assets/char_protag_female_short_hair.png',
     './assets/char_protag_female_curl.png',
     './assets/char_protag_female_curl_hair.png',
+    './assets/char_protag_female_happy.png',
+    './assets/char_protag_female_effort.png',
+    './assets/char_protag_female_sad.png',
     './assets/overlay_apron_floral.png',
     './assets/overlay_apron_craft.png',
     './assets/overlay_acc_cap.png',
@@ -123,10 +126,12 @@
     const hairColor = cfg.hairColor || '#543522';
 
     const fullCostumeImg = topObj.femaleFullSprite ? getSprite(topObj.femaleFullSprite) : null;
-    const img = fullCostumeImg || getSprite(hairObj.sprite);
-    const hairMask = fullCostumeImg ? null : getSprite(hairObj.hairMask);
-    const apronOverlay = (!fullCostumeImg && topObj.overlay) ? getSprite(topObj.overlay) : null;
-    const accOverlay = (!fullCostumeImg && accObj.overlay) ? getSprite(accObj.overlay) : null;
+    const exprObj = (cust.expressions || []).find((e) => e.id === cfg.expression);
+    const exprImg = (!fullCostumeImg && exprObj && exprObj.sprite) ? getSprite(exprObj.sprite) : null;
+    const img = fullCostumeImg || exprImg || getSprite(hairObj.sprite);
+    const hairMask = (fullCostumeImg || exprImg) ? null : getSprite(hairObj.hairMask);
+    const apronOverlay = (!fullCostumeImg && !exprImg && topObj.overlay) ? getSprite(topObj.overlay) : null;
+    const accOverlay = (!fullCostumeImg && !exprImg && accObj.overlay) ? getSprite(accObj.overlay) : null;
 
     const breathe = Math.sin((time || 0) * 0.0025) * 1.4;
     const baseH = 166 * scale;

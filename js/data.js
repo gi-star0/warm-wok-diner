@@ -1109,6 +1109,12 @@
       { id: 'classic', name: '經典款', overlay: null },
       { id: 'cap', name: '黑色棒球帽', overlay: './assets/overlay_acc_cap.png' },
       { id: 'towel', name: '掛肩毛巾', overlay: './assets/overlay_acc_towel.png' }
+    ],
+    expressions: [
+      { id: 'classic', name: '經典微笑', sprite: null },
+      { id: 'happy', name: '😊 開心', sprite: './assets/char_protag_female_happy.png' },
+      { id: 'effort', name: '💪 加油努力', sprite: './assets/char_protag_female_effort.png' },
+      { id: 'sad', name: '😢 難過', sprite: './assets/char_protag_female_sad.png' }
     ]
   };
 
@@ -2074,20 +2080,20 @@
   const DAY1_STORIES = {
     uncleIntro: [
       { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '謝謝你啊！要不是你，這家店可能早就賣掉了。為了慶祝開業，我就來嚐嚐看你的手藝吧！' },
-      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '叔叔快請坐！今晚第一鍋「蔥爆牛肉」，我馬上照爺爺奶奶教的火候炒給你吃！' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'effort', text: '叔叔快請坐！今晚第一鍋「蔥爆牛肉」，我馬上照爺爺奶奶教的火候炒給你吃！' },
       { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '哈哈，我不趕時間，你慢慢炒不用緊張喔！' }
     ],
     uncleAfterEat: [
       { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '不愧是從小在店裡幫忙的你，跟爸媽的味道真像！吃這一口，叔叔眼眶都差點熱起來了。' },
       { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '我請我兒子阿凱放學後都來這裡幫你，你就儘管安心做生意吧！' },
       { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '表姊我來報到啦！放學我就先衝來換衣服了～收桌跟結帳都交給我，你專心顧炒鍋就好！' },
-      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '謝謝叔叔，也麻煩阿凱啦！聽，好像又有客人推門進來囉！' }
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'happy', text: '謝謝叔叔，也麻煩阿凱啦！聽，好像又有客人推門進來囉！' }
     ],
     restMonologue: [
-      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '呼……終於拉下鐵門回到休息室了。今天真是幸運，剛開業就有叔叔跟幾位好客人進來捧場……' },
-      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '剛剛握著大鐵鍋開火時，雙手竟然還記得小時候在爺爺奶奶身邊學的節奏——「蔥爆牛肉」本來就是我最拿手的好菜，也是當年我跟爺爺奶奶一起守著這間店時最引以為傲的招牌菜呢。' },
-      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '現在不只留住了爺爺奶奶的老店和泛黃菜譜，還有叔叔的鼓勵，跟放學就跑來幫忙的表弟阿凱……' },
-      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '這盞巷口紅燈籠，我一定會好好讓它一直亮下去。今晚先睡個好覺，明天也要加油！' }
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'happy', text: '呼……終於拉下鐵門回到休息室了。今天真是幸運，剛開業就有叔叔跟幾位好客人進來捧場……' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'classic', text: '剛剛握著大鐵鍋開火時，雙手竟然還記得小時候在爺爺奶奶身邊學的節奏——「蔥爆牛肉」本來就是我最拿手的好菜，也是當年我跟爺爺奶奶一起守著這間店時最引以為傲的招牌菜呢。' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'happy', text: '現在不只留住了爺爺奶奶的老店和泛黃菜譜，還有叔叔的鼓勵，跟放學就跑來幫忙的表弟阿凱……' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'effort', text: '這盞巷口紅燈籠，我一定會好好讓它一直亮下去。今晚先睡個好覺，明天也要加油！' }
     ]
   };
 
