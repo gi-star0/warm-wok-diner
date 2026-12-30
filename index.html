@@ -334,6 +334,13 @@
             <span id="badge-quests" class="quest-badge-dot hidden"></span>
           </button>
 
+          <!-- 特別顧客故事模式（金幣解鎖門票＋章節回顧） -->
+          <button id="btn-room-stories" class="room-stories-btn" aria-label="打開特別顧客故事模式">
+            <span class="rs-icon">📖</span>
+            <span class="rs-text">故事模式</span>
+            <span id="badge-stories" class="rs-sub">0/24</span>
+          </button>
+
           <!-- 滿 7 晚限定：古早味夜市彈珠台入口 -->
           <button id="btn-room-pinball" class="room-pinball-btn hidden" aria-label="古早味夜市彈珠台">
             <span class="rp-icon">🔴</span>
@@ -652,6 +659,8 @@
                 <button type="button" class="btn-buy" data-dev-act="worry">開煩惱聊天</button>
                 <button type="button" class="btn-buy" data-dev-act="cycleskin">切換內場皮膚</button>
                 <button type="button" class="btn-buy" data-dev-act="cycledining">切換外場風格</button>
+                <button type="button" class="btn-buy" data-dev-act="unlockvips">解鎖全部 VIP</button>
+                <button type="button" class="btn-buy" data-dev-act="storymode">開故事模式</button>
                 <button type="button" class="btn-buy" data-dev-act="endnight">結束今晚進休息室</button>
               </div>
             </div>
@@ -758,6 +767,9 @@
         <!-- 慶祝彩帶與歡呼橫幅專用透明頂層畫布（浮於勝利卡之上，不擋點擊） -->
         <canvas id="pb-fx-canvas" class="pb-fx-canvas"></canvas>
       </section>
+
+      <!-- 全域金幣／鑽石／經驗值獲取與升級慶祝特效層（pointer-events: none） -->
+      <div id="reward-vfx-layer" class="reward-vfx-layer" aria-hidden="true"></div>
     </div>
   </div>
 
