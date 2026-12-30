@@ -7153,6 +7153,191 @@ body.game-fullscreen #game-shell {
   cursor: default;
   filter: grayscale(0.4);
 }
+.story-vip-card.is-dimmed {
+  opacity: 0.78;
+  filter: saturate(0.7);
+}
+.story-arc-group {
+  margin-bottom: 10px;
+}
+.story-arc-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.9), rgba(69, 26, 3, 0.88));
+  border: 1px solid #d97706;
+  color: #fef3c7;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.story-arc-group-head small {
+  font-size: 10px;
+  color: #fcd34d;
+  opacity: 0.9;
+}
+.story-arc-group-head small.is-open {
+  color: #86efac;
+}
+.story-link-pill {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #7c2d12;
+  background: rgba(251, 191, 36, 0.28);
+  border: 1px solid rgba(180, 83, 9, 0.35);
+}
+.story-link-pill.is-locked {
+  color: #57534e;
+  background: rgba(120, 113, 108, 0.16);
+  border-color: rgba(120, 113, 108, 0.3);
+}
+.story-link-pill.is-done {
+  color: #166534;
+  background: rgba(74, 222, 128, 0.24);
+  border-color: rgba(22, 101, 52, 0.35);
+}
+/* 第一天開場序章故事動畫 */
+.intro-cutscene-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  background: #0c0805;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.42s ease;
+}
+.intro-cutscene-overlay.hidden {
+  display: none;
+}
+.intro-cutscene-overlay.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+.intro-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0c0805;
+}
+.intro-top-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  background: linear-gradient(180deg, rgba(12, 8, 5, 0.72), rgba(12, 8, 5, 0));
+  pointer-events: none;
+}
+.intro-bottom-scrim {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 190px;
+  background: linear-gradient(0deg, rgba(12, 8, 5, 0.88), rgba(12, 8, 5, 0.35) 60%, rgba(12, 8, 5, 0));
+  pointer-events: none;
+}
+.intro-top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 10px;
+}
+.intro-chapter-pill {
+  font-family: "Noto Serif TC", serif;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(28, 16, 8, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 999px;
+  padding: 5px 12px;
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(4px);
+}
+.intro-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intro-ctrl-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(253, 230, 138, 0.6);
+  background: rgba(28, 16, 8, 0.76);
+  color: #fef3c7;
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.intro-skip-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #fbbf24;
+  background: rgba(45, 24, 10, 0.84);
+  color: #fff8eb;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+}
+.intro-skip-btn:active,
+.intro-ctrl-btn:active {
+  transform: scale(0.95);
+}
+.intro-bottom-wrap {
+  position: relative;
+  z-index: 2;
+  padding: 0 18px calc(22px + env(safe-area-inset-bottom, 0px));
+}
+.intro-subtitle {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(18, 10, 5, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fff7e6;
+  font-family: "LXGW WenKai TC", "Noto Serif TC", serif;
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.25s ease;
+}
+.intro-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 243, 220, 0.22);
+  overflow: hidden;
+}
+.intro-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fde68a);
+  transition: width 0.16s linear;
+}
+
 .receipt-row.total.vfx-total-pop {
   color: #b45309;
   animation: vfxPillPop 0.55s ease;
