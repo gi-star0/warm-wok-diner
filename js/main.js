@@ -1778,13 +1778,14 @@
       this._introOnDone = null;
       this._introEnding = false;
       this._introSubs = [
-        { start: 0.0,   end: 5.65,  text: '深夜十一點，辦公室只剩螢幕的冷光與沒喝完的冰咖啡……' },
-        { start: 5.65,  end: 10.80, text: '連續加班的第幾個夜晚？沉重的眼皮，慢慢合了起來。' },
-        { start: 10.80, end: 17.25, text: '夢裡飄來熟悉的蔥蒜鍋氣——那是爺爺奶奶的深夜快炒店。' },
-        { start: 17.25, end: 22.70, text: '驚醒時，手機跳出一則消息：那間巷口老店，拉下鐵門貼出頂讓……' },
-        { start: 22.70, end: 28.55, text: '這一次，不想再錯過了。我關掉看不完的報表，下定決心。' },
-        { start: 28.55, end: 34.20, text: '抱著紙箱和泛黃的手寫菜譜，迎著陽光大步走出大樓。' },
-        { start: 34.20, end: 99.0,  text: '重新點亮巷口的紅燈籠，繫上圍裙——今晚，換我為大家煮一鍋暖心的菜。' }
+        { start: 0.0,   end: 6.10,  text: '深夜十一點，辦公室只剩螢幕冷光，和一杯涼掉的咖啡。' },
+        { start: 6.10,  end: 11.40, text: '加班到第幾個夜晚？沉重的眼皮，慢慢合了起來。' },
+        { start: 11.40, end: 13.30, text: '「小心燙喔，端好碗！」' },
+        { start: 13.30, end: 18.85, text: '夢裡飄來熟悉的蔥蒜鍋氣，那是爺奶的深夜快炒店。' },
+        { start: 18.85, end: 24.45, text: '驚醒時手機亮起——巷口老店拉下鐵門，貼出頂讓公告。' },
+        { start: 24.45, end: 30.30, text: '這一次不想再錯過。關掉報表，我下定決心。' },
+        { start: 30.30, end: 35.80, text: '抱著紙箱和手寫菜譜，迎著陽光大步走出大樓。' },
+        { start: 35.80, end: 99.0,  text: '重新點亮紅燈籠，繫上圍裙。今晚，換我煮一鍋暖心的菜。' }
       ];
       const video = document.getElementById('intro-video');
       const skipBtn = document.getElementById('btn-intro-skip');
