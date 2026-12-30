@@ -1747,97 +1747,113 @@
     { level: 30, coin: 3000, gem: 5, label: 'NT$ 3,000 ＋ 💎 5（解鎖終極技能！）' }
   ];
 
+  // ===== 特別顧客故事模式・連結第 10 / 20 / 30 天與連續雙視角解鎖規則 =====
+  const VIP_STORY_META = {
+    star:      { unlockAfterDay: 10, prerequisiteVip: null,        order: 1, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '承接第 10 天・先完成安安線解鎖老師視角' },
+    teacher:   { unlockAfterDay: 10, prerequisiteVip: 'star',      order: 2, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '老師視角・需先完成安安路線全部 3 章' },
+    president: { unlockAfterDay: 10, prerequisiteVip: null,        order: 3, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '第 10 天支線・巷口微服宵夜' },
+    principal: { unlockAfterDay: 20, prerequisiteVip: null,        order: 4, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '承接第 20 天・先完成校長線解鎖吳伯伯視角' },
+    wubo:      { unlockAfterDay: 20, prerequisiteVip: 'principal', order: 5, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '吳伯伯視角・需先完成林校長路線全部 3 章' },
+    kevin:     { unlockAfterDay: 20, prerequisiteVip: null,        order: 6, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '第 20 天支線・深夜熱炒秘境紀錄' },
+    xiaoqing:  { unlockAfterDay: 30, prerequisiteVip: null,        order: 7, groupLabel: '🌕 第 30 天後續・滿月老站與月見炒麵', arcTag: '承接第 30 天・先完成小晴線解鎖健太視角' },
+    kenta:     { unlockAfterDay: 30, prerequisiteVip: 'xiaoqing',  order: 8, groupLabel: '🌕 第 30 天後續・滿月老站與月見炒麵', arcTag: '健太視角・需先完成小晴路線全部 3 章' }
+  };
+
   // ===== 特別顧客專屬故事章節（金幣解鎖門票・僅限 8 位 VIP 顧客，一般路人不進此線） =====
   // 數值節奏：第 1 章低～中額（中期即可開讀），第 2 章中高額，第 3 章階梯拉高消化後期盈餘！
   const VIP_STORY_CHAPTERS = {
-    teacher: [
+    star: [
       {
-        title: '紅筆下的第一張滿分卷',
-        cost: 1500,
+        title: '墨鏡後的深夜叩門',
+        cost: 1800,
         lines: [
-          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '老闆，今晚改完一整疊作文，突然翻到一篇寫「巷口最溫暖的燈」的小文章呢。' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '喔？不會是在寫我們這間深夜快炒吧？' },
-          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '哈哈，真的寫了你炒蔥爆牛肉的鍋氣！其實我剛教書那年壓力超大，天天想辭職，直到某晚吃到熱呼呼的家常菜才決定留下來。', choices: [
-            { label: '「謝謝老師守住了那麼多孩子的笑容。」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '被你這麼說，明天早上站上講台又充滿力量了呢！' }] },
-            { label: '「那下次老師也帶好消息來換一盤好寶寶章！」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '一言為定！我要把你這份溫柔也寫進我的聯絡簿裡！' }] }
+          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '呼…老闆，快打烊了吧？第 10 天跟陳老師吃完客家鹹湯圓後，我一直好想一個人偷偷再來找妳聊聊…' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '還沒收火呢，快進來坐吧。那天我看妳跟陳老師笑得好開心，怎麼今天眼神看起來有點沉重？' },
+          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '其實…那晚重新見到老師，我開心的背後一直藏著一個好重好重的抱歉。這些年站在舞台上，每次掌聲越響，我心裡就越不敢看她。', choices: [
+            { label: '「願意說出來的話，我在吧台這邊靜靜聽妳說。」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '嗚…謝謝老闆。外面的鏡頭都在等我笑，只有這盞暖燈讓我敢承認自己一直在逃避…' }] },
+            { label: '「是不是當年出道前，發生了什麼沒說出口的事？」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '老闆果然一眼就看出來了…那天我們吃鹹湯圓的時候，我好幾次差點把那句「對不起」脫口而出。' }] }
           ]}
         ]
       },
       {
-        title: '講台後的童年秘密',
-        cost: 4200,
+        title: '一起報名的那場選秀',
+        cost: 4800,
         lines: [
-          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '告訴你一個小秘密喔～其實小時候安安比較害羞，第一次站在大家面前唱歌還是我硬拉著她手的！' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '真看不出來！現在安安在舞台上閃閃發亮呢。' },
-          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '她唱給萬人聽，我教好班上二十八個小孩，雖然舞台大小不一樣，但想把溫暖帶給別人的心情是一模一樣的。', choices: [
-            { label: '「你們兩位都在各自的舞台發光呢！」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '嘿嘿，老闆也是喔！你這個鐵鍋舞台每天都讓整條巷子發光！' }] }
+          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '其實外面沒人知道——我和陳老師不只是從小一起唱歌跳舞的朋友，當年那場改變我命運的大型選秀，是我們【兩個人一起報名參加】的。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '原來如此！你們兩個是一起參加選秀的…那後來怎麼只有妳出道了？' },
+          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '複賽那天經紀人說最後只簽得到一個名額，我卻在後台緊張到只想跟老師牽著手唱完…後來名單公布，只有我被留下來獨自出道。這些年我一直覺得，是我自私地拋下了老師、搶走了她的舞台。', choices: [
+            { label: '「一直把這份愧疚背在身上，妳一定很辛苦吧。」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '嗯…每次安可曲結束，台下喊我的名字時，我耳邊想到的都是她當年陪我在巷口練歌的聲音。' }] },
+            { label: '「要不要試著問問老師，她現在真正的心情？」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '我…我真的好害怕，萬一老師心裡其實一直怪我當初沒有拉住她怎麼辦…' }] }
           ]}
         ]
       },
       {
-        title: '畢業冊上的最後一頁',
-        cost: 9500,
+        title: '藏在鹹湯圓裡的對不起',
+        cost: 11200,
         lines: [
-          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '今年這屆學生要畢業了，孩子們偷偷在我的紀念冊最後一頁畫了你的紅燈籠和鹹湯圓耶。' },
-          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '他們說：「老師辛苦的時候，記得去巷口吃暖暖的菜。」讀到那一行，我直接紅了眼眶。', choices: [
-            { label: '「這一輩子，老師的位置我都替你留著。」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '謝謝你老闆…這裡已經是我心裡永遠不會畢業的暖心教室了。' }] }
+          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '那天妳端出的客家鹹湯圓，讓我終於鼓起勇氣，把當年在選秀後台沒寫完的詞寫進了這首 Demo 裡——歌名就叫《兩張選秀號碼牌》。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '好溫柔又好酸澀的旋律…我好像聽見兩個人在巷口一邊擦眼淚一邊追夢的聲音了。' },
+          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '老闆，謝謝妳聽我把這麼多年不敢說的「對不起」講出來。下次我一定不再躲在墨鏡後面，我要親口對老師說：「謝謝妳當年陪我走到舞台前。」', choices: [
+            { label: '「安安，老師其實比妳想像中更牽掛妳喔！」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '真的嗎？嗚…好想快點知道老師心裡是怎麼想的！✨（已解鎖【陳老師視角】全部 3 章！）' }] }
           ]}
         ]
       }
     ],
-    star: [
+    teacher: [
       {
-        title: '墨鏡後的宵夜約定',
-        cost: 1800,
+        title: '安安沒看見的退賽信',
+        cost: 1500,
         lines: [
-          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '呼～終於躲過閃光燈溜進來了！外面的宵夜都很貴又拘束，只有這裡讓我敢大口吸湯圓♪' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '在這裡不用當大明星，妳就是巷口愛吃熱炒的小鄰居。' },
-          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '嗚…這句話好犯規喔！其實我每次新歌寫不出來，都靠聞著記憶裡的油蔥香找回勇氣。', choices: [
-            { label: '「隨時歡迎來找靈感，蔥花免費加爆！」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '耶！那下一首主打歌我要偷寫「鐵鍋翻炒的心跳聲」進去啦♪' }] }
+          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '老闆，今晚打烊前方便借我一張高腳椅嗎？第 10 天那晚過後，我也一直想私下來跟妳說說安安看不到的另一半故事。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '老師快坐！其實前陣子安安也有偷偷回來過…她心裡一直對那場選秀非常愧疚。' },
+          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '噗…那傻孩子，果然到現在還在怪自己嗎？其實當年不是只有一個名額、更不是她拋下了我——是我親手在複賽前夜把【退賽信】交給了評審老師。', choices: [
+            { label: '「原來老師是自己選擇悄悄退出的！？」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '是呀。我怕她知道後會為了陪我而放棄自己最熱愛的舞台，所以我一直沒告訴她。' }] },
+            { label: '「那晚老師吃鹹湯圓的時候，早就看出她藏著心事了吧？」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '當然看出來了，她一緊張就會先咬一口貢丸不說話，跟小時候一模一樣呢。' }] }
           ]}
         ]
       },
       {
-        title: '第一次安可的眼淚',
-        cost: 4800,
+        title: '兩座同樣閃亮的舞台',
+        cost: 4200,
         lines: [
-          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '剛出道時台下只有十幾個人，我嚇到忘詞站在台上發抖…是陳老師坐在第一排跟我打拍子我才唱完的。' },
-          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '所以每次慶功，我最想做的不是去飯店開香檳，而是回來這裡吃一碗有童年溫度的熱湯圓。', choices: [
-            { label: '「這份情誼，比任何聚光燈都珍貴。」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '對吧～老闆也要好好保持這份初心，我們約好一起變更好！' }] }
+          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '選秀合宿的最後一晚，我看見安安在練舞室燈下眼裡的光，真的像整座城市都停下來為她閃亮；而我自己，卻比較想把歌唱教給巷口裡害羞不敢開口的小朋友。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '所以老師沒有被留下來，而是先找到了屬於自己的夢想呀。' },
+          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '沒錯！退賽後我去考了師培，結果剛站上講台第一年壓力大到天天哭…直到去聽安安第一次迷你演唱會，我在第一排幫她打拍子，突然就懂了——她唱給萬人聽，我教好班上二十八個小孩，這兩座舞台一樣閃亮。', choices: [
+            { label: '「老師從來沒有錯過舞台，只是換了一個更溫暖的地方發光。」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '謝謝老闆…能遇見懂這份心情的妳，真的好像把那段青春又溫柔地捧了一遍。' }] }
           ]}
         ]
       },
       {
-        title: '寫給巷口的秘密新歌',
-        cost: 11200,
+        title: '寫給彼此的安可曲',
+        cost: 9500,
         lines: [
-          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '噓～拿耳機過來！這是我還沒公開的壓軸曲 Demo，副歌叫作《暖黃燈籠下的鐵鍋聲》喔♪' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '竟然真的寫成歌了！聽起來好溫柔、好讓人想哭…' },
-          { speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '謝謝你用一碗熱呼呼的客家鹹湯圓接住了我所有的想念！以後不管唱到哪個城市，我都會回來吃這口家鄉味！', choices: [
-            { label: '「等妳唱進小巨蛋，我拉鐵門去幫妳尖叫！」', replyLines: [{ speaker: '人氣明星・安安', sprite: './assets/char_vip_star.png', text: '約定好囉！VIP 第一排永遠幫老闆留著～' }] }
+          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '老闆，幫我把這張舊樂譜折起來收好。背面是我當年寫給安安的回信：「你從來沒有拋下我，是你替我們兩個人站上了最亮的那座燈台。」' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '這張樂譜交給我，等下次安安再戴著墨鏡溜進來時，我一定配著一碗熱呼呼的客家鹹湯圓交給她！' },
+          { speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '嗯！今年這屆學生畢業時，還偷偷在聯絡簿最後一頁畫了你的紅燈籠呢。謝謝你老闆，把兩個人憋了十年的心結，溫柔地煮成了一碗暖湯。', choices: [
+            { label: '「下次就約這裡，兩張選秀號碼牌一起乾碗鹹湯圓！」', replyLines: [{ speaker: '陳老師', sprite: './assets/char_vip_teacher.png', text: '一言為定！第 10 天的歌聲與回憶，這下真的圓滿落幕囉♪' }] }
           ]}
         ]
       }
     ],
     principal: [
       {
-        title: '操場邊的粉筆灰記憶',
+        title: '第 20 夜後的舊鐵盒',
         cost: 1600,
         lines: [
-          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '年輕時當訓導主任板著一張臉，其實每晚巡完空蕩蕩的走廊，我也覺得孤單得很呀。' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '現在全校學生都最喜歡校長的微笑囉！' },
-          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '哈哈，那是因為吃了你這份外酥內嫩的菜脯蛋，心情軟下來，笑容就自然藏不住了。', choices: [
-            { label: '「校長辛苦了，這份永遠給您留最香的焦邊！」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '好哇！這家小店的溫暖，值得頒一座年度校長特優獎！' }] }
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '老闆，第 20 天跟吳兄吃完懷舊豬腳飯後，我昨晚睡不著，竟然真的把書房最深處那個零錢鐵盒翻出來了。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '哇，就是兩位學生時代一起存錢買月底豬腳飯的鐵盒嗎？' },
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '對呀…裡面還留著一張舊紙條，寫著「以後誰先發達都要請對方加菜」。其實這幾十年我一直偷偷擔心，當年我選擇考教職離開老街，會不會讓吳兄覺得我拋下了彼此的約定…', choices: [
+            { label: '「我看那晚吳伯伯看校長的眼神，滿滿都是驕傲喔！」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '真的嗎？那老哥倆的默契，大概就像這鐵盒一樣久經歲月都沒生鏽呢。' }] }
           ]}
         ]
       },
       {
-        title: '泛黃的舊書桌約定',
+        title: '操場邊的粉筆灰記憶',
         cost: 4400,
         lines: [
-          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '昨天整理書房，找到當年跟吳兄一人一半存錢買豬腳飯的零錢鐵盒，裡面還留著一張舊紙條呢。' },
-          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '上面寫著：「以後不管誰先發達，都要請對方吃月底豬腳飯。」真是讓人會心一笑的青春啊。', choices: [
-            { label: '「現在兩位都達成夢想，還重聚在這裡了。」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '是呀！能把舊友重新聚在一盞燈下，老闆你真是功德無量呢。' }] }
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '年輕時當訓導主任板著一張臉，每晚巡完空蕩蕩的走廊，其實都會懷念學生宿舍裡跟吳兄一邊算數學、一邊等月底加菜的吵鬧夜晚。' },
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '那時候總覺得要考上好學校、走更遠的路才算成功，後來才明白，能把一份心意守一輩子的人，其實才最了不起。', choices: [
+            { label: '「不管是教書還是守老店，你們兩位都把青春照顧得好好。」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '是呀！老闆這句話比任何獎狀都讓人踏實。' }] }
           ]}
         ]
       },
@@ -1845,10 +1861,10 @@
         title: '最後一次晚自習鐘聲',
         cost: 9800,
         lines: [
-          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '下學期結束老夫就要退休了。以前總怕離校後沒事做，但現在想想，終於能每天準時來吧台坐著喝湯聊天啦！' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '那退休後我封您為「阿暖快炒榮譽試吃官」怎麼樣？' },
-          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '喔呵呵呵！這個職位老夫樂意之至！謝謝老闆，讓我的教職生涯有這麼暖心的句點！', choices: [
-            { label: '「歡迎隨時回來，這盞燈永遠替您亮著！」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '好！明天我還要把吳兄一起拉來 celebrate 一下呢！' }] }
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '下學期結束老夫就要退休了。我決定帶著這個零錢鐵盒走進吳兄的老中藥行，跟他笑著說：「這回輪到我天天坐你櫃檯前喝茶囉！」' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '那晚上一定還要一起來阿暖快炒，我替兩位留一桌最亮的暖燈！' },
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '喔呵呵呵！一言為定，這個「榮譽試吃官」位置老夫坐定了！', choices: [
+            { label: '「歡迎校長隨時回來敘舊！」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '好！其實吳兄心裡也藏了不少老故事呢，老闆改天有空可以問問他喔！✨（已解鎖【吳伯伯視角】全部 3 章！）' }] }
           ]}
         ]
       }
@@ -1858,9 +1874,9 @@
         title: '巷口微服的三十分鐘',
         cost: 2200,
         lines: [
-          { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '老闆，你知道為什麼我偶爾一定要偷溜來這裡嗎？因為只有在熱炒的鍋氣聲裡，才聽得見最真實的庶民生活。' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '謝謝您的肯定，我們就是希望每個人來都能吃得踏實安心。' },
-          { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '一盤簡簡單單的蔥爆牛肉，其實就裝著台灣最珍貴的人情味和生命力啊。', choices: [
+          { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '老闆，第 10 天巷口那股客家鹹湯圓的油蔥香飄太遠，連我路過都忍不住想微服進來坐三十分鐘。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '歡迎您！在這裡大家都是累了一天想吃口熱飯的鄰居。' },
+          { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '只有坐在這盞燈籠下聽著大鐵鍋滋啦作響，才聽得見台灣最真實、最踏實的庶民生活啊。', choices: [
             { label: '「能用一鍋熱炒陪伴大家，是我最驕傲的事。」', replyLines: [{ speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '你做得非常好！這三十分鐘是我整週最放鬆的時刻。' }] }
           ]}
         ]
@@ -1889,13 +1905,13 @@
     ],
     wubo: [
       {
-        title: '百子櫃裡的老薑配方',
+        title: '百子櫃裡的剪報秘密',
         cost: 1600,
         lines: [
-          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '年輕人，這包是老夫從百年百子櫃挑出來的老薑片和八角，聞聞看，這香氣跟超市買的完全不一樣吧？' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '哇！真的好溫潤不嗆鼻，感覺炒三杯雞一定香到整條巷子！' },
-          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '呵呵，識貨！藥食同源嘛，料理炒得好，比吃十帖補藥還讓人精神百倍。', choices: [
-            { label: '「以後店裡的麻油三杯就靠吳伯伯把關囉！」', replyLines: [{ speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '沒問題！老街的味道就要這樣一鍋接一鍋傳下去！' }] }
+          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '小掌櫃，林校長剛剛來找過妳吧？呵呵…其實老夫今天也要偷偷告訴妳一件事——我那個百年百子櫃最上排的抽屜裡，塞的不是人參，而是我剪下來收藏了三十年的報紙。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '咦？是什麼報紙讓吳伯伯寶貝得藏在百子櫃最裡面？' },
+          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '全是老林得「師鐸獎」、當上校長、帶學生比賽奪冠的新聞剪報啦！他還怕我嫌他跑遠了，其實他走的每一步，老哥我都在老街替他拍手呢。', choices: [
+            { label: '「原來吳伯伯默默把校長的每個榮耀都收好了！」', replyLines: [{ speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '男子漢嘛，這種話當面講多不好意思，配一碗老闆的熱炒講就剛剛好哈哈！' }] }
           ]}
         ]
       },
@@ -1903,8 +1919,8 @@
         title: '當年分岔的兩條路',
         cost: 4600,
         lines: [
-          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '以前大家笑我笨，明明成績跟林校長一樣好，卻偏偏回來守著舊中藥行。其實呀…我只是捨不得這股藥草暖香沒人記得。' },
-          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '現在看到林校長帶著孩子一樣的笑容坐這裡吃豬腳飯，我就知道我們各自走的路，都沒有選錯。', choices: [
+          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '以前大家笑我笨，明明成績跟老林一樣好，卻偏偏回來守著舊中藥行。其實呀…我只是捨不得這股藥草暖香和阿爸的手寫藥方沒人記得。' },
+          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '第 20 天那晚看到老林像少年一樣笑得眼睛瞇起來嗑豬腳飯，我就知道我們各自選的路，根本沒有誰辜負誰。', choices: [
             { label: '「守住喜歡的東西，本來就是最帥的夢想。」', replyLines: [{ speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '哈哈！年輕人說話真暖心，老夫心裡都亮堂起來了！' }] }
           ]}
         ]
@@ -1914,8 +1930,8 @@
         cost: 10200,
         lines: [
           { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '這是老夫親筆抄了半輩子的四季香料手帖，裡頭記著哪種風吹過來該用多暖的火候、多香的老薑。' },
-          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '小掌櫃，你比任何人都懂「慢火用心」的道理，這本手帖就送給你當謝禮吧！', choices: [
-            { label: '「我一定好好珍惜，把這份暖香繼續炒下去！」', replyLines: [{ speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '好、好！以後每晚我還要來當你的老茶客，陪你看著巷口一年比一年熱鬧！' }] }
+          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '等老林退休搬回老街喝茶，我們倆就一起在妳這間暖燈吧台前，見證更多青春夢在這盤鍋氣裡重逢吧！', choices: [
+            { label: '「我一定好好珍惜，把這份暖香繼續炒下去！」', replyLines: [{ speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '好、好！第 20 天的豬腳飯約定，老哥倆永遠記在心上囉！' }] }
           ]}
         ]
       }
@@ -1925,7 +1941,7 @@
         title: '鏡頭外的熱騰騰第一口',
         cost: 1700,
         lines: [
-          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '老實跟老闆說喔，平常拍美食片都要等打光拍完才能吃，菜都涼了…但你這裡，我直接忍不住先嗑一口啦！' },
+          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '老實跟老闆說喔，第 20 天聽完吳伯伯推薦衝過來，原本打算拍完照再吃…結果鍋氣一衝上來，我直接忍不住先嗑一口啦！' },
           { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '哈哈，現炒的鍋氣本來就要趁熱吃才最過癮！' },
           { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '這就是為什麼我把這集標題直接打成《沒套濾鏡也閃閃發光：巷口深夜鍋氣》！', choices: [
             { label: '「謝謝凱文！記得先吃飽再慢慢剪片喔！」', replyLines: [{ speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: 'Yes boss！粉絲在留言區都瘋狂敲碗要地址了啦哈哈！' }] }
@@ -1953,47 +1969,14 @@
         ]
       }
     ],
-    kenta: [
-      {
-        title: '磨石子上的建築筆記',
-        cost: 1900,
-        lines: [
-          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '老闆，其實每次坐這裡我都會偷量吧台的尺寸…65 公分的深度、微微泛光的磨石子、剛好落在桌面上的暖燈高度，一切都溫柔得像魔法。' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '這可是爺爺奶奶當年一點一滴搭起來的老店呢！' },
-          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '原來如此！真正的設計從來不是冰冷的直線，而是讓人願意坐下來多待五分鐘的溫度。', choices: [
-            { label: '「老師改造的老車站，也是這麼讓人安心呀。」', replyLines: [{ speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'ありがとうございます！聽見你這麼說，我更有勇氣把舊時光留下來了。' }] }
-          ]}
-        ]
-      },
-      {
-        title: '東京與台北之間的兩盞燈',
-        cost: 5200,
-        lines: [
-          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '剛來台灣工作時一句中文都不會，下班走在陌生巷子裡覺得好寂寞。直到遇見了會冒著熱氣的快炒店燈籠。' },
-          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '後來我改造每個廢棄老車站和小鎮地標時，都會刻意留下一排暖黃燈籠，希望迷路的人看見就能放心地笑出來。', choices: [
-            { label: '「老師的燈光，一定也溫暖了很多異鄉人。」', replyLines: [{ speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'はい！這大概就是我們建築人與廚師之間最浪漫的共鳴吧！' }] }
-          ]}
-        ]
-      },
-      {
-        title: '畫在餐巾紙上的未來藍圖',
-        cost: 11800,
-        lines: [
-          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '你看這張速寫——如果以後這家老店要修繕屋簷，我想把你爺爺留下的木樑完整保留，再加一排溫柔的防雨燈籠廊道。' },
-          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '而且我決定把這項案子交給小晴一起參與！世代傳承就像養鐵鍋一樣，越久越有光芒呢！', choices: [
-            { label: '「我好期待看見你們師徒合作的作品！」', replyLines: [{ speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'ありがとう！完工那天，一定要再幫我們煮兩碗深夜月見炒泡麵慶祝喔！' }] }
-          ]}
-        ]
-      }
-    ],
     xiaoqing: [
       {
         title: '珍奶與寫生本的秘密',
         cost: 1800,
         lines: [
-          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '老闆你知道嗎？這杯珍奶是我從學校衝過來的動力，但這盤暖烘烘的快炒才是讓我熬過評圖週的真正魔法！' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '看妳速寫本畫得滿滿的，對老建築真的很有熱情呢！' },
-          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '嗯！我從大一去參觀健太老師改造的老火車站後就愛上了～原來斑駁的紅磚拱門和舊磨石子地，也能變成大家最想拍照停下的地方！', choices: [
+          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '老闆！第 30 天滿月夜跟健太老師聊完天之後，我一整週畫圖都像開了掛一樣！這本寫生本裡每一頁都在紀錄老車站的光影喔～' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '看妳眼神閃閃發亮的，老師給了妳超棒的能量呢！' },
+          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '嗯！我從大一參觀健太老師改造的老火車站後就下定決心讀建築了——原來斑駁的紅磚拱門和舊磨石子地，也能變成大家最想停下來的地方！', choices: [
             { label: '「小晴眼裡的光，一定會畫出超棒的作品！」', replyLines: [{ speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '謝謝老闆！等我畫完這間店的暖燈透視圖，第一個拿來貼在牆上！' }] }
           ]}
         ]
@@ -2002,9 +1985,9 @@
         title: '在廢棄月台遇見滿月',
         cost: 5000,
         lines: [
-          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '其實我以前一直怕自己的設計「太樸實」，比不上同學那些酷炫的曲面玻璃大樓。' },
-          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '直到那個滿月傍晚坐在老師改造的老車站月台邊，看見奶奶跟孫子坐在木長椅上分吃點心…那一刻我終於懂了我為什麼想讀建築系。', choices: [
-            { label: '「能留住人的故事，就是最了不起的建築！」', replyLines: [{ speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '沒錯！我要為那些安靜卻珍貴的小鎮角落設計溫柔的家！' }] }
+          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '其實我以前一直偷偷沒自信，怕自己的畢業設計「太樸實」，比不上同學那些酷炫的曲面玻璃大樓。' },
+          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '直到那個滿月傍晚坐在老師改造的老車站月台邊，看見奶奶跟孫子坐在木長椅上分吃點心…那一刻我才徹底確定，我要為安靜卻珍貴的小鎮角落設計溫柔的家！', choices: [
+            { label: '「能留住人的故事，就是最了不起的建築！」', replyLines: [{ speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '嗯！我要帶著這份勇氣去迎接最終評圖！' }] }
           ]}
         ]
       },
@@ -2014,8 +1997,42 @@
         lines: [
           { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '老闆我回來報喜啦——我的《滿月老站・光影重生》畢業設計拿到系上第一名，而且健太老師真的邀請我去他的事務所實習了！！' },
           { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '太替妳開心啦！！今晚的深夜月見炒泡麵，我一定要幫妳煎一顆最圓最亮的蛋黃！' },
-          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '嗚…從大一到畢業，謝謝老闆一直陪著我畫圖、聽我說煩惱！未來我設計出第一座小鎮地標時，一定要邀請老闆來剪綵！', choices: [
-            { label: '「一言為定！到時候換我去妳的車站喝珍奶！」', replyLines: [{ speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '耶～那我們也要在車站旁邊開一間阿暖快炒分店啦哈哈！' }] }
+          { speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '嗚…我還是有點不敢相信老師竟然這麼看好我！老闆，真希望知道老師當初為什麼會注意到我的速寫本呢～', choices: [
+            { label: '「老師心裡一定藏著一段很溫柔的原因喔！」', replyLines: [{ speaker: '小晴', sprite: './assets/char_vip_xiaoqing.png', text: '好期待！等我正式入職第一天，一定要再請老闆跟老師吃慶功宵夜！✨（已解鎖【健太視角】全部 3 章！）' }] }
+          ]}
+        ]
+      }
+    ],
+    kenta: [
+      {
+        title: '那晚在速寫本看見的自己',
+        cost: 1900,
+        lines: [
+          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'こんばんは，老闆。聽說小晴已經開心地拿著第一名來報喜了吧？其實今晚我想告訴妳，為什麼當初在第 30 天滿月夜，我一眼就想邀請她來我的事務所。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '是她的老車站設計圖特別打動老師嗎？' },
+          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'はい。翻開她的速寫本時，她畫下的不只是紅磚拱門的比例，而是【哪裡適合讓人停下來等朋友、哪裡會透出暖黃的燈光】——我在她眼裡看見了當年剛來台灣、還充滿初心的自己。', choices: [
+            { label: '「老師把當年收到的溫柔，又傳給了下一位建築人呢。」', replyLines: [{ speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'ありがとう！能看見這麼溫柔的設計繼續生長下去，真的是建築師最幸福的事。' }] }
+          ]}
+        ]
+      },
+      {
+        title: '東京與台北之間的兩盞燈',
+        cost: 5200,
+        lines: [
+          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '剛來台灣工作時一句中文都不會，下班走在陌生巷子裡覺得好寂寞。直到遇見了會冒著熱氣的快炒店燈籠，才知道光線原來有「歡迎回家」的語言。' },
+          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '後來我改造每個廢棄老車站和小鎮地標時，都會刻意留下一排暖黃燈籠，希望每個獨自打拼的人看見都能放心地笑出來。', choices: [
+            { label: '「老師的燈光，也默默陪著小晴走到了今天呀。」', replyLines: [{ speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'そうですね！這大概就是我們建築人與廚師之間最浪漫的共鳴吧！' }] }
+          ]}
+        ]
+      },
+      {
+        title: '畫在餐巾紙上的未來藍圖',
+        cost: 11800,
+        lines: [
+          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '你看這張我跟小晴一起畫的未來草圖——如果有一天這間老店要修繕屋簷，我們想把妳爺爺留下的木樑完整保留，再加一排溫柔的防雨燈籠廊道。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '哇…這張藍圖真的好美，連爺爺奶奶看到一定也會笑得合不攏嘴！' },
+          { speaker: '健太', sprite: './assets/char_vip_kenta.png', text: '世代傳承就像養鐵鍋一樣，越久越有光芒呢！完工那天，一定要再幫我們師徒倆煮兩碗最圓滿的深夜月見炒泡麵喔！', choices: [
+            { label: '「一言為定！第 30 天的滿月之約永不打烊！」', replyLines: [{ speaker: '健太', sprite: './assets/char_vip_kenta.png', text: 'ありがとうございます！今晚的暖光，我會一直記在心裡的✨' }] }
           ]}
         ]
       }
@@ -2030,6 +2047,7 @@
     VIP_CUSTOMERS,
     BONUS_DAY10_STORY,
     CHAPTER_STORIES,
+    VIP_STORY_META,
     VIP_STORY_CHAPTERS,
     WORRY_EVENTS,
     LEVEL_SKILLS,

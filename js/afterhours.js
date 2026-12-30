@@ -980,55 +980,100 @@
 
       let bodyHtml = '';
       if (this.storyModeTab === 'vips') {
-        const vipList = (Data.VIP_CUSTOMERS || []).filter((v) => Data.VIP_STORY_CHAPTERS && Data.VIP_STORY_CHAPTERS[v.id]);
-        bodyHtml = vipList.map((v) => {
-          const st = State.getVipStoryStatus(v.id);
-          const chRows = st.chapters.map((ch) => {
-            if (ch.unlocked) {
+        const metaMap = Data.VIP_STORY_META || {};
+        const groups = [
+          { day: 10, title: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', ids: ['star', 'teacher', 'president'] },
+          { day: 20, title: '🏮 第 20 天後續・分岔夢想與豬腳飯', ids: ['principal', 'wubo', 'kevin'] },
+          { day: 30, title: '🌕 第 30 天後續・滿月老站與月見炒麵', ids: ['xiaoqing', 'kenta'] }
+        ];
+        bodyHtml = groups.map((grp) => {
+          const dayDone = State.isChapterCompleted(grp.day);
+          const cardsHtml = grp.ids.map((vid) => {
+            const v = (Data.VIP_CUSTOMERS || []).find((x) => x.id === vid);
+            if (!v || !Data.VIP_STORY_CHAPTERS || !Data.VIP_STORY_CHAPTERS[vid]) return '';
+            const st = State.getVipStoryStatus(vid);
+            const meta = metaMap[vid] || {};
+            const isDimmed = !st.dayUnlocked || !st.prereqMet;
+            let badgeText = meta.arcTag || '';
+            let badgeCls = 'story-link-pill';
+            if (st.completed) {
+              badgeText = '✨ 路線已完食・可隨時重溫';
+              badgeCls += ' is-done';
+            } else if (!st.dayUnlocked) {
+              badgeText = `🔒 完成第 ${grp.day} 天故事夜後開啟`;
+              badgeCls += ' is-locked';
+            } else if (!st.prereqMet) {
+              const pCust = meta.prerequisiteVip ? Data.getCustomer(meta.prerequisiteVip) : null;
+              badgeText = `🔒 跑完【${pCust ? pCust.name : ''}】路線後解鎖${v.name}視角`;
+              badgeCls += ' is-locked';
+            }
+            const chRows = st.chapters.map((ch) => {
+              if (ch.unlocked) {
+                return `
+                  <div class="story-ch-row">
+                    <div class="story-ch-meta">
+                      <strong>第 ${ch.chNum} 章・${ch.title}</strong>
+                      <small style="color:#15803d;">✅ 已解鎖・隨時可重溫</small>
+                    </div>
+                    <button type="button" class="story-ch-btn is-replay" data-sm-replay="${v.id}:${ch.chNum}">▶ 重溫本章</button>
+                  </div>
+                `;
+              }
+              const afford = State.save.cash >= ch.cost;
+              const disabled = !ch.canUnlock || !afford;
+              const sub = ch.canUnlock
+                ? (afford ? '使用金幣門票即可解鎖本章暖心對話' : `金幣不足（尚缺 NT$ ${(ch.cost - State.save.cash).toLocaleString()}）`)
+                : ch.lockedReason;
               return `
                 <div class="story-ch-row">
                   <div class="story-ch-meta">
                     <strong>第 ${ch.chNum} 章・${ch.title}</strong>
-                    <small style="color:#15803d;">✅ 已解鎖・隨時可重溫</small>
+                    <small>${sub}</small>
                   </div>
-                  <button type="button" class="story-ch-btn is-replay" data-sm-replay="${v.id}:${ch.chNum}">▶ 重溫本章</button>
+                  <button type="button" class="story-ch-btn" data-sm-unlock="${v.id}:${ch.chNum}" ${disabled ? 'disabled' : ''}>🪙 NT$ ${ch.cost.toLocaleString()}</button>
                 </div>
               `;
-            }
-            const afford = State.save.cash >= ch.cost;
-            const disabled = !ch.canUnlock || !afford;
-            const sub = ch.canUnlock
-              ? (afford ? '使用金幣門票即可解鎖本章暖心對話' : `金幣不足（尚缺 NT$ ${(ch.cost - State.save.cash).toLocaleString()}）`)
-              : ch.lockedReason;
+            }).join('');
             return `
-              <div class="story-ch-row">
-                <div class="story-ch-meta">
-                  <strong>第 ${ch.chNum} 章・${ch.title}</strong>
-                  <small>${sub}</small>
+              <div class="story-vip-card ${isDimmed ? 'is-dimmed' : ''}">
+                <div class="story-vip-head">
+                  <img src="${v.sprite}" alt="${v.name}">
+                  <div style="flex:1;min-width:0;">
+                    <h4>${v.name} <small style="font-size:10.5px;color:#9a3412;font-weight:700;">${st.dayUnlocked ? (st.prereqMet ? '已開啟' : '待解鎖視角') : `第 ${grp.day} 天解鎖`}</small></h4>
+                    <p>${v.title}</p>
+                    ${badgeText ? `<span class="${badgeCls}">${badgeText}</span>` : ''}
+                  </div>
                 </div>
-                <button type="button" class="story-ch-btn" data-sm-unlock="${v.id}:${ch.chNum}" ${disabled ? 'disabled' : ''}>🪙 NT$ ${ch.cost.toLocaleString()}</button>
+                ${chRows}
               </div>
             `;
           }).join('');
           return `
-            <div class="story-vip-card">
-              <div class="story-vip-head">
-                <img src="${v.sprite}" alt="${v.name}">
-                <div style="flex:1;min-width:0;">
-                  <h4>${v.name} <small style="font-size:10.5px;color:#9a3412;font-weight:700;">${st.met ? `已結識${st.visits > 0 ? `・來訪 ${st.visits} 次` : ''}` : '尚未結識'}</small></h4>
-                  <p>${v.title}</p>
-                </div>
+            <div class="story-arc-group">
+              <div class="story-arc-group-head">
+                <span>${grp.title}</span>
+                <small class="${dayDone ? 'is-open' : ''}">${dayDone ? '已開啟 ✓' : `完成第 ${grp.day} 天解鎖`}</small>
               </div>
-              ${chRows}
+              ${cardsHtml}
             </div>
           `;
         }).join('');
       } else {
-        const done = Array.isArray(State.save.completedChapters) ? State.save.completedChapters : [];
         const nights = [10, 20, 30].filter((n) => Data.CHAPTER_STORIES && Data.CHAPTER_STORIES[n]);
-        bodyHtml = nights.map((n) => {
+        const introCard = `
+          <div class="story-vip-card">
+            <div class="story-ch-row" style="margin-top:0;">
+              <div class="story-ch-meta">
+                <strong>🎬 開場故事動畫・深夜加班到點燈開灶</strong>
+                <small>重溫女主角離開辦公室、點亮爺爺奶奶老店紅燈籠的序章動畫</small>
+              </div>
+              <button type="button" class="story-ch-btn is-replay" data-sm-intro="1">▶ 重看開場動畫</button>
+            </div>
+          </div>
+        `;
+        bodyHtml = introCard + nights.map((n) => {
           const ch = Data.CHAPTER_STORIES[n];
-          const isDone = done.includes(n) || (n === 10 && State.save.bonusDay10Completed);
+          const isDone = State.isChapterCompleted(n);
           return `
             <div class="story-vip-card">
               <div class="story-ch-row" style="margin-top:0;">
@@ -1061,6 +1106,16 @@
           if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
           this.storyModeTab = b.dataset.smtab;
           this._renderStoryMode(el);
+        });
+      });
+
+      el.querySelectorAll('[data-sm-intro]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (window.WokDiner.playIntroCutscene) {
+            window.WokDiner.playIntroCutscene(() => {
+              this.refreshRoomHud();
+            });
+          }
         });
       });
 

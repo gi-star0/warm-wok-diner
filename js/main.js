@@ -73,6 +73,8 @@
       window.WokDiner.applyKitchenUISkin = () => this.applyKitchenUISkin();
       window.WokDiner.emitRewardVfx = (payload) => this.emitRewardVfx(payload);
       window.WokDiner.playStory = (lines, onDone, opts) => this.playStorySequence(lines, onDone, opts);
+      window.WokDiner.playIntroCutscene = (onDone) => this.playIntroCutscene(onDone);
+      this._initIntroCutscene();
 
       window.addEventListener('resize', () => {
         this.wok.resize();
@@ -107,7 +109,16 @@
       startBtn.addEventListener('click', () => {
         Audio.ensureContext();
         this.enterFullscreen();
-        if (!State.save.characterCreated) {
+        if (!State.save.characterCreated && !State.save.introWatched) {
+          this.playIntroCutscene(() => {
+            State.save.introWatched = true;
+            State.persist();
+            this.afterHours.openMirror('create', () => {
+              Audio.shutterOpen();
+              this.startEvening();
+            });
+          });
+        } else if (!State.save.characterCreated) {
           this.afterHours.openMirror('create', () => {
             Audio.shutterOpen();
             this.startEvening();
@@ -500,13 +511,20 @@
               if (!State.save.unlockedVips.includes(v.id)) State.save.unlockedVips.push(v.id);
               if (State.recordVipVisit) State.recordVipVisit(v.id);
             });
+            State.save.completedChapters = [10, 20, 30];
+            State.save.bonusDay10Completed = true;
             State.persist();
-            this.showToast('🛠️ 已結識全部 8 位特別顧客，可至故事模式解鎖！');
+            this.showToast('🛠️ 已結識全部 8 位特別顧客並解鎖第 10/20/30 天線！');
           } else if (act === 'storymode') {
             devModal.classList.add('hidden');
             this._showScreen('afterhours');
             this.afterHours.openRoom(false);
             this.afterHours.openModal('story_mode');
+          } else if (act === 'intro') {
+            devModal.classList.add('hidden');
+            this.playIntroCutscene(() => {
+              this.afterHours.refreshRoomHud();
+            });
           } else if (act === 'endnight') {
             devModal.classList.add('hidden');
             this.closeShopForNight();
@@ -1754,6 +1772,104 @@
 
       this._clearCoachHighlights();
       if (targetEl) targetEl.classList.add('coach-pulse-target');
+    }
+
+    _initIntroCutscene() {
+      this._introOnDone = null;
+      this._introEnding = false;
+      this._introSubs = [
+        { start: 0.0,   end: 5.65,  text: '深夜十一點，辦公室只剩螢幕的冷光與沒喝完的冰咖啡……' },
+        { start: 5.65,  end: 10.80, text: '連續加班的第幾個夜晚？沉重的眼皮，慢慢合了起來。' },
+        { start: 10.80, end: 17.25, text: '夢裡飄來熟悉的蔥蒜鍋氣——那是爺爺奶奶的深夜快炒店。' },
+        { start: 17.25, end: 22.70, text: '驚醒時，手機跳出一則消息：那間巷口老店，拉下鐵門貼出頂讓……' },
+        { start: 22.70, end: 28.55, text: '這一次，不想再錯過了。我關掉看不完的報表，下定決心。' },
+        { start: 28.55, end: 34.20, text: '抱著紙箱和泛黃的手寫菜譜，迎著陽光大步走出大樓。' },
+        { start: 34.20, end: 99.0,  text: '重新點亮巷口的紅燈籠，繫上圍裙——今晚，換我為大家煮一鍋暖心的菜。' }
+      ];
+      const video = document.getElementById('intro-video');
+      const skipBtn = document.getElementById('btn-intro-skip');
+      const muteBtn = document.getElementById('btn-intro-mute');
+      const subEl = document.getElementById('intro-subtitle');
+      const fillEl = document.getElementById('intro-progress-fill');
+      if (!video) return;
+
+      const finish = () => {
+        if (this._introEnding) return;
+        this._introEnding = true;
+        const overlay = document.getElementById('intro-cutscene-overlay');
+        try { video.pause(); } catch (e) {}
+        if (overlay) {
+          overlay.classList.add('is-fading');
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+            overlay.classList.remove('is-fading');
+            const cb = this._introOnDone;
+            this._introOnDone = null;
+            this._introEnding = false;
+            if (typeof cb === 'function') cb();
+          }, 420);
+        } else {
+          const cb = this._introOnDone;
+          this._introOnDone = null;
+          this._introEnding = false;
+          if (typeof cb === 'function') cb();
+        }
+      };
+
+      video.addEventListener('timeupdate', () => {
+        const t = video.currentTime || 0;
+        const dur = video.duration || 42;
+        if (fillEl) fillEl.style.width = `${Math.min(100, (t / dur) * 100).toFixed(1)}%`;
+        if (subEl) {
+          const line = this._introSubs.find((s) => t >= s.start && t < s.end) || this._introSubs[this._introSubs.length - 1];
+          if (line && subEl.textContent !== line.text) subEl.textContent = line.text;
+        }
+      });
+      video.addEventListener('ended', finish);
+      video.addEventListener('error', () => {
+        if (this._introOnDone) finish();
+      });
+      if (skipBtn) skipBtn.addEventListener('click', finish);
+      if (muteBtn) {
+        muteBtn.addEventListener('click', () => {
+          video.muted = !video.muted;
+          muteBtn.textContent = video.muted ? '🔇' : '🔊';
+        });
+      }
+    }
+
+    playIntroCutscene(onDone) {
+      const overlay = document.getElementById('intro-cutscene-overlay');
+      const video = document.getElementById('intro-video');
+      const muteBtn = document.getElementById('btn-intro-mute');
+      const subEl = document.getElementById('intro-subtitle');
+      const fillEl = document.getElementById('intro-progress-fill');
+      if (!overlay || !video) {
+        if (typeof onDone === 'function') onDone();
+        return;
+      }
+      this._introOnDone = onDone || null;
+      this._introEnding = false;
+      if (subEl && this._introSubs && this._introSubs[0]) subEl.textContent = this._introSubs[0].text;
+      if (fillEl) fillEl.style.width = '0%';
+      overlay.classList.remove('hidden', 'is-fading');
+      if (window.WokDiner.Audio) window.WokDiner.Audio.updateCookingLoop(0, 0, 0, false);
+      try {
+        video.currentTime = 0;
+        video.muted = false;
+        if (muteBtn) muteBtn.textContent = '🔊';
+        const p = video.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            video.muted = true;
+            if (muteBtn) muteBtn.textContent = '🔇';
+            const p2 = video.play();
+            if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
+          });
+        }
+      } catch (e) {
+        // 保持畫面與略過按鈕可用
+      }
     }
   }
 

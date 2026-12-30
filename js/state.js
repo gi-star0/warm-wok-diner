@@ -90,6 +90,7 @@
       weeklyPinballCompletedWeeks: [],
       latestWeeklyRecipeId: null,
       tutorialDone: false,
+      introWatched: false,
       characterCreated: false,
       protagonist: {
         gender: 'female',
@@ -185,6 +186,7 @@
       completedWorries: Array.isArray(parsed.completedWorries) ? parsed.completedWorries : [],
       vipVisits: (parsed.vipVisits && typeof parsed.vipVisits === 'object') ? { ...parsed.vipVisits } : {},
       unlockedVipStories: (parsed.unlockedVipStories && typeof parsed.unlockedVipStories === 'object') ? { ...parsed.unlockedVipStories } : {},
+      introWatched: typeof parsed.introWatched === 'boolean' ? parsed.introWatched : Boolean(parsed.characterCreated),
       inspirationShards: typeof parsed.inspirationShards === 'number' && !isNaN(parsed.inspirationShards) ? Math.max(0, Math.round(parsed.inspirationShards)) : 0,
       dailySpecialId: parsed.dailySpecialId || null,
       weeklyPinballCompletedWeeks: Array.isArray(parsed.weeklyPinballCompletedWeeks) ? parsed.weeklyPinballCompletedWeeks : [],
@@ -1037,20 +1039,45 @@
       return inPool || visits >= 1;
     }
 
+    isChapterCompleted(dayNum) {
+      const n = Number(dayNum);
+      const done = Array.isArray(this.save.completedChapters) ? this.save.completedChapters : [];
+      return done.includes(n) || (n === 10 && Boolean(this.save.bonusDay10Completed));
+    }
+
+    isVipRouteCompleted(vipId) {
+      const Data = window.WokDiner.Data;
+      const raw = (Data.VIP_STORY_CHAPTERS && Data.VIP_STORY_CHAPTERS[vipId]) || [];
+      if (!raw.length) return false;
+      const unlockedList = (this.save.unlockedVipStories && Array.isArray(this.save.unlockedVipStories[vipId]))
+        ? this.save.unlockedVipStories[vipId]
+        : [];
+      return unlockedList.length >= raw.length;
+    }
+
     getVipStoryStatus(vipId) {
       const Data = window.WokDiner.Data;
       const raw = (Data.VIP_STORY_CHAPTERS && Data.VIP_STORY_CHAPTERS[vipId]) || [];
+      const meta = (Data.VIP_STORY_META && Data.VIP_STORY_META[vipId]) || { unlockAfterDay: 10, prerequisiteVip: null, order: 99, groupLabel: '', arcTag: '' };
       const unlockedList = (this.save.unlockedVipStories && Array.isArray(this.save.unlockedVipStories[vipId]))
         ? this.save.unlockedVipStories[vipId]
         : [];
       const met = this.isVipMet(vipId);
+      const dayUnlocked = this.isChapterCompleted(meta.unlockAfterDay);
+      const prereqMet = !meta.prerequisiteVip || this.isVipRouteCompleted(meta.prerequisiteVip);
+      const prereqCust = meta.prerequisiteVip ? Data.getCustomer(meta.prerequisiteVip) : null;
+      const selfCust = Data.getCustomer(vipId);
+      const prereqName = prereqCust ? prereqCust.name : (meta.prerequisiteVip || '');
+      const selfName = selfCust ? selfCust.name : vipId;
       const visits = (this.save.vipVisits && this.save.vipVisits[vipId]) || 0;
+      const completed = raw.length > 0 && unlockedList.length >= raw.length;
       const chapters = raw.map((ch, idx) => {
         const chNum = idx + 1;
         const unlocked = unlockedList.includes(chNum);
         const prevUnlocked = chNum === 1 ? true : unlockedList.includes(chNum - 1);
         let lockedReason = '';
-        if (!met) lockedReason = '尚未結識這位特別顧客（推進故事夜解鎖）';
+        if (!dayUnlocked) lockedReason = `需先完成第 ${meta.unlockAfterDay} 天特別故事夜`;
+        else if (!prereqMet) lockedReason = `需先完整跑完【${prereqName}】路線全部 3 章，即可開啟${selfName}視角`;
         else if (!prevUnlocked) lockedReason = `請先解鎖第 ${chNum - 1} 章`;
         return {
           chNum,
@@ -1058,11 +1085,11 @@
           cost: ch.cost,
           lines: ch.lines,
           unlocked,
-          canUnlock: !unlocked && met && prevUnlocked,
+          canUnlock: !unlocked && dayUnlocked && prereqMet && prevUnlocked,
           lockedReason
         };
       });
-      return { met, visits, chapters };
+      return { met, dayUnlocked, prereqMet, meta, visits, completed, chapters };
     }
 
     getStoryCollectionSummary() {
