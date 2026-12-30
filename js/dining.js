@@ -123,7 +123,7 @@
         this.storyQueue = [];
         this.totalGuestsTonight = guestCount;
         this.isBonusDay10 = Boolean(storyNightObjOrBool);
-        this.bonusQueue = this.isBonusDay10 ? ['teacher', 'principal', 'star', 'president'] : [];
+        this.bonusQueue = this.isBonusDay10 ? ['teacher', 'star'] : [];
       }
       this.nextSpawnTimer = this.isStoryNight ? 0.35 : 0.7;
       const State = window.WokDiner.State;

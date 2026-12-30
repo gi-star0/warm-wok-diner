@@ -920,7 +920,7 @@
           ]
         }
       ]},
-      { speaker: '🎉 第 10 天故事夜圓滿落幕', sprite: './assets/char_vip_star.png', text: '獲得 +150 EXP、NT$ 1,200、💎 +10！永久收錄特別菜譜【客家鹹湯圓】，並解鎖【陳老師、林校長、人氣明星安安、總統】四位特別顧客今後自然光顧！' }
+      { speaker: '🎉 第 10 天故事夜圓滿落幕', sprite: './assets/char_vip_star.png', text: '獲得 +150 EXP、NT$ 1,200、💎 +10！永久收錄特別菜譜【客家鹹湯圓】，並解鎖【人氣明星安安】與【陳老師】兩位特別顧客今後自然光顧與後續雙視角故事！' }
     ]
   };
 
@@ -1515,7 +1515,7 @@
       bannerTitle: '⭐ 巷口歌聲與鹹湯圓',
       bannerTag: '陳老師與人氣明星安安的童年秘密！',
       unlockRecipes: ['story_hakka_tangyuan'],
-      unlockVips: ['teacher', 'principal', 'star', 'president'],
+      unlockVips: ['star', 'teacher'],
       storyGuests: [
         { customerId: 'teacher', recipeId: 'story_hakka_tangyuan', arriveLine: '老闆，我們就在這兒等你的巷口客家鹹湯圓喔♪' },
         { customerId: 'star', recipeId: 'story_hakka_tangyuan', arriveLine: '耶～好久沒跟陳老師一起吃鹹湯圓了，超級期待！' }
@@ -1533,7 +1533,7 @@
       bannerTitle: '⭐ 分岔夢想與豬腳飯',
       bannerTag: '林校長與吳伯伯的青春重逢！',
       unlockRecipes: ['story_pork_knuckle_rice'],
-      unlockVips: ['wubo', 'kevin'],
+      unlockVips: ['principal', 'wubo', 'kevin'],
       storyGuests: [
         { customerId: 'principal', recipeId: 'story_pork_knuckle_rice', arriveLine: '吳兄，今晚咱們又像學生時代一樣等月底豬腳飯囉！' },
         { customerId: 'wubo', recipeId: 'story_pork_knuckle_rice', arriveLine: '哈哈！老闆，就拜託你幫老哥倆重溫青春的滷香啦！' }
@@ -1590,7 +1590,7 @@
             ]
           }
         ]},
-        { speaker: '🎉 第 20 天故事夜圓滿落幕', sprite: './assets/char_vip_kevin.png', text: '獲得 +200 EXP、NT$ 1,600、💎 +5！永久收錄特別菜譜【懷舊豬腳飯】，解鎖【吳伯伯】與【凱文】，明天起熟客可能連點兩道菜！' }
+        { speaker: '🎉 第 20 天故事夜圓滿落幕', sprite: './assets/char_vip_kevin.png', text: '獲得 +200 EXP、NT$ 1,600、💎 +5！永久收錄特別菜譜【懷舊豬腳飯】，解鎖【林校長】、【吳伯伯】與【凱文】，明天起熟客可能連點兩道菜！' }
       ]
     },
     30: {
@@ -1600,7 +1600,7 @@
       bannerTitle: '🌕 滿月老站與月見炒麵',
       bannerTag: '建築系大學生小晴與偶像健太老師的暖心重逢！',
       unlockRecipes: ['story_fullmoon_noodles'],
-      unlockVips: ['kenta', 'xiaoqing'],
+      unlockVips: ['xiaoqing', 'kenta', 'president'],
       storyGuests: [
         { customerId: 'kenta', recipeId: 'story_fullmoon_noodles', arriveLine: '今晚的月亮好圓，好期待老闆的「深夜月見炒泡麵」✨' },
         { customerId: 'xiaoqing', recipeId: 'story_fullmoon_noodles', arriveLine: '能跟偶像健太老師一起等「深夜月見炒泡麵」，根本作夢吧！' }
@@ -1658,7 +1658,7 @@
             ]
           }
         ]},
-        { speaker: '🎉 第 30 天滿月故事夜達成', sprite: 'PROTAGONIST', isProtag: true, text: '獲得 +250 EXP、NT$ 2,200、💎 +8！永久收錄特別菜譜【深夜月見炒泡麵】，解鎖【健太】與【小晴】，並開啟休息室每月煩惱聊天！' }
+        { speaker: '🎉 第 30 天滿月故事夜達成', sprite: 'PROTAGONIST', isProtag: true, text: '獲得 +250 EXP、NT$ 2,200、💎 +8！永久收錄特別菜譜【深夜月見炒泡麵】，解鎖【健太】、【小晴】與【神秘貴賓・總統】，並開啟休息室每月煩惱聊天！' }
       ]
     }
   };
@@ -1757,7 +1757,7 @@
   const VIP_STORY_META = {
     star:      { unlockAfterDay: 10, prerequisiteVip: null,        order: 1, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '承接第 10 天・先完成安安線解鎖老師視角' },
     teacher:   { unlockAfterDay: 10, prerequisiteVip: 'star',      order: 2, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '老師視角・需先完成安安路線全部 3 章' },
-    president: { unlockAfterDay: 10, prerequisiteVip: null,        order: 3, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '第 10 天支線・巷口微服宵夜' },
+    president: { unlockAfterDay: 30, prerequisiteVip: null,        order: 9, groupLabel: '🌕 第 30 天後續・滿月老站與月見炒麵', arcTag: '第 30 天滿月支線・巷口微服宵夜' },
     principal: { unlockAfterDay: 20, prerequisiteVip: null,        order: 4, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '承接第 20 天・先完成校長線解鎖吳伯伯視角' },
     wubo:      { unlockAfterDay: 20, prerequisiteVip: 'principal', order: 5, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '吳伯伯視角・需先完成林校長路線全部 3 章' },
     kevin:     { unlockAfterDay: 20, prerequisiteVip: null,        order: 6, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '第 20 天支線・深夜熱炒秘境紀錄' },
@@ -1880,7 +1880,7 @@
         title: '巷口微服的三十分鐘',
         cost: 2200,
         lines: [
-          { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '老闆，第 10 天巷口那股客家鹹湯圓的油蔥香飄太遠，連我路過都忍不住想微服進來坐三十分鐘。' },
+          { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '老闆，開業滿月這晚巷口飄出的深夜鍋氣太迷人，連我路過都忍不住想微服進來坐三十分鐘。' },
           { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '歡迎您！在這裡大家都是累了一天想吃口熱飯的鄰居。' },
           { speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '只有坐在這盞燈籠下聽著大鐵鍋滋啦作響，才聽得見台灣最真實、最踏實的庶民生活啊。', choices: [
             { label: '「能用一鍋熱炒陪伴大家，是我最驕傲的事。」', replyLines: [{ speaker: '神秘貴賓・總統', sprite: './assets/char_vip_president.png', text: '你做得非常好！這三十分鐘是我整週最放鬆的時刻。' }] }
