@@ -661,6 +661,7 @@
                 <button type="button" class="btn-buy" data-dev-act="cycledining">切換外場風格</button>
                 <button type="button" class="btn-buy" data-dev-act="unlockvips">解鎖全部 VIP</button>
                 <button type="button" class="btn-buy" data-dev-act="storymode">開故事模式</button>
+                <button type="button" class="btn-buy" data-dev-act="intro">播放開場動畫</button>
                 <button type="button" class="btn-buy" data-dev-act="endnight">結束今晚進休息室</button>
               </div>
             </div>
@@ -767,6 +768,26 @@
         <!-- 慶祝彩帶與歡呼橫幅專用透明頂層畫布（浮於勝利卡之上，不擋點擊） -->
         <canvas id="pb-fx-canvas" class="pb-fx-canvas"></canvas>
       </section>
+
+      <!-- 第一天開場序章故事動畫（7 段 9:16 連貫手繪動畫） -->
+      <div id="intro-cutscene-overlay" class="intro-cutscene-overlay hidden" role="dialog" aria-modal="true" aria-label="開場故事動畫">
+        <video id="intro-video" class="intro-video" playsinline webkit-playsinline preload="metadata" src="./assets/intro_opening.mp4"></video>
+        <div class="intro-top-scrim"></div>
+        <div class="intro-bottom-scrim"></div>
+        <div class="intro-top-bar">
+          <span class="intro-chapter-pill">🏮 開場序章</span>
+          <div class="intro-top-actions">
+            <button type="button" id="btn-intro-mute" class="intro-ctrl-btn" aria-label="切換動畫聲音">🔊</button>
+            <button type="button" id="btn-intro-skip" class="intro-skip-btn">略過動畫 ⏭</button>
+          </div>
+        </div>
+        <div class="intro-bottom-wrap">
+          <p id="intro-subtitle" class="intro-subtitle">深夜十一點，辦公室只剩螢幕的冷光與沒喝完的冰咖啡……</p>
+          <div class="intro-progress-track">
+            <div id="intro-progress-fill" class="intro-progress-fill"></div>
+          </div>
+        </div>
+      </div>
 
       <!-- 全域金幣／鑽石／經驗值獲取與升級慶祝特效層（pointer-events: none） -->
       <div id="reward-vfx-layer" class="reward-vfx-layer" aria-hidden="true"></div>
