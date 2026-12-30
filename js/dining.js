@@ -126,6 +126,12 @@
         this.bonusQueue = this.isBonusDay10 ? ['teacher', 'principal', 'star', 'president'] : [];
       }
       this.nextSpawnTimer = this.isStoryNight ? 0.35 : 0.7;
+      const State = window.WokDiner.State;
+      const isDay1Uncle = Boolean(State.save.night === 1 && !State.save.day1UncleDone && !this.isStoryNight);
+      this.day1UnclePending = isDay1Uncle;
+      this.day1UncleHoldOthers = isDay1Uncle;
+      this.day1HideAkai = isDay1Uncle;
+      if (isDay1Uncle) this.nextSpawnTimer = 0.25;
       this.recentCustomerIds = [];
       this.doorOpen = 0;
       this.floatingTexts = [];
@@ -192,8 +198,9 @@
               dishIndex: (s.currentDishIndex || 0) + 1,
               totalDishes: (s.orderQueue && s.orderQueue.length) || 1,
               customRequest: s.customRequest || null,
-              patienceRatio: s.maxPatience > 0 ? Math.max(0, s.patience / s.maxPatience) : 1,
-              patienceSec: Math.ceil(s.patience)
+              infinitePatience: Boolean(s.infinitePatience),
+              patienceRatio: s.infinitePatience ? 1 : (s.maxPatience > 0 ? Math.max(0, s.patience / s.maxPatience) : 1),
+              patienceSec: s.infinitePatience ? null : Math.ceil(s.patience)
             });
           }
         }
@@ -287,8 +294,15 @@
       let customer = null;
       let recipe = null;
       let forcedArriveLine = null;
+      let infinitePatience = false;
 
-      if (this.isStoryNight && this.storyQueue && this.storyQueue.length > 0) {
+      if (this.day1UnclePending) {
+        this.day1UnclePending = false;
+        customer = Data.getCustomer('uncle');
+        recipe = Data.getRecipe('scallion_beef') || unlocked[0];
+        forcedArriveLine = '開業大吉！叔叔我不趕時間，慢慢炒喔～';
+        infinitePatience = true;
+      } else if (this.isStoryNight && this.storyQueue && this.storyQueue.length > 0) {
         const entry = this.storyQueue.shift();
         customer = Data.getCustomer(entry.customerId);
         recipe = Data.getRecipe(entry.recipeId) || unlocked[0];
@@ -369,9 +383,9 @@
       const diff = window.WokDiner.State.getDifficultyConfig();
       const maxPatience = diff.patienceSeconds || 45;
 
-      // 第 3 天起偶爾會有客製化微調要求，達成額外領賞金（特別故事夜除外）
+      // 第 3 天起偶爾會有客製化微調要求，達成額外領賞金（特別故事夜與第 1 天叔叔除外）
       let customRequest = null;
-      if (!this.isBonusDay10 && !this.isStoryNight && State.save.night >= 3 && Data.CUSTOM_REQUESTS && Math.random() < 0.30) {
+      if (!infinitePatience && !this.isBonusDay10 && !this.isStoryNight && State.save.night >= 3 && Data.CUSTOM_REQUESTS && Math.random() < 0.30) {
         customRequest = Data.CUSTOM_REQUESTS[Math.floor(Math.random() * Data.CUSTOM_REQUESTS.length)];
       }
 
@@ -384,6 +398,7 @@
         currentDish: orderQueue[0],
         recipe,
         customRequest,
+        infinitePatience,
         teaServed: false,
         phase: 'entering', // entering -> waiting_food -> seeing -> eating -> feedback -> waiting_cleanup | leaving_angry
         phaseTimer: 1.05,
@@ -432,7 +447,8 @@
       const diff = window.WokDiner.State.getDifficultyConfig();
       const occupiedCount = (this.seats[0] ? 1 : 0) + (this.seats[1] ? 1 : 0);
       const maxSimultaneous = this.isStoryNight ? 2 : (this.isBonusDay10 ? 1 : 2);
-      if (occupiedCount < maxSimultaneous && this.spawnedGuests < this.totalGuestsTonight) {
+      const holdForUncle = Boolean(this.day1UncleHoldOthers && this.spawnedGuests >= 1);
+      if (!holdForUncle && occupiedCount < maxSimultaneous && this.spawnedGuests < this.totalGuestsTonight) {
         this.nextSpawnTimer -= dt;
         if (this.nextSpawnTimer <= 0) {
           this._spawnCustomer();
@@ -458,9 +474,11 @@
             this._emitChange();
           }
         } else if (seat.phase === 'waiting_food') {
-          seat.patience = Math.max(0, seat.patience - dt);
-          if (seat.patience <= 0) {
-            this._triggerAngryDeparture(seat, 'timeout');
+          if (!seat.infinitePatience) {
+            seat.patience = Math.max(0, seat.patience - dt);
+            if (seat.patience <= 0) {
+              this._triggerAngryDeparture(seat, 'timeout');
+            }
           }
         } else if (seat.phase === 'leaving_angry') {
           seat.phaseTimer -= dt;
@@ -586,6 +604,13 @@
     _finishEating(seat) {
       const State = window.WokDiner.State;
       const tier = seat.servedDish.visual.tier;
+      if (seat.customer && seat.customer.id === 'uncle' && !seat.uncleStoryPlayed) {
+        seat.uncleStoryPlayed = true;
+        if (this.callbacks.onDay1UncleFinished) {
+          this.callbacks.onDay1UncleFinished(seat);
+          return;
+        }
+      }
       if (seat.customer && seat.customer.isVip && State.recordVipVisit) {
         State.recordVipVisit(seat.customer.id);
       }
@@ -887,6 +912,7 @@
 
       this.helpers.forEach((hObj) => {
         if (!save.unlockedHelpers.includes(hObj.id)) return;
+        if (this.day1HideAkai && hObj.id === 'akai') return;
         const hData = Data.HELPERS.find((x) => x.id === hObj.id);
         const outfitId = save.equippedOutfits[hObj.id];
         const outfit = (Data.OUTFITS[hObj.id] || []).find((o) => o.id === outfitId);
@@ -1035,9 +1061,26 @@
           this._drawHotTeacup(ctx, sx + (i === 0 ? 64 : -64), plateY + 12, time);
         }
 
-        // 等候耐心倒數條
+        // 等候耐心倒數條（第 1 天叔叔顯示不限時暖心標籤）
         const headTopY = curY - 215 * charScale;
-        if (seat.phase === 'waiting_food' && seat.maxPatience > 0) {
+        if (seat.phase === 'waiting_food' && seat.infinitePatience) {
+          ctx.save();
+          ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          const pillW = 72;
+          const px = curX - pillW / 2;
+          const py = headTopY - 20;
+          ctx.fillStyle = 'rgba(120, 53, 15, 0.88)';
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(px, py, pillW, 18, 9) : ctx.rect(px, py, pillW, 18);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillText('∞ 不限時', curX, py + 12.5);
+          ctx.restore();
+        } else if (seat.phase === 'waiting_food' && seat.maxPatience > 0) {
           const ratio = Math.max(0, Math.min(1, seat.patience / seat.maxPatience));
           this._drawPatienceBar(ctx, curX, headTopY - 8, ratio, Math.ceil(seat.patience), time);
         }

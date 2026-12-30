@@ -1492,9 +1492,26 @@
     }
 
     closeModal() {
+      const wasSettlement = this.activeModal === 'settlement';
       this.activeModal = null;
       document.getElementById('ah-modal').classList.add('hidden');
       this.refreshRoomHud();
+      const State = window.WokDiner.State;
+      const Data = window.WokDiner.Data;
+      if (
+        wasSettlement &&
+        State.save.night === 1 &&
+        !State.save.day1RestMonologueDone &&
+        Data.DAY1_STORIES &&
+        Data.DAY1_STORIES.restMonologue &&
+        window.WokDiner.playStory
+      ) {
+        State.save.day1RestMonologueDone = true;
+        State.persist();
+        window.WokDiner.playStory(Data.DAY1_STORIES.restMonologue, () => {
+          this.refreshRoomHud();
+        }, { finishLabel: '開始整理房間 ▶' });
+      }
     }
 
     _renderSettlement(el) {

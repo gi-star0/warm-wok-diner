@@ -91,6 +91,8 @@
       latestWeeklyRecipeId: null,
       tutorialDone: false,
       introWatched: false,
+      day1UncleDone: false,
+      day1RestMonologueDone: false,
       characterCreated: false,
       protagonist: {
         gender: 'female',
@@ -187,6 +189,8 @@
       vipVisits: (parsed.vipVisits && typeof parsed.vipVisits === 'object') ? { ...parsed.vipVisits } : {},
       unlockedVipStories: (parsed.unlockedVipStories && typeof parsed.unlockedVipStories === 'object') ? { ...parsed.unlockedVipStories } : {},
       introWatched: typeof parsed.introWatched === 'boolean' ? parsed.introWatched : Boolean(parsed.characterCreated),
+      day1UncleDone: typeof parsed.day1UncleDone === 'boolean' ? parsed.day1UncleDone : ((parsed.night || 1) > 1),
+      day1RestMonologueDone: typeof parsed.day1RestMonologueDone === 'boolean' ? parsed.day1RestMonologueDone : ((parsed.night || 1) > 1),
       inspirationShards: typeof parsed.inspirationShards === 'number' && !isNaN(parsed.inspirationShards) ? Math.max(0, Math.round(parsed.inspirationShards)) : 0,
       dailySpecialId: parsed.dailySpecialId || null,
       weeklyPinballCompletedWeeks: Array.isArray(parsed.weeklyPinballCompletedWeeks) ? parsed.weeklyPinballCompletedWeeks : [],

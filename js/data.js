@@ -2039,12 +2039,66 @@
     ]
   };
 
+  // ===== 第 1 天開場限定：叔叔（表弟阿凱的爸爸，不進一般隨機客池也不進 8 位 VIP 故事模式） =====
+  const DAY1_UNCLE_CUSTOMER = {
+    id: 'uncle',
+    name: '叔叔',
+    title: '表弟阿凱的爸爸',
+    sprite: './assets/char_story_uncle.png',
+    spriteHappy: './assets/char_story_uncle.png',
+    spriteAngry: './assets/char_story_uncle.png',
+    isRegular: false,
+    isVip: false,
+    isUncle: true,
+    vipTipBonus: 0.2,
+    bio: '表弟阿凱的爸爸，從小看著店長在爺爺奶奶的快炒店裡長大，開業第一天特地來捧場。',
+    favorites: ['scallion_beef'],
+    lines: {
+      arrive: ['開業大吉！叔叔我不趕時間，慢慢炒喔～'],
+      seeing: {
+        perfect: ['哇～這油亮鍋氣，光看就跟爸媽以前炒的一模一樣！'],
+        good: ['好香喔！擺盤跟火候都很用心呢！'],
+        watery: ['熱騰騰的，先來嚐嚐看味道怎麼樣～'],
+        burnt: ['第一次掌勺難免緊張，叔叔先試一口！']
+      },
+      eating: {
+        perfect: ['不愧是從小在店裡幫忙的你，跟爸媽的味道真像！'],
+        good: ['吃起來真溫暖，有爺爺奶奶留下的老味道！'],
+        watery: ['不錯不錯，火再催旺一點就更接近記憶中的鍋氣囉！'],
+        burnt: ['哈哈，微焦也挺香的，多練習幾鍋就穩啦！']
+      }
+    }
+  };
+
+  // ===== 第 1 天專屬開幕與休息室獨白劇情 =====
+  const DAY1_STORIES = {
+    uncleIntro: [
+      { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '謝謝你啊！要不是你，這家店可能早就賣掉了。為了慶祝開業，我就來嚐嚐看你的手藝吧！' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '叔叔快請坐！今晚第一鍋「蔥爆牛肉」，我馬上照爺爺奶奶教的火候炒給你吃！' },
+      { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '哈哈，我不趕時間，你慢慢炒不用緊張喔！' }
+    ],
+    uncleAfterEat: [
+      { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '不愧是從小在店裡幫忙的你，跟爸媽的味道真像！吃這一口，叔叔眼眶都差點熱起來了。' },
+      { speaker: '叔叔（阿凱的爸爸）', sprite: './assets/char_story_uncle.png', text: '我請我兒子阿凱放學後都來這裡幫你，你就儘管安心做生意吧！' },
+      { speaker: '表弟 阿凱', sprite: './assets/char_helper_akai.png', text: '表姊我來報到啦！放學我就先衝來換衣服了～收桌跟結帳都交給我，你專心顧炒鍋就好！' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '謝謝叔叔，也麻煩阿凱啦！聽，好像又有客人推門進來囉！' }
+    ],
+    restMonologue: [
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '呼……終於拉下鐵門回到休息室了。今天真是幸運，剛開業就有叔叔跟幾位好客人進來捧場……' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '剛剛握著大鐵鍋開火時，雙手竟然還記得小時候在爺爺奶奶身邊學的節奏——「蔥爆牛肉」本來就是我最拿手的好菜，也是當年我跟爺爺奶奶一起守著這間店時最引以為傲的招牌菜呢。' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '現在不只留住了爺爺奶奶的老店和泛黃菜譜，還有叔叔的鼓勵，跟放學就跑來幫忙的表弟阿凱……' },
+      { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '這盞巷口紅燈籠，我一定會好好讓它一直亮下去。今晚先睡個好覺，明天也要加油！' }
+    ]
+  };
+
   window.WokDiner.Data = {
     RECIPES,
     INGREDIENTS,
     INGREDIENT_CATEGORIES,
     CUSTOMERS,
     VIP_CUSTOMERS,
+    DAY1_UNCLE_CUSTOMER,
+    DAY1_STORIES,
     BONUS_DAY10_STORY,
     CHAPTER_STORIES,
     VIP_STORY_META,
@@ -2082,6 +2136,7 @@
       return RECIPES.find((r) => r.id === id);
     },
     getCustomer(id) {
+      if (id === 'uncle') return DAY1_UNCLE_CUSTOMER;
       return CUSTOMERS.find((c) => c.id === id) || VIP_CUSTOMERS.find((c) => c.id === id);
     }
   };

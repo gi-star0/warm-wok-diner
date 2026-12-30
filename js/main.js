@@ -45,7 +45,8 @@
             if (vip && vip.bonusStory) {
               this.playStorySequence(vip.bonusStory);
             }
-          }
+          },
+          onDay1UncleFinished: (seat) => this._handleDay1UncleFinished(seat)
         }
       );
 
@@ -109,19 +110,19 @@
       startBtn.addEventListener('click', () => {
         Audio.ensureContext();
         this.enterFullscreen();
-        if (!State.save.characterCreated && !State.save.introWatched) {
+        if (!State.save.characterCreated || (State.save.night === 1 && !State.save.introWatched)) {
           this.playIntroCutscene(() => {
             State.save.introWatched = true;
             State.persist();
-            this.afterHours.openMirror('create', () => {
+            if (!State.save.characterCreated) {
+              this.afterHours.openMirror('create', () => {
+                Audio.shutterOpen();
+                this.startEvening();
+              });
+            } else {
               Audio.shutterOpen();
               this.startEvening();
-            });
-          });
-        } else if (!State.save.characterCreated) {
-          this.afterHours.openMirror('create', () => {
-            Audio.shutterOpen();
-            this.startEvening();
+            }
           });
         } else {
           Audio.shutterOpen();
@@ -440,6 +441,10 @@
           const day = Number(btn.dataset.devDay);
           State.save.night = day;
           State.save.tutorialDone = day > 1;
+          if (day === 1) {
+            State.save.day1UncleDone = false;
+            State.save.day1RestMonologueDone = false;
+          }
           if (day === 10) State.save.bonusDay10Completed = false;
           State.save.completedChapters = (State.save.completedChapters || []).filter((n) => n !== day);
           if (day >= 30) {
@@ -1145,10 +1150,17 @@
       }
 
       const pendingChapter = storyCh || (State.getPendingChapter ? State.getPendingChapter() : null);
+      const day1Stories = window.WokDiner.Data && window.WokDiner.Data.DAY1_STORIES;
       if (pendingChapter && pendingChapter.intro) {
         window.setTimeout(() => {
           this.playStorySequence(pendingChapter.intro);
         }, 1200);
+      } else if (State.save.night === 1 && !State.save.day1UncleDone && day1Stories && day1Stories.uncleIntro) {
+        window.setTimeout(() => {
+          this.playStorySequence(day1Stories.uncleIntro, () => {
+            this.syncAllPlayUI();
+          }, { finishLabel: '開火招待叔叔！' });
+        }, 850);
       }
 
       requestAnimationFrame(() => {
@@ -1178,6 +1190,23 @@
         else this.dining.resize();
         this.syncAllPlayUI();
       });
+    }
+
+    _handleDay1UncleFinished(seat) {
+      const State = window.WokDiner.State;
+      const Audio = window.WokDiner.Audio;
+      const story = (window.WokDiner.Data.DAY1_STORIES && window.WokDiner.Data.DAY1_STORIES.uncleAfterEat) || [];
+      if (Audio && Audio.delighted) Audio.delighted();
+      this.playStorySequence(story, () => {
+        State.save.day1UncleDone = true;
+        State.persist();
+        this.dining.day1HideAkai = false;
+        this.dining.day1UncleHoldOthers = false;
+        this.dining.nextSpawnTimer = 1.1;
+        seat.phase = 'waiting_cleanup';
+        this.dining._assignHelperCleanup(seat.seatIndex, seat);
+        this.syncAllPlayUI();
+      }, { finishLabel: '繼續招待客人 ▶' });
     }
 
     closeShopForNight() {
@@ -1325,8 +1354,10 @@
       const winOrdersEl = document.getElementById('window-orders');
       winOrdersEl.innerHTML = pendingOrders.map((ord) => {
         const isSel = this.wok.activeOrder && this.wok.activeOrder.id === ord.id;
-        const pct = Math.max(0, Math.min(100, (ord.patienceRatio || 1) * 100));
-        const pCls = ord.patienceRatio < 0.28 ? 'urgent' : (ord.patienceRatio < 0.55 ? 'warn' : '');
+        const isInf = Boolean(ord.infinitePatience);
+        const pct = isInf ? 100 : Math.max(0, Math.min(100, (ord.patienceRatio || 1) * 100));
+        const pCls = isInf ? '' : (ord.patienceRatio < 0.28 ? 'urgent' : (ord.patienceRatio < 0.55 ? 'warn' : ''));
+        const timerText = isInf ? '∞ 不限時' : `${ord.patienceSec}s`;
         const cust = Data.getCustomer(ord.customerId);
         const avatarSrc = (cust && cust.sprite) || './assets/char_cust_meifeng.png';
         return `
@@ -1344,7 +1375,7 @@
                   <div class="ob-patience-track">
                     <div class="ob-patience-fill ${pCls}" data-order-patience="${ord.id}" style="width:${pct}%"></div>
                   </div>
-                  <span class="ob-timer ${pCls}" data-order-sec="${ord.id}">${ord.patienceSec}s</span>
+                  <span class="ob-timer ${pCls}" data-order-sec="${ord.id}">${timerText}</span>
                 </div>
               </div>
             </div>
@@ -1580,15 +1611,16 @@
       pending.forEach((ord) => {
         const fill = document.querySelector(`[data-order-patience="${ord.id}"]`);
         const sec = document.querySelector(`[data-order-sec="${ord.id}"]`);
-        const ratio = ord.patienceRatio != null ? ord.patienceRatio : 1;
+        const isInf = Boolean(ord.infinitePatience);
+        const ratio = isInf ? 1 : (ord.patienceRatio != null ? ord.patienceRatio : 1);
         const pct = Math.max(0, Math.min(100, ratio * 100));
-        const pCls = ratio < 0.28 ? 'urgent' : (ratio < 0.55 ? 'warn' : '');
+        const pCls = isInf ? '' : (ratio < 0.28 ? 'urgent' : (ratio < 0.55 ? 'warn' : ''));
         if (fill) {
           fill.style.width = `${pct}%`;
           fill.className = `ob-patience-fill ${pCls}`;
         }
         if (sec) {
-          sec.textContent = `${ord.patienceSec}s`;
+          sec.textContent = isInf ? '∞ 不限時' : `${ord.patienceSec}s`;
           sec.className = `ob-timer ${pCls}`;
         }
       });
