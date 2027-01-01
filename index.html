@@ -25,7 +25,7 @@
           <div id="title-signboard" class="signboard-plaque frame-wood">
             <span class="sign-emblem" id="title-sign-emblem">🏮</span>
             <div class="sign-text-wrap">
-              <div class="sign-name" id="title-sign-name">阿暖深夜快炒</div>
+              <div class="sign-name" id="title-sign-name">暖心快炒店</div>
               <div class="sign-tagline" id="title-sign-tagline">一盞暖燈・一鍋好味</div>
             </div>
           </div>
@@ -47,7 +47,7 @@
           <div class="hud-left">
             <div id="hud-signboard" class="hud-sign-pill">
               <span id="hud-sign-emblem">🏮</span>
-              <span id="hud-sign-name">阿暖深夜快炒</span>
+              <span id="hud-sign-name">暖心快炒店</span>
             </div>
           </div>
           <div class="hud-center">
@@ -260,7 +260,7 @@
         <!-- 每日開業橫幅提示 -->
         <div id="day-banner" class="day-banner hidden" aria-live="polite">
           <div class="day-banner-card">
-            <div class="day-banner-sub" id="day-banner-sub">阿暖深夜快炒・點燈開灶</div>
+            <div class="day-banner-sub" id="day-banner-sub">暖心快炒店・點燈開灶</div>
             <div class="day-banner-title" id="day-banner-title">🏮 第 1 天營業</div>
             <div class="day-banner-tagline" id="day-banner-tagline">今晚也請好好對待每一道熱炒</div>
           </div>
@@ -334,13 +334,6 @@
             <span id="badge-quests" class="quest-badge-dot hidden"></span>
           </button>
 
-          <!-- 主理人等級與技能（自底部快捷列移至左側，把正中間最大顆留給「故事」） -->
-          <button id="btn-room-pass" class="room-pass-rail-btn" data-dock="pass" aria-label="打開主理人等級與技能">
-            <img src="./assets/ui_dock_pass.png" alt="等級技能">
-            <span class="rp-rail-text">等級技能</span>
-            <span id="badge-pass" class="quest-badge-dot hidden"></span>
-          </button>
-
           <!-- 滿 7 晚限定：古早味夜市彈珠台入口 -->
           <button id="btn-room-pinball" class="room-pinball-btn hidden" aria-label="古早味夜市彈珠台">
             <span class="rp-icon">🔴</span>
@@ -375,8 +368,8 @@
             <span class="hs-tag hs-wood-plank hs-wood-bed">木床・開始新的一天</span>
           </button>
 
-          <!-- 底部暖木 5 大手繪圖示快捷列（正中間放大突顯「故事」會客室入口） -->
-          <nav id="room-dock" class="room-dock room-dock-5 room-dock-story-center" aria-label="休息室快捷功能">
+          <!-- 底部暖木 6 格快捷列（含原本全部 5 項工具，正中間放大手繪書本「故事」鈕） -->
+          <nav id="room-dock" class="room-dock room-dock-6" aria-label="休息室快捷功能">
             <button class="dock-btn" data-dock="kitchen">
               <img src="./assets/ui_dock_kitchen.png" alt="食材廚具">
               <span>食材廚具</span>
@@ -386,15 +379,8 @@
               <span>手寫菜譜</span>
             </button>
             <button id="btn-dock-story" class="dock-btn dock-btn-center-story" type="button" aria-label="進入深夜會客室故事交流">
-              <span class="dock-story-crest">
-                <svg class="dock-story-svg" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
-                  <path d="M5 10.5C9.5 9.2 14.2 10 18 12.6C21.8 10 26.5 9.2 31 10.5V27.5C26.5 26.2 21.8 27 18 29.4C14.2 27 9.5 26.2 5 27.5V10.5Z" fill="#fff7e2" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
-                  <path d="M18 12.6V29.4" stroke="#9a3412" stroke-width="1.8"/>
-                  <path d="M9 14.8C11.8 14.2 14.1 14.6 15.8 15.7M9 18.8C11.8 18.2 14.1 18.6 15.8 19.7M20.2 15.7C21.9 14.6 24.2 14.2 27 14.8M20.2 19.7C21.9 18.6 24.2 18.2 27 18.8" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/>
-                  <path d="M23.5 9.6V17.5L25.6 15.9L27.7 17.5V9.9" fill="#f59e0b" stroke="#78350f" stroke-width="1.1"/>
-                </svg>
-                <span id="badge-stories" class="dock-story-count">0/18</span>
-              </span>
+              <img class="dock-story-book-img" src="./assets/ui_dock_story.png" alt="故事">
+              <span id="badge-stories" class="dock-story-count">0/18</span>
               <span class="dock-story-label">故事</span>
             </button>
             <button class="dock-btn" data-dock="style">
@@ -404,6 +390,11 @@
             <button class="dock-btn" data-dock="staff">
               <img src="./assets/ui_dock_staff.png" alt="店員幫手">
               <span>店員幫手</span>
+            </button>
+            <button class="dock-btn" data-dock="pass">
+              <img src="./assets/ui_dock_pass.png" alt="主理人等級與技能">
+              <span>等級技能</span>
+              <span id="badge-pass" class="dock-badge-dot hidden"></span>
             </button>
           </nav>
         </div>
@@ -794,10 +785,11 @@
           </div>
         </header>
 
-        <!-- 沙發人物舞台（坐在奶油單人沙發茶几後） -->
+        <!-- 沙發人物舞台：林知暖固定坐於左側奶油單人沙發，切換客人時坐於中央沙發 -->
         <div class="lounge-sofa-stage">
-          <div id="lounge-seat-wrap" class="lounge-seat-wrap">
-            <img id="lounge-seated-img" class="lounge-seated-img" src="./assets/char_protag_female.png" alt="坐在沙發上的角色">
+          <img id="lounge-host-seated" class="lounge-host-seated" src="./assets/char_protag_seated.webp" alt="老闆娘林知暖">
+          <div id="lounge-seat-wrap" class="lounge-seat-wrap hidden">
+            <img id="lounge-seated-img" class="lounge-seated-img" src="./assets/char_vip_principal.png" alt="坐在沙發上的客人">
             <div id="lounge-lock-tag" class="lounge-lock-tag hidden">🔒 尚未解鎖</div>
           </div>
         </div>
@@ -816,7 +808,7 @@
         <!-- 底部羊皮紙暖木對話框與操作按鈕 -->
         <div class="lounge-dialog-wrap">
           <div class="lounge-dialog-card">
-            <div id="lounge-speaker-name" class="lounge-speaker-plate">老闆娘・阿暖</div>
+            <div id="lounge-speaker-name" class="lounge-speaker-plate">老闆娘・林知暖</div>
             <p id="lounge-quote-text" class="lounge-quote-text">「忙了一整天，坐下來喝杯熱茶聊聊天吧！想聽聽什麼故事呢？」</p>
             <div id="lounge-chapter-pills" class="lounge-chapter-pills hidden"></div>
             <div id="lounge-action-row" class="lounge-action-row"></div>
