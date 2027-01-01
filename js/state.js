@@ -37,7 +37,9 @@
       },
       completedSets: [],
       activeDiningScene: 'classic',
+      unlockedProtagHairs: ['classic', 'short', 'curl'],
       unlockedProtagTops: ['classic', 'floral', 'craft'],
+      unlockedProtagAccessories: ['classic', 'cap', 'towel'],
       shopStyle: createDefaultShopStyle(),
       unlockedHelpers: ['akai'],
       unlockedOutfits: {
@@ -142,6 +144,37 @@
         unlockedProtagTops.push('set_' + tid);
       }
     });
+    const validPaidTops = [
+      'outfit_yukata_cream', 'outfit_cafe_vest', 'outfit_diner_stripe',
+      'outfit_kimono_red', 'outfit_knit_cardigan', 'outfit_street_denim'
+    ];
+    if (Array.isArray(parsed.unlockedProtagTops)) {
+      parsed.unlockedProtagTops.forEach((tid) => {
+        if (validPaidTops.includes(tid) && !unlockedProtagTops.includes(tid)) unlockedProtagTops.push(tid);
+      });
+    }
+    const baseHairs = ['classic', 'short', 'curl'];
+    const validPaidHairs = [
+      'yukata_cream', 'cafe_vest', 'diner_stripe',
+      'kimono_red', 'knit_cardigan', 'street_denim'
+    ];
+    const unlockedProtagHairs = [...baseHairs];
+    if (Array.isArray(parsed.unlockedProtagHairs)) {
+      parsed.unlockedProtagHairs.forEach((hid) => {
+        if (validPaidHairs.includes(hid) && !unlockedProtagHairs.includes(hid)) unlockedProtagHairs.push(hid);
+      });
+    }
+    const baseAccs = ['classic', 'cap', 'towel'];
+    const validPaidAccs = [
+      'prop_yukata_cream', 'prop_cafe_vest', 'prop_diner_stripe',
+      'prop_kimono_red', 'prop_knit_cardigan', 'prop_street_denim'
+    ];
+    const unlockedProtagAccessories = [...baseAccs];
+    if (Array.isArray(parsed.unlockedProtagAccessories)) {
+      parsed.unlockedProtagAccessories.forEach((aid) => {
+        if (validPaidAccs.includes(aid) && !unlockedProtagAccessories.includes(aid)) unlockedProtagAccessories.push(aid);
+      });
+    }
 
     // 外場大場景必須該風格 13/13 全部集齊才可套用
     let activeDiningScene = parsed.activeDiningScene || 'classic';
@@ -181,7 +214,9 @@
       unlockedShopParts,
       completedSets,
       activeDiningScene,
+      unlockedProtagHairs,
       unlockedProtagTops,
+      unlockedProtagAccessories,
       shopStyle,
       stats,
       quests,
@@ -208,10 +243,10 @@
     // 全面統一為女店長角色（舊男老闆存檔無痛轉為女店長經典髮型）
     const p = merged.protagonist;
     p.gender = 'female';
-    if (!['classic', 'short', 'curl'].includes(p.hairStyle)) p.hairStyle = 'classic';
+    if (!unlockedProtagHairs.includes(p.hairStyle)) p.hairStyle = 'classic';
     if (!['#543522', '#1c1917', '#9a3412'].includes(p.hairColor)) p.hairColor = '#543522';
     if (!unlockedProtagTops.includes(p.top)) p.top = 'classic';
-    if (!['classic', 'cap', 'towel'].includes(p.accessory)) p.accessory = 'classic';
+    if (!unlockedProtagAccessories.includes(p.accessory)) p.accessory = 'classic';
     if (!['classic', 'happy', 'effort', 'sad'].includes(p.expression)) p.expression = 'classic';
 
     if (!['akai_classic', 'akai_khaki', 'akai_school'].includes(merged.equippedOutfits.akai)) {
@@ -394,6 +429,28 @@
         return true;
       }
       return false;
+    }
+
+    buyProtagPart(cat, id, cost) {
+      const keyMap = {
+        hairStyle: 'unlockedProtagHairs',
+        top: 'unlockedProtagTops',
+        accessory: 'unlockedProtagAccessories'
+      };
+      const arrKey = keyMap[cat];
+      if (!arrKey) return false;
+      if (!Array.isArray(this.save[arrKey])) this.save[arrKey] = [];
+      if (this.save[arrKey].includes(id)) {
+        this.save.protagonist[cat] = id;
+        this.persist();
+        return true;
+      }
+      const price = Math.max(0, Math.round(cost || 0));
+      if (!this.spendCash(price)) return false;
+      this.save[arrKey].push(id);
+      this.save.protagonist[cat] = id;
+      this.persist();
+      return true;
     }
 
     equipShopPart(partId, themeId) {

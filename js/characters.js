@@ -55,6 +55,34 @@
     './assets/char_protag_female_set_girly.png',
     './assets/char_protag_female_set_industrial.png',
     './assets/char_protag_female_set_minimal.png',
+    './assets/char_protag_outfit_yukata_cream.png',
+    './assets/char_protag_outfit_cafe_vest.png',
+    './assets/char_protag_outfit_diner_stripe.png',
+    './assets/char_protag_outfit_kimono_red.png',
+    './assets/char_protag_outfit_knit_cardigan.png',
+    './assets/char_protag_outfit_street_denim.png',
+    './assets/split_hair_classic.png',
+    './assets/split_hair_short.png',
+    './assets/split_hair_curl.png',
+    './assets/split_hair_yukata_cream.png',
+    './assets/split_hair_cafe_vest.png',
+    './assets/split_hair_diner_stripe.png',
+    './assets/split_hair_kimono_red.png',
+    './assets/split_hair_knit_cardigan.png',
+    './assets/split_hair_street_denim.png',
+    './assets/split_top_classic.png',
+    './assets/split_top_yukata_cream.png',
+    './assets/split_top_cafe_vest.png',
+    './assets/split_top_diner_stripe.png',
+    './assets/split_top_kimono_red.png',
+    './assets/split_top_knit_cardigan.png',
+    './assets/split_top_street_denim.png',
+    './assets/icon_prop_yukata_cream.png',
+    './assets/icon_prop_cafe_vest.png',
+    './assets/icon_prop_diner_stripe.png',
+    './assets/icon_prop_kimono_red.png',
+    './assets/icon_prop_knit_cardigan.png',
+    './assets/icon_prop_street_denim.png',
     './assets/bg_dining_minimal.jpg',
     './assets/bg_dining_industrial.jpg',
     './assets/bg_dining_girly.jpg',
@@ -125,12 +153,9 @@
     const accObj = cust.accessories.find((a) => a.id === cfg.accessory) || cust.accessories[0];
     const hairColor = cfg.hairColor || '#543522';
 
-    const fullCostumeImg = topObj.femaleFullSprite ? getSprite(topObj.femaleFullSprite) : null;
-    const img = fullCostumeImg || getSprite(hairObj.sprite);
-    const hairMask = fullCostumeImg ? null : getSprite(hairObj.hairMask);
-    const apronOverlay = (!fullCostumeImg && topObj.overlay) ? getSprite(topObj.overlay) : null;
-    const accOverlay = (!fullCostumeImg && accObj.overlay) ? getSprite(accObj.overlay) : null;
-
+    const fullCostumeImg = topObj.setReward && topObj.femaleFullSprite ? getSprite(topObj.femaleFullSprite) : null;
+    const isNewOutfitTop = Boolean(topObj.splitTop);
+    const isNewHair = Boolean(hairObj.splitHair && !hairObj.hairMask);
     const breathe = Math.sin((time || 0) * 0.0025) * 1.4;
     const baseH = 166 * scale;
 
@@ -142,30 +167,99 @@
     ctx.ellipse(0, 2, 34 * scale, 7 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (img) {
-      const drawW = baseH * (img.naturalWidth / img.naturalHeight);
-      const drawH = baseH;
-      const dx = -drawW / 2;
-      const dy = -drawH;
+    let drawnW = 0;
+    let drawnH = baseH;
+    let dx = 0;
+    let dy = -baseH;
 
-      ctx.drawImage(img, dx, dy, drawW, drawH);
+    const setupBox = (refImg) => {
+      drawnW = baseH * (refImg.naturalWidth / refImg.naturalHeight);
+      drawnH = baseH;
+      dx = -drawnW / 2;
+      dy = -drawnH;
+    };
 
-      if (hairMask && hairColor !== '#543522') {
-        drawTintedMask(ctx, hairMask, hairColor, dx, dy, drawW, drawH, 0.85, 'color');
-        drawTintedMask(ctx, hairMask, hairColor, dx, dy, drawW, drawH, 0.34, 'multiply');
-      }
-
-      if (apronOverlay) {
-        ctx.drawImage(apronOverlay, dx, dy, drawW, drawH);
-      }
-
-      if (accOverlay) {
-        if (accObj.id === 'cap') {
-          const capOffsetY = hairObj.id === 'classic' ? -0.013 : (hairObj.id === 'short' ? -0.006 : -0.010);
-          ctx.drawImage(accOverlay, dx - drawW * 0.032, dy + drawH * capOffsetY, drawW * 1.045, drawH * 1.02);
-        } else if (accObj.id === 'towel') {
-          ctx.drawImage(accOverlay, dx, dy, drawW, drawH);
+    if (fullCostumeImg) {
+      // 3 套集齊裝潢風格獎勵整身套裝
+      setupBox(fullCostumeImg);
+      ctx.drawImage(fullCostumeImg, dx, dy, drawnW, drawnH);
+    } else if (isNewOutfitTop) {
+      if (hairObj.id === topObj.pairHair && topObj.femaleFullSprite) {
+        const pairImg = getSprite(topObj.femaleFullSprite);
+        if (pairImg) {
+          setupBox(pairImg);
+          ctx.drawImage(pairImg, dx, dy, drawnW, drawnH);
         }
+      } else {
+        // 真實拆分物件自由混搭：底層服裝 + 頂層髮型／頭飾
+        const bodyImg = getSprite(topObj.splitTop);
+        const headImg = getSprite(hairObj.splitHair || './assets/split_hair_classic.png');
+        const refImg = bodyImg || headImg;
+        if (refImg) {
+          setupBox(refImg);
+          if (bodyImg) ctx.drawImage(bodyImg, dx, dy, drawnW, drawnH);
+          if (headImg) ctx.drawImage(headImg, dx, dy, drawnW, drawnH);
+        }
+      }
+    } else if (isNewHair) {
+      // 基礎服裝（經典款／紅花布／職人風）搭配 6 款全新金幣髮型／頭飾
+      const bodyImg = getSprite('./assets/split_top_classic.png');
+      const apronOverlay = topObj.overlay ? getSprite(topObj.overlay) : null;
+      const headImg = getSprite(hairObj.splitHair);
+      const refImg = bodyImg || headImg;
+      if (refImg) {
+        setupBox(refImg);
+        if (bodyImg) ctx.drawImage(bodyImg, dx, dy, drawnW, drawnH);
+        if (apronOverlay) ctx.drawImage(apronOverlay, dx, dy, drawnW, drawnH);
+        if (headImg) ctx.drawImage(headImg, dx, dy, drawnW, drawnH);
+      }
+    } else {
+      // 原有基礎髮型＋基礎圍裙＋帽子／毛巾
+      const img = getSprite(hairObj.sprite);
+      const hairMask = getSprite(hairObj.hairMask);
+      const apronOverlay = topObj.overlay ? getSprite(topObj.overlay) : null;
+      const accOverlay = accObj.overlay ? getSprite(accObj.overlay) : null;
+      if (img) {
+        setupBox(img);
+        ctx.drawImage(img, dx, dy, drawnW, drawnH);
+        if (hairMask && hairColor !== '#543522') {
+          drawTintedMask(ctx, hairMask, hairColor, dx, dy, drawnW, drawnH, 0.85, 'color');
+          drawTintedMask(ctx, hairMask, hairColor, dx, dy, drawnW, drawnH, 0.34, 'multiply');
+        }
+        if (apronOverlay) {
+          ctx.drawImage(apronOverlay, dx, dy, drawnW, drawnH);
+        }
+        if (accOverlay) {
+          if (accObj.id === 'cap') {
+            const capOffsetY = hairObj.id === 'classic' ? -0.013 : (hairObj.id === 'short' ? -0.006 : -0.010);
+            ctx.drawImage(accOverlay, dx - drawnW * 0.032, dy + drawnH * capOffsetY, drawnW * 1.045, drawnH * 1.02);
+          } else if (accObj.id === 'towel') {
+            ctx.drawImage(accOverlay, dx, dy, drawnW, drawnH);
+          }
+        }
+      }
+    }
+
+    // 若配戴 6 款獨立拆分「手持道具」且與目前服裝不同款，於身側顯示精緻圓框小物徽章（僅在足夠放大時顯示）
+    if (accObj.isProp && accObj.icon && topObj.id !== accObj.matchTop && !cfg.hidePropBadge && scale >= 0.72 && drawnW > 0) {
+      const propImg = getSprite(accObj.icon);
+      if (propImg) {
+        const br = Math.min(22 * scale, drawnW * 0.16);
+        const bx = drawnW * 0.34;
+        const by = -drawnH * 0.28 + Math.sin((time || 0) * 0.0032) * 1.8;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(bx, by, br + 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff8ea';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#d9a460';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(propImg, bx - br, by - br, br * 2, br * 2);
+        ctx.restore();
       }
     }
 

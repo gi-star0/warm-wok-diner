@@ -484,9 +484,6 @@
           } else if (act === 'pinball') {
             devModal.classList.add('hidden');
             this.openWeeklyPinball(Math.max(1, Math.floor(State.save.night / 7)));
-          } else if (act === 'worry') {
-            devModal.classList.add('hidden');
-            this.afterHours.openWorryModal();
           } else if (act === 'cycleskin') {
             const order = ['classic', 'minimal', 'industrial', 'girly'];
             const names = { classic: '🏮 經典暖木', minimal: '🌿 日系簡約', industrial: '⚙️ 復古工業', girly: '🎀 可愛甜美' };

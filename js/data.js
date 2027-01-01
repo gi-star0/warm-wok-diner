@@ -1085,12 +1085,18 @@
     }
   ];
 
-  // 女店長專屬客製化選項（已移除男老闆；3 款基礎＋3 款集齊風格全套解鎖的限定造型）
+  // 女店長專屬客製化選項（3 款基礎＋3 款集齊風格全套獎勵＋6 套金幣購買拆分物件：髮型／服裝／手持道具）
   const PROTAGONIST_CUSTOMIZATION = {
     femaleHairStyles: [
-      { id: 'classic', name: '經典髮型', sprite: './assets/char_protag_female.png', hairMask: './assets/char_protag_female_hair.png' },
-      { id: 'short', name: '俐落短髮', sprite: './assets/char_protag_female_short.png', hairMask: './assets/char_protag_female_short_hair.png' },
-      { id: 'curl', name: '台味蓬鬆捲', sprite: './assets/char_protag_female_curl.png', hairMask: './assets/char_protag_female_curl_hair.png' }
+      { id: 'classic', name: '經典髮型', sprite: './assets/char_protag_female.png', hairMask: './assets/char_protag_female_hair.png', splitHair: './assets/split_hair_classic.png' },
+      { id: 'short', name: '俐落短髮', sprite: './assets/char_protag_female_short.png', hairMask: './assets/char_protag_female_short_hair.png', splitHair: './assets/split_hair_short.png' },
+      { id: 'curl', name: '台味蓬鬆捲', sprite: './assets/char_protag_female_curl.png', hairMask: './assets/char_protag_female_curl_hair.png', splitHair: './assets/split_hair_curl.png' },
+      { id: 'yukata_cream', name: '雙低丸子・藍蝶結', cost: 650, sprite: './assets/char_protag_outfit_yukata_cream.png', splitHair: './assets/split_hair_yukata_cream.png', icon: './assets/icon_hair_yukata_cream.png' },
+      { id: 'cafe_vest', name: '公主編髮・金花飾', cost: 750, sprite: './assets/char_protag_outfit_cafe_vest.png', splitHair: './assets/split_hair_cafe_vest.png', icon: './assets/icon_hair_cafe_vest.png' },
+      { id: 'diner_stripe', name: '高馬尾捲・藍髮圈', cost: 600, sprite: './assets/char_protag_outfit_diner_stripe.png', splitHair: './assets/split_hair_diner_stripe.png', icon: './assets/icon_hair_diner_stripe.png' },
+      { id: 'kimono_red', name: '優雅低髻・紅梅簪', cost: 800, sprite: './assets/char_protag_outfit_kimono_red.png', splitHair: './assets/split_hair_kimono_red.png', icon: './assets/icon_hair_kimono_red.png' },
+      { id: 'knit_cardigan', name: '側編盤髮・乾花飾', cost: 800, sprite: './assets/char_protag_outfit_knit_cardigan.png', splitHair: './assets/split_hair_knit_cardigan.png', icon: './assets/icon_hair_knit_cardigan.png' },
+      { id: 'street_denim', name: '黑鴨舌帽・側馬尾', cost: 900, sprite: './assets/char_protag_outfit_street_denim.png', splitHair: './assets/split_hair_street_denim.png', icon: './assets/icon_hair_street_denim.png' }
     ],
     hairColors: [
       { id: '#543522', name: '經典深棕' },
@@ -1101,6 +1107,12 @@
       { id: 'classic', name: '經典款', overlay: null },
       { id: 'floral', name: '紅花布圍裙', overlay: './assets/overlay_apron_floral.png' },
       { id: 'craft', name: '職人專業風', overlay: './assets/overlay_apron_craft.png' },
+      { id: 'outfit_yukata_cream', name: '和風淺黃印花外褂', cost: 1800, femaleFullSprite: './assets/char_protag_outfit_yukata_cream.png', splitTop: './assets/split_top_yukata_cream.png', icon: './assets/icon_top_yukata_cream.png', pairHair: 'yukata_cream' },
+      { id: 'outfit_cafe_vest', name: '復古咖啡背心襯衫', cost: 1600, femaleFullSprite: './assets/char_protag_outfit_cafe_vest.png', splitTop: './assets/split_top_cafe_vest.png', icon: './assets/icon_top_cafe_vest.png', pairHair: 'cafe_vest' },
+      { id: 'outfit_diner_stripe', name: '溫馨條紋看板娘圍裙', cost: 1400, femaleFullSprite: './assets/char_protag_outfit_diner_stripe.png', splitTop: './assets/split_top_diner_stripe.png', icon: './assets/icon_top_diner_stripe.png', pairHair: 'diner_stripe' },
+      { id: 'outfit_kimono_red', name: '朱紅梅花節慶和服', cost: 2200, femaleFullSprite: './assets/char_protag_outfit_kimono_red.png', splitTop: './assets/split_top_kimono_red.png', icon: './assets/icon_top_kimono_red.png', pairHair: 'kimono_red' },
+      { id: 'outfit_knit_cardigan', name: '麻花針織開衫領巾', cost: 1800, femaleFullSprite: './assets/char_protag_outfit_knit_cardigan.png', splitTop: './assets/split_top_knit_cardigan.png', icon: './assets/icon_top_knit_cardigan.png', pairHair: 'knit_cardigan' },
+      { id: 'outfit_street_denim', name: '街頭牛仔外套圍裙', cost: 2000, femaleFullSprite: './assets/char_protag_outfit_street_denim.png', splitTop: './assets/split_top_street_denim.png', icon: './assets/icon_top_street_denim.png', pairHair: 'street_denim' },
       { id: 'set_minimal', name: '🌸 日系和服店長套裝', femaleFullSprite: './assets/char_protag_female_set_minimal.png', unlockTheme: 'minimal', setReward: true },
       { id: 'set_industrial', name: '⚙️ 工業丹寧店長套裝', femaleFullSprite: './assets/char_protag_female_set_industrial.png', unlockTheme: 'industrial', setReward: true },
       { id: 'set_girly', name: '🎀 少女粉甜店長套裝', femaleFullSprite: './assets/char_protag_female_set_girly.png', unlockTheme: 'girly', setReward: true }
@@ -1108,7 +1120,13 @@
     accessories: [
       { id: 'classic', name: '經典款', overlay: null },
       { id: 'cap', name: '黑色棒球帽', overlay: './assets/overlay_acc_cap.png' },
-      { id: 'towel', name: '掛肩毛巾', overlay: './assets/overlay_acc_towel.png' }
+      { id: 'towel', name: '掛肩毛巾', overlay: './assets/overlay_acc_towel.png' },
+      { id: 'prop_yukata_cream', name: '陶瓷清酒壺', cost: 500, icon: './assets/icon_prop_yukata_cream.png', matchTop: 'outfit_yukata_cream', isProp: true },
+      { id: 'prop_cafe_vest', name: '木盤熱粥碗', cost: 500, icon: './assets/icon_prop_cafe_vest.png', matchTop: 'outfit_cafe_vest', isProp: true },
+      { id: 'prop_diner_stripe', name: '熱湯碗湯匙', cost: 450, icon: './assets/icon_prop_diner_stripe.png', matchTop: 'outfit_diner_stripe', isProp: true },
+      { id: 'prop_kimono_red', name: '玻璃汽水瓶', cost: 450, icon: './assets/icon_prop_kimono_red.png', matchTop: 'outfit_kimono_red', isProp: true },
+      { id: 'prop_knit_cardigan', name: '木盤熱咖啡', cost: 550, icon: './assets/icon_prop_knit_cardigan.png', matchTop: 'outfit_knit_cardigan', isProp: true },
+      { id: 'prop_street_denim', name: '竹製小蒸籠', cost: 550, icon: './assets/icon_prop_street_denim.png', matchTop: 'outfit_street_denim', isProp: true }
     ],
     expressions: [
       { id: 'classic', name: '經典微笑', sprite: null },

@@ -93,23 +93,8 @@
         });
       }
 
-      const worryBtn = document.getElementById('btn-room-worry');
-      if (worryBtn) {
-        worryBtn.addEventListener('click', () => {
-          if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-          this.openWorryModal();
-        });
-      }
-      const wClose = document.getElementById('btn-worry-close');
-      if (wClose) wClose.addEventListener('click', () => this.closeWorryModal());
-      const wDone = document.getElementById('btn-worry-done');
-      if (wDone) wDone.addEventListener('click', () => this.closeWorryModal());
-      const wModal = document.getElementById('worry-modal');
-      if (wModal) {
-        wModal.addEventListener('click', (e) => {
-          if (e.target.id === 'worry-modal') this.closeWorryModal();
-        });
-      }
+      const dockBtn = document.querySelector('[data-dock="kitchen"]');
+      void dockBtn;
 
       document.querySelectorAll('[data-dock]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -234,18 +219,43 @@
       if (arrow) arrow.textContent = this.loungeDrawerOpen ? '›' : '‹';
     }
 
+    _clearLoungeTimers() {
+      if (this._loungeWalkTimer) { clearTimeout(this._loungeWalkTimer); this._loungeWalkTimer = null; }
+      if (this._loungeDialogTimer) { clearTimeout(this._loungeDialogTimer); this._loungeDialogTimer = null; }
+    }
+
+    _drawLoungeHost() {
+      const canvas = document.getElementById('lounge-host-canvas');
+      if (!canvas || !window.WokDiner.Characters) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const doDraw = () => {
+        ctx.clearRect(0, 0, w, h);
+        const cfg = { ...(window.WokDiner.State.save.protagonist || {}), hidePropBadge: true };
+        window.WokDiner.Characters.drawProtagonist(ctx, w * 0.5, h * 1.025, 2.94, cfg, 0);
+      };
+      doDraw();
+      // 若圖檔剛開始預載，短暫補畫一次確保呈現完整靜態立繪
+      window.setTimeout(doDraw, 220);
+      window.setTimeout(doDraw, 650);
+    }
+
     openStoryLounge(initialGuestId) {
       this.closeModal();
+      this._clearLoungeTimers();
       const overlay = document.getElementById('story-lounge-overlay');
       if (!overlay) return;
       if (initialGuestId) this.loungeGuestId = initialGuestId;
       this.loungeDrawerOpen = true;
       overlay.classList.remove('hidden');
       this._syncLoungeDrawer();
-      this._renderStoryLounge();
+      this._drawLoungeHost();
+      this._renderStoryLounge(false);
     }
 
     closeStoryLounge() {
+      this._clearLoungeTimers();
       const overlay = document.getElementById('story-lounge-overlay');
       if (overlay) overlay.classList.add('hidden');
       const mModal = document.getElementById('lounge-memoir-modal');
@@ -314,7 +324,7 @@
     _getLoungeProtagSprite() {
       const p = window.WokDiner.State.save.protagonist || {};
       const cust = window.WokDiner.Data.PROTAGONIST_CUSTOMIZATION || {};
-      if (p.top && p.top.startsWith('set_')) {
+      if (p.top && p.top !== 'classic') {
         const t = (cust.tops || []).find((x) => x.id === p.top);
         if (t && t.femaleFullSprite) return t.femaleFullSprite;
       }
@@ -322,11 +332,12 @@
       return (hs && hs.sprite) || './assets/char_protag_female.png';
     }
 
-    _renderStoryLounge() {
+    _renderStoryLounge(animateEntrance) {
       const State = window.WokDiner.State;
       const Data = window.WokDiner.Data;
       const cashEl = document.getElementById('lounge-cash');
       if (cashEl) cashEl.textContent = (State.save.cash || 0).toLocaleString();
+      this._drawLoungeHost();
 
       const castIds = ['star', 'teacher', 'principal', 'wubo', 'xiaoqing', 'kenta'];
       if (this.loungeGuestId !== 'protag' && !castIds.includes(this.loungeGuestId)) {
@@ -378,13 +389,19 @@
           btn.addEventListener('click', () => {
             if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
             const id = btn.dataset.loungePick;
+            this._clearLoungeTimers();
             this.loungeGuestId = id;
             if (id !== 'protag') {
               const st = State.getVipStoryStatus(id);
               const nextPlayable = st.chapters.find((c) => !c.unlocked && c.canUnlock) || st.chapters[0];
               this.loungeSelectedCh = nextPlayable ? nextPlayable.chNum : 1;
+              // 參考影片互動：點擊角色後右側抽屜自動滑開收合 → 客人從右側優雅走入沙發就座 → 對話框溫柔浮現
+              this.loungeDrawerOpen = false;
+              this._syncLoungeDrawer();
+              this._renderStoryLounge(true);
+            } else {
+              this._renderStoryLounge(false);
             }
-            this._renderStoryLounge();
           });
         });
       }
@@ -397,125 +414,171 @@
       const quoteEl = document.getElementById('lounge-quote-text');
       const pillsEl = document.getElementById('lounge-chapter-pills');
       const actionsEl = document.getElementById('lounge-action-row');
+      const dialogCard = document.querySelector('.lounge-dialog-card');
 
-      if (seatWrap) {
-        seatWrap.classList.remove('lounge-seat-pop');
-        void seatWrap.offsetWidth;
-        seatWrap.classList.add('lounge-seat-pop');
-      }
+      const updateGuestSeatAndDialog = () => {
+        if (this.loungeGuestId === 'protag') {
+          const sum = State.getStoryCollectionSummary();
+          if (seatWrap) seatWrap.classList.add('hidden');
+          if (lockTag) lockTag.classList.add('hidden');
+          if (speakerEl) speakerEl.textContent = '老闆娘・林知暖';
+          if (quoteEl) quoteEl.textContent = greetingMap.protag;
+          if (pillsEl) { pillsEl.classList.add('hidden'); pillsEl.innerHTML = ''; }
+          if (actionsEl) {
+            actionsEl.innerHTML = `
+              <button type="button" class="lounge-btn-primary" id="btn-lounge-start-pick">✨ 故事進度 ${sum.unlockedCount}/${sum.totalCount}</button>
+              <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
+            `;
+            actionsEl.querySelector('#btn-lounge-start-pick').addEventListener('click', () => {
+              this.loungeDrawerOpen = true;
+              this._syncLoungeDrawer();
+            });
+            actionsEl.querySelector('#btn-lounge-memoir').addEventListener('click', () => {
+              if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+              this._renderLoungeMemoir();
+            });
+          }
+          if (dialogCard) {
+            dialogCard.classList.remove('is-waiting');
+            dialogCard.classList.remove('is-entering');
+            void dialogCard.offsetWidth;
+            dialogCard.classList.add('is-entering');
+          }
+          return;
+        }
+
+        const v = Data.getCustomer(this.loungeGuestId);
+        const st = State.getVipStoryStatus(this.loungeGuestId);
+        const unlockedGuest = st.dayUnlocked && st.prereqMet;
+        if (speakerEl) speakerEl.textContent = unlockedGuest ? `${v.name}・${v.title}` : `${v.name}（尚未解鎖）`;
+
+        const chList = st.chapters || [];
+        if (!chList.some((c) => c.chNum === this.loungeSelectedCh)) this.loungeSelectedCh = 1;
+        const selCh = chList.find((c) => c.chNum === this.loungeSelectedCh) || chList[0];
+
+        if (!unlockedGuest) {
+          if (quoteEl) quoteEl.textContent = `🔒 ${selCh ? selCh.lockedReason : '完成指定主線故事夜後即可邀請入座聊天！'}`;
+          if (pillsEl) { pillsEl.classList.add('hidden'); pillsEl.innerHTML = ''; }
+          if (actionsEl) {
+            actionsEl.innerHTML = `
+              <button type="button" class="lounge-btn-primary" disabled>尚未解鎖</button>
+              <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
+            `;
+            actionsEl.querySelector('#btn-lounge-memoir').addEventListener('click', () => this._renderLoungeMemoir());
+          }
+        } else {
+          if (pillsEl) {
+            pillsEl.classList.remove('hidden');
+            pillsEl.innerHTML = chList.map((ch) => {
+              const isSel = ch.chNum === this.loungeSelectedCh;
+              const tag = ch.unlocked ? '✓' : (ch.canUnlock ? '🪙' : '🔒');
+              return `<button type="button" class="lounge-ch-pill ${isSel ? 'active' : ''} ${ch.unlocked ? 'is-done' : ''}" data-lch="${ch.chNum}" title="${ch.title}">${tag} 第 ${ch.chNum} 章</button>`;
+            }).join('');
+            pillsEl.querySelectorAll('[data-lch]').forEach((b) => {
+              b.addEventListener('click', () => {
+                if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
+                this.loungeSelectedCh = Number(b.dataset.lch);
+                this._renderStoryLounge(false);
+              });
+            });
+          }
+
+          if (quoteEl && selCh) {
+            quoteEl.textContent = `${greetingMap[this.loungeGuestId] || ''}\n【第 ${selCh.chNum} 章・${selCh.title}】`;
+          }
+
+          if (actionsEl && selCh) {
+            const afford = State.save.cash >= selCh.cost;
+            if (selCh.unlocked) {
+              actionsEl.innerHTML = `
+                <button type="button" class="lounge-btn-primary" id="btn-lounge-play">▶ 重溫第 ${selCh.chNum} 章</button>
+                <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
+              `;
+              actionsEl.querySelector('#btn-lounge-play').addEventListener('click', () => {
+                if (window.WokDiner.playStory) {
+                  window.WokDiner.playStory(selCh.lines, () => this._renderStoryLounge(false), { finishLabel: '回到會客室 ▶' });
+                }
+              });
+            } else if (selCh.canUnlock) {
+              actionsEl.innerHTML = `
+                <button type="button" class="lounge-btn-primary" id="btn-lounge-unlock" ${afford ? '' : 'disabled'}>🪙 NT$ ${selCh.cost.toLocaleString()} 解鎖劇情</button>
+                <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
+              `;
+              actionsEl.querySelector('#btn-lounge-unlock').addEventListener('click', () => {
+                const res = State.unlockVipStoryChapter(this.loungeGuestId, selCh.chNum);
+                if (res && res.ok && res.chapter) {
+                  if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+                  this.refreshRoomHud();
+                  this._renderStoryLounge(false);
+                  if (window.WokDiner.playStory) {
+                    window.WokDiner.playStory(res.chapter.lines, () => {
+                      this.refreshRoomHud();
+                      this._renderStoryLounge(false);
+                    }, { finishLabel: '回到會客室 ▶' });
+                  }
+                }
+              });
+            } else {
+              actionsEl.innerHTML = `
+                <button type="button" class="lounge-btn-primary" disabled>🔒 ${selCh.lockedReason}</button>
+                <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
+              `;
+            }
+            const memBtn = actionsEl.querySelector('#btn-lounge-memoir');
+            if (memBtn) memBtn.addEventListener('click', () => this._renderLoungeMemoir());
+          }
+        }
+
+        if (dialogCard) {
+          dialogCard.classList.remove('is-waiting');
+          dialogCard.classList.remove('is-entering');
+          void dialogCard.offsetWidth;
+          dialogCard.classList.add('is-entering');
+        }
+      };
 
       if (this.loungeGuestId === 'protag') {
-        const sum = State.getStoryCollectionSummary();
-        if (seatWrap) seatWrap.classList.add('hidden');
-        if (lockTag) lockTag.classList.add('hidden');
-        if (speakerEl) speakerEl.textContent = '老闆娘・林知暖';
-        if (quoteEl) quoteEl.textContent = greetingMap.protag;
-        if (pillsEl) { pillsEl.classList.add('hidden'); pillsEl.innerHTML = ''; }
-        if (actionsEl) {
-          actionsEl.innerHTML = `
-            <button type="button" class="lounge-btn-primary" id="btn-lounge-start-pick">✨ 故事進度 ${sum.unlockedCount}/${sum.totalCount}</button>
-            <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
-          `;
-          actionsEl.querySelector('#btn-lounge-start-pick').addEventListener('click', () => {
-            this.loungeDrawerOpen = true;
-            this._syncLoungeDrawer();
-          });
-          actionsEl.querySelector('#btn-lounge-memoir').addEventListener('click', () => {
-            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-            this._renderLoungeMemoir();
-          });
-        }
+        updateGuestSeatAndDialog();
         return;
       }
 
       const v = Data.getCustomer(this.loungeGuestId);
       const st = State.getVipStoryStatus(this.loungeGuestId);
       const unlockedGuest = st.dayUnlocked && st.prereqMet;
-      if (seatWrap) seatWrap.classList.remove('hidden');
-      if (seatImg) {
-        seatImg.src = v.sprite;
-        seatImg.classList.toggle('is-sil', !unlockedGuest);
-      }
-      if (lockTag) lockTag.classList.toggle('hidden', unlockedGuest);
-      if (speakerEl) speakerEl.textContent = unlockedGuest ? `${v.name}・${v.title}` : `${v.name}（尚未解鎖）`;
 
-      const chList = st.chapters || [];
-      if (!chList.some((c) => c.chNum === this.loungeSelectedCh)) this.loungeSelectedCh = 1;
-      const selCh = chList.find((c) => c.chNum === this.loungeSelectedCh) || chList[0];
-
-      if (!unlockedGuest) {
-        if (quoteEl) quoteEl.textContent = `🔒 ${selCh ? selCh.lockedReason : '完成指定主線故事夜後即可邀請入座聊天！'}`;
-        if (pillsEl) { pillsEl.classList.add('hidden'); pillsEl.innerHTML = ''; }
-        if (actionsEl) {
-          actionsEl.innerHTML = `
-            <button type="button" class="lounge-btn-primary" disabled>尚未解鎖</button>
-            <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
-          `;
-          actionsEl.querySelector('#btn-lounge-memoir').addEventListener('click', () => this._renderLoungeMemoir());
+      if (animateEntrance) {
+        if (seatWrap) {
+          seatWrap.classList.add('hidden');
+          seatWrap.classList.remove('lounge-seat-walk-in');
+          seatWrap.classList.remove('lounge-seat-pop');
         }
-        return;
-      }
-
-      if (quoteEl) quoteEl.textContent = greetingMap[this.loungeGuestId] || `「好久不見，老闆！」`;
-      if (pillsEl) {
-        pillsEl.classList.remove('hidden');
-        pillsEl.innerHTML = chList.map((ch) => {
-          const isSel = ch.chNum === this.loungeSelectedCh;
-          const tag = ch.unlocked ? '✓' : (ch.canUnlock ? '🪙' : '🔒');
-          return `<button type="button" class="lounge-ch-pill ${isSel ? 'active' : ''} ${ch.unlocked ? 'is-done' : ''}" data-lch="${ch.chNum}" title="${ch.title}">${tag} 第 ${ch.chNum} 章</button>`;
-        }).join('');
-        pillsEl.querySelectorAll('[data-lch]').forEach((b) => {
-          b.addEventListener('click', () => {
-            if (window.WokDiner.Audio) window.WokDiner.Audio.notebookFlip();
-            this.loungeSelectedCh = Number(b.dataset.lch);
-            this._renderStoryLounge();
-          });
-        });
-      }
-
-      if (quoteEl && selCh) {
-        quoteEl.textContent = `${greetingMap[this.loungeGuestId] || ''}\n【第 ${selCh.chNum} 章・${selCh.title}】`;
-      }
-
-      if (actionsEl && selCh) {
-        const afford = State.save.cash >= selCh.cost;
-        if (selCh.unlocked) {
-          actionsEl.innerHTML = `
-            <button type="button" class="lounge-btn-primary" id="btn-lounge-play">▶ 重溫第 ${selCh.chNum} 章</button>
-            <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
-          `;
-          actionsEl.querySelector('#btn-lounge-play').addEventListener('click', () => {
-            if (window.WokDiner.playStory) {
-              window.WokDiner.playStory(selCh.lines, () => this._renderStoryLounge(), { finishLabel: '回到會客室 ▶' });
-            }
-          });
-        } else if (selCh.canUnlock) {
-          actionsEl.innerHTML = `
-            <button type="button" class="lounge-btn-primary" id="btn-lounge-unlock" ${afford ? '' : 'disabled'}>🪙 NT$ ${selCh.cost.toLocaleString()} 解鎖劇情</button>
-            <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
-          `;
-          actionsEl.querySelector('#btn-lounge-unlock').addEventListener('click', () => {
-            const res = State.unlockVipStoryChapter(this.loungeGuestId, selCh.chNum);
-            if (res && res.ok && res.chapter) {
-              if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-              this.refreshRoomHud();
-              this._renderStoryLounge();
-              if (window.WokDiner.playStory) {
-                window.WokDiner.playStory(res.chapter.lines, () => {
-                  this.refreshRoomHud();
-                  this._renderStoryLounge();
-                }, { finishLabel: '回到會客室 ▶' });
-              }
-            }
-          });
-        } else {
-          actionsEl.innerHTML = `
-            <button type="button" class="lounge-btn-primary" disabled>🔒 ${selCh.lockedReason}</button>
-            <button type="button" class="lounge-btn-sub" id="btn-lounge-memoir">回憶錄</button>
-          `;
+        if (dialogCard) dialogCard.classList.add('is-waiting');
+        // 抽屜滑出後約 160ms，客人從畫面右側優雅步入沙發就座
+        this._loungeWalkTimer = window.setTimeout(() => {
+          if (seatImg) {
+            seatImg.src = v.sprite;
+            seatImg.classList.toggle('is-sil', !unlockedGuest);
+          }
+          if (lockTag) lockTag.classList.toggle('hidden', unlockedGuest);
+          if (seatWrap) {
+            seatWrap.classList.remove('hidden');
+            seatWrap.classList.remove('lounge-seat-walk-in');
+            void seatWrap.offsetWidth;
+            seatWrap.classList.add('lounge-seat-walk-in');
+          }
+        }, 160);
+        // 客人坐定位後，對話框柔和浮現
+        this._loungeDialogTimer = window.setTimeout(() => {
+          updateGuestSeatAndDialog();
+        }, 760);
+      } else {
+        if (seatImg) {
+          seatImg.src = v.sprite;
+          seatImg.classList.toggle('is-sil', !unlockedGuest);
         }
-        const memBtn = actionsEl.querySelector('#btn-lounge-memoir');
-        if (memBtn) memBtn.addEventListener('click', () => this._renderLoungeMemoir());
+        if (lockTag) lockTag.classList.toggle('hidden', unlockedGuest);
+        if (seatWrap) seatWrap.classList.remove('hidden');
+        updateGuestSeatAndDialog();
       }
     }
 
@@ -975,8 +1038,6 @@
       if (qBadge) qBadge.classList.toggle('hidden', !(State.hasUnclaimedQuests && State.hasUnclaimedQuests()));
       const pbBtn = document.getElementById('btn-room-pinball');
       if (pbBtn) pbBtn.classList.toggle('hidden', State.getPendingPinballWeek() === null);
-      const wBtn = document.getElementById('btn-room-worry');
-      if (wBtn) wBtn.classList.toggle('hidden', State.getPendingWorry() === null);
       const passBadge = document.getElementById('badge-pass');
       if (passBadge) passBadge.classList.toggle('hidden', !(State.hasUnclaimedLevelRewards && State.hasUnclaimedLevelRewards()));
       const storiesBadge = document.getElementById('badge-stories');
@@ -984,57 +1045,6 @@
         const sum = State.getStoryCollectionSummary();
         storiesBadge.textContent = `${sum.unlockedCount}/${sum.totalCount}`;
       }
-    }
-
-    // ==================== 深夜顧客「煩惱聊天」彈窗（贈送靈感碎片） ====================
-    openWorryModal(customEventOpt) {
-      const State = window.WokDiner.State;
-      const Data = window.WokDiner.Data;
-      const ev = customEventOpt || State.getPendingWorry() || (Data.WORRY_EVENTS && Data.WORRY_EVENTS[0]);
-      if (!ev) return;
-
-      const modal = document.getElementById('worry-modal');
-      if (!modal) return;
-      document.getElementById('worry-title').textContent = `💬 ${ev.title}`;
-      document.getElementById('worry-portrait').src = ev.sprite || './assets/char_cust_xiaomei.png';
-      document.getElementById('worry-name').textContent = ev.customerName;
-      document.getElementById('worry-subtitle').textContent = ev.customerTitle || '深夜常客';
-      document.getElementById('worry-dialogue').textContent = ev.opening;
-      const rewardBar = document.getElementById('worry-reward-bar');
-      rewardBar.classList.add('hidden');
-      const doneBtn = document.getElementById('btn-worry-done');
-      doneBtn.classList.add('hidden');
-
-      const choicesEl = document.getElementById('worry-choices');
-      choicesEl.innerHTML = (ev.choices || []).map((c, idx) =>
-        `<button type="button" class="worry-choice-btn" data-wchoice="${idx}">${c.label}</button>`
-      ).join('');
-      choicesEl.classList.remove('hidden');
-
-      choicesEl.querySelectorAll('[data-wchoice]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const picked = ev.choices[Number(btn.dataset.wchoice)];
-          if (!picked) return;
-          document.getElementById('worry-dialogue').textContent = picked.reply;
-          choicesEl.classList.add('hidden');
-          const res = State.completeWorry(ev);
-          if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
-          if (res) {
-            rewardBar.textContent = `🎉 獲得：✨ 靈感碎片 +${res.shards}、+${res.exp} EXP、💎 +${res.gems}`;
-            rewardBar.classList.remove('hidden');
-          }
-          doneBtn.classList.remove('hidden');
-          this.refreshRoomHud();
-        });
-      });
-
-      modal.classList.remove('hidden');
-    }
-
-    closeWorryModal() {
-      const modal = document.getElementById('worry-modal');
-      if (modal) modal.classList.add('hidden');
-      this.refreshRoomHud();
     }
 
     // ==================== 木質竹節「主理人等級與技能」介面 ====================
@@ -2524,17 +2534,19 @@
 
       const body = document.getElementById('mirror-drawer-body');
       const labelEl = document.getElementById('mirror-char-label');
+      const mirrorCash = document.getElementById('mirror-cash');
+      if (mirrorCash) mirrorCash.textContent = (save.cash || 0).toLocaleString();
 
       if (this.mirrorRole === 'protagonist') {
         const p = save.protagonist;
         const cust = Data.PROTAGONIST_CUSTOMIZATION;
-        labelEl.textContent = '女老闆娘・主理人';
+        labelEl.textContent = '林知暖・主理人';
 
         const cats = [
-          { id: 'hairStyle', label: '髮型' },
+          { id: 'hairStyle', label: '髮型頭飾' },
           { id: 'hairColor', label: '髮色' },
           { id: 'top', label: '服裝' },
-          { id: 'accessory', label: '配件' }
+          { id: 'accessory', label: '配件道具' }
         ];
         if (!cats.some((c) => c.id === this.mirrorCat)) this.mirrorCat = 'hairStyle';
 
@@ -2543,9 +2555,33 @@
         ).join('');
 
         let optsHtml = '';
+        const unlockedHairs = save.unlockedProtagHairs || ['classic', 'short', 'curl'];
+        const unlockedTops = save.unlockedProtagTops || ['classic', 'floral', 'craft'];
+        const unlockedAccs = save.unlockedProtagAccessories || ['classic', 'cap', 'towel'];
+
+        const renderPartCard = (catKey, item, currentVal, isOwned) => {
+          const isActive = currentVal === item.id;
+          const afford = (save.cash || 0) >= (item.cost || 0);
+          if (item.icon) {
+            if (!isOwned) {
+              return `<button type="button" class="mopt-card is-for-sale ${afford ? '' : 'is-too-expensive'}" data-buy-p="${catKey}:${item.id}:${item.cost || 0}" ${afford ? '' : 'disabled'}>
+                <span class="mopt-card-img"><img src="${item.icon}" alt="${item.name}"></span>
+                <span class="mopt-card-name">${item.name}</span>
+                <span class="mopt-card-price">🪙 NT$ ${(item.cost || 0).toLocaleString()}</span>
+              </button>`;
+            }
+            return `<button type="button" class="mopt-card ${isActive ? 'active' : ''}" data-set-p="${catKey}:${item.id}">
+              <span class="mopt-card-img"><img src="${item.icon}" alt="${item.name}"></span>
+              <span class="mopt-card-name">${item.name}</span>
+              <span class="mopt-card-price is-owned">${isActive ? '✓ 穿戴中' : '已擁有'}</span>
+            </button>`;
+          }
+          return `<button type="button" class="mopt-pill ${isActive ? 'active' : ''}" data-set-p="${catKey}:${item.id}">${item.name}</button>`;
+        };
+
         if (this.mirrorCat === 'hairStyle') {
           optsHtml = cust.femaleHairStyles.map((item) =>
-            `<button class="mopt-pill ${p.hairStyle === item.id ? 'active' : ''}" data-set-p="hairStyle:${item.id}">${item.name}</button>`
+            renderPartCard('hairStyle', item, p.hairStyle, !item.cost || unlockedHairs.includes(item.id))
           ).join('');
         } else if (this.mirrorCat === 'hairColor') {
           optsHtml = cust.hairColors.map((item) =>
@@ -2554,28 +2590,30 @@
             </button>`
           ).join('');
         } else if (this.mirrorCat === 'top') {
-          const unlockedTops = save.unlockedProtagTops || ['classic', 'floral', 'craft'];
           optsHtml = cust.tops.map((item) => {
-            const isLocked = item.setReward && !unlockedTops.includes(item.id);
-            const prog = item.unlockTheme ? State.getThemeProgress(item.unlockTheme) : null;
-            const themeObj = item.unlockTheme ? Data.SHOP_THEMES.find((t) => t.id === item.unlockTheme) : null;
-            if (isLocked) {
+            if (item.setReward && !unlockedTops.includes(item.id)) {
+              const prog = item.unlockTheme ? State.getThemeProgress(item.unlockTheme) : null;
+              const themeObj = item.unlockTheme ? Data.SHOP_THEMES.find((t) => t.id === item.unlockTheme) : null;
               return `<button class="mopt-pill is-locked" disabled title="集齊全套裝潢解鎖">
                 🔒 ${item.name}
                 <span class="mopt-lock-sub">集齊「${themeObj ? themeObj.name : ''}」${prog ? `${prog.owned}/${prog.total}` : ''}</span>
               </button>`;
             }
-            return `<button class="mopt-pill ${p.top === item.id ? 'active' : ''} ${item.setReward ? 'is-reward' : ''}" data-set-p="top:${item.id}">${item.setReward ? '✨ ' : ''}${item.name}</button>`;
+            if (item.setReward) {
+              return `<button class="mopt-pill ${p.top === item.id ? 'active' : ''} is-reward" data-set-p="top:${item.id}">✨ ${item.name}</button>`;
+            }
+            return renderPartCard('top', item, p.top, !item.cost || unlockedTops.includes(item.id));
           }).join('');
         } else if (this.mirrorCat === 'accessory') {
           optsHtml = cust.accessories.map((item) =>
-            `<button class="mopt-pill ${p.accessory === item.id ? 'active' : ''}" data-set-p="accessory:${item.id}">${item.name}</button>`
+            renderPartCard('accessory', item, p.accessory, !item.cost || unlockedAccs.includes(item.id))
           ).join('');
         }
 
+        const isCardTab = (this.mirrorCat === 'hairStyle' || this.mirrorCat === 'top' || this.mirrorCat === 'accessory');
         body.innerHTML = `
           <div class="mirror-cat-tabs" style="grid-template-columns:repeat(4,1fr);">${catTabsHtml}</div>
-          <div class="mirror-options-grid">${optsHtml}</div>
+          <div class="mirror-options-grid ${isCardTab ? 'has-cards' : ''}">${optsHtml}</div>
         `;
 
         body.querySelectorAll('[data-mcat]').forEach((b) => {
@@ -2590,6 +2628,18 @@
             const [key, val] = b.dataset.setP.split(':');
             State.updateProtagonist({ [key]: val });
             this.renderMirror();
+          });
+        });
+
+        body.querySelectorAll('[data-buy-p]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const [key, val, costStr] = b.dataset.buyP.split(':');
+            const ok = State.buyProtagPart(key, val, Number(costStr) || 0);
+            if (ok) {
+              if (window.WokDiner.Audio) window.WokDiner.Audio.stampUnlock();
+              this.refreshRoomHud();
+              this.renderMirror();
+            }
           });
         });
       } else {
