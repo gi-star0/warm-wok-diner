@@ -334,11 +334,11 @@
             <span id="badge-quests" class="quest-badge-dot hidden"></span>
           </button>
 
-          <!-- 特別顧客故事模式（金幣解鎖門票＋章節回顧） -->
-          <button id="btn-room-stories" class="room-stories-btn" aria-label="打開特別顧客故事模式">
-            <span class="rs-icon">📖</span>
-            <span class="rs-text">故事模式</span>
-            <span id="badge-stories" class="rs-sub">0/24</span>
+          <!-- 主理人等級與技能（自底部快捷列移至左側，把正中間最大顆留給「故事」） -->
+          <button id="btn-room-pass" class="room-pass-rail-btn" data-dock="pass" aria-label="打開主理人等級與技能">
+            <img src="./assets/ui_dock_pass.png" alt="等級技能">
+            <span class="rp-rail-text">等級技能</span>
+            <span id="badge-pass" class="quest-badge-dot hidden"></span>
           </button>
 
           <!-- 滿 7 晚限定：古早味夜市彈珠台入口 -->
@@ -375,8 +375,8 @@
             <span class="hs-tag hs-wood-plank hs-wood-bed">木床・開始新的一天</span>
           </button>
 
-          <!-- 底部暖木 5 大手繪圖示快捷列（含全新「里程碑」通行證） -->
-          <nav id="room-dock" class="room-dock room-dock-5" aria-label="休息室快捷功能">
+          <!-- 底部暖木 5 大手繪圖示快捷列（正中間放大突顯「故事」會客室入口） -->
+          <nav id="room-dock" class="room-dock room-dock-5 room-dock-story-center" aria-label="休息室快捷功能">
             <button class="dock-btn" data-dock="kitchen">
               <img src="./assets/ui_dock_kitchen.png" alt="食材廚具">
               <span>食材廚具</span>
@@ -385,6 +385,18 @@
               <img src="./assets/ui_dock_recipes.png" alt="手寫菜譜">
               <span>手寫菜譜</span>
             </button>
+            <button id="btn-dock-story" class="dock-btn dock-btn-center-story" type="button" aria-label="進入深夜會客室故事交流">
+              <span class="dock-story-crest">
+                <svg class="dock-story-svg" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+                  <path d="M5 10.5C9.5 9.2 14.2 10 18 12.6C21.8 10 26.5 9.2 31 10.5V27.5C26.5 26.2 21.8 27 18 29.4C14.2 27 9.5 26.2 5 27.5V10.5Z" fill="#fff7e2" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M18 12.6V29.4" stroke="#9a3412" stroke-width="1.8"/>
+                  <path d="M9 14.8C11.8 14.2 14.1 14.6 15.8 15.7M9 18.8C11.8 18.2 14.1 18.6 15.8 19.7M20.2 15.7C21.9 14.6 24.2 14.2 27 14.8M20.2 19.7C21.9 18.6 24.2 18.2 27 18.8" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/>
+                  <path d="M23.5 9.6V17.5L25.6 15.9L27.7 17.5V9.9" fill="#f59e0b" stroke="#78350f" stroke-width="1.1"/>
+                </svg>
+                <span id="badge-stories" class="dock-story-count">0/18</span>
+              </span>
+              <span class="dock-story-label">故事</span>
+            </button>
             <button class="dock-btn" data-dock="style">
               <img src="./assets/ui_dock_style.png" alt="風格裝潢">
               <span>風格裝潢</span>
@@ -392,11 +404,6 @@
             <button class="dock-btn" data-dock="staff">
               <img src="./assets/ui_dock_staff.png" alt="店員幫手">
               <span>店員幫手</span>
-            </button>
-            <button class="dock-btn" data-dock="pass">
-              <img src="./assets/ui_dock_pass.png" alt="主理人等級與技能">
-              <span>等級技能</span>
-              <span id="badge-pass" class="dock-badge-dot hidden"></span>
             </button>
           </nav>
         </div>
@@ -767,6 +774,65 @@
 
         <!-- 慶祝彩帶與歡呼橫幅專用透明頂層畫布（浮於勝利卡之上，不擋點擊） -->
         <canvas id="pb-fx-canvas" class="pb-fx-canvas"></canvas>
+      </section>
+
+      <!-- 深夜會客室・故事交流場景（可拉開側邊欄位切換坐在沙發上的客人） -->
+      <section id="story-lounge-overlay" class="story-lounge-overlay hidden" role="dialog" aria-modal="true" aria-label="深夜會客室故事交流">
+        <img class="lounge-bg-img" src="./assets/bg_story_lounge.jpg" alt="深夜會客室">
+        <div class="lounge-vignette"></div>
+
+        <!-- 頂部木質標題牌列 -->
+        <header class="lounge-topbar">
+          <button type="button" id="btn-lounge-back" class="lounge-back-btn">← 返回</button>
+          <div class="lounge-title-plaque">
+            <span class="lounge-bow" aria-hidden="true">🎀</span>
+            <span>深夜會客室・故事交流</span>
+          </div>
+          <div class="cozy-currency-pill coin sm" title="金幣">
+            <img src="./assets/ui_coin.png" alt="金幣">
+            <span id="lounge-cash">0</span>
+          </div>
+        </header>
+
+        <!-- 沙發人物舞台（坐在奶油單人沙發茶几後） -->
+        <div class="lounge-sofa-stage">
+          <div id="lounge-seat-wrap" class="lounge-seat-wrap">
+            <img id="lounge-seated-img" class="lounge-seated-img" src="./assets/char_protag_female.png" alt="坐在沙發上的角色">
+            <div id="lounge-lock-tag" class="lounge-lock-tag hidden">🔒 尚未解鎖</div>
+          </div>
+        </div>
+
+        <!-- 可拉開收合的右側登場人物抽屜 -->
+        <aside id="lounge-drawer" class="lounge-drawer" aria-label="登場人物選單">
+          <button type="button" id="btn-lounge-drawer-toggle" class="lounge-drawer-handle" aria-label="展開或收合登場人物欄位">
+            <span id="lounge-handle-arrow">›</span>
+          </button>
+          <div class="lounge-drawer-panel">
+            <div class="lounge-drawer-head">登場人物</div>
+            <div id="lounge-cast-list" class="lounge-cast-list"></div>
+          </div>
+        </aside>
+
+        <!-- 底部羊皮紙暖木對話框與操作按鈕 -->
+        <div class="lounge-dialog-wrap">
+          <div class="lounge-dialog-card">
+            <div id="lounge-speaker-name" class="lounge-speaker-plate">老闆娘・阿暖</div>
+            <p id="lounge-quote-text" class="lounge-quote-text">「忙了一整天，坐下來喝杯熱茶聊聊天吧！想聽聽什麼故事呢？」</p>
+            <div id="lounge-chapter-pills" class="lounge-chapter-pills hidden"></div>
+            <div id="lounge-action-row" class="lounge-action-row"></div>
+          </div>
+        </div>
+
+        <!-- 回憶錄彈窗（開場動畫 & 主線第 10/20/30 天故事夜） -->
+        <div id="lounge-memoir-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="主線回憶錄">
+          <div class="ah-modal-card">
+            <header class="ah-modal-header">
+              <h3>🏮 回憶錄・主線故事與序章</h3>
+              <button type="button" id="btn-lounge-memoir-close" class="btn-modal-close" aria-label="關閉回憶錄">✕</button>
+            </header>
+            <div id="lounge-memoir-body" class="ah-scroll"></div>
+          </div>
+        </div>
       </section>
 
       <!-- 第一天開場序章故事動畫（7 段 9:16 連貫手繪動畫） -->
