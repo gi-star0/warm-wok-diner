@@ -49,7 +49,7 @@
         xiaozhen: 'xz_classic'
       },
       signboard: {
-        name: '阿暖深夜快炒',
+        name: '暖心快炒店',
         tagline: '一盞暖燈・一鍋好味',
         frame: 'frame-wood',
         emblem: '🏮'
@@ -173,7 +173,11 @@
         : 'classic',
       unlockedOutfits: { ...def.unlockedOutfits, ...(parsed.unlockedOutfits || {}) },
       equippedOutfits: { ...def.equippedOutfits, ...(parsed.equippedOutfits || {}) },
-      signboard: { ...def.signboard, ...(parsed.signboard || {}) },
+      signboard: (() => {
+        const sb = { ...def.signboard, ...(parsed.signboard || {}) };
+        if (sb.name === '阿暖深夜快炒' || sb.name === '阿暖快炒') sb.name = '暖心快炒店';
+        return sb;
+      })(),
       unlockedShopParts,
       completedSets,
       activeDiningScene,

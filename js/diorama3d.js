@@ -397,7 +397,7 @@
 
     _draw2DSignboard(ctx, sx, sy, k, sign) {
       if (!sign) return;
-      const label = `${sign.emblem || '🏮'} ${(sign.name || '阿暖').slice(0, 6)}`;
+      const label = `${sign.emblem || '🏮'} ${(sign.name || '暖心').slice(0, 6)}`;
       const pw = Math.max(54, 152 * k);
       const ph = Math.max(18, 42 * k);
       ctx.save();

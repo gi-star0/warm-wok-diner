@@ -1267,7 +1267,7 @@
 
       ctx.fillStyle = sign.frame === 'frame-terrazzo' ? '#2c1b0e' : '#fff3dc';
       ctx.font = 'bold 11.5px "Noto Serif TC", serif';
-      ctx.fillText((sign.name || '阿暖深夜快炒').slice(0, 7), -pw / 2 + 32, -6);
+      ctx.fillText((sign.name || '暖心快炒店').slice(0, 7), -pw / 2 + 32, -6);
 
       ctx.fillStyle = sign.frame === 'frame-terrazzo' ? '#6b4728' : '#f3c88b';
       ctx.font = '9px "Noto Sans TC", sans-serif';

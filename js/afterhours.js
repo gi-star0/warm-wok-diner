@@ -349,9 +349,9 @@
       const protagCard = `
         <button type="button" class="lounge-cast-card ${this.loungeGuestId === 'protag' ? 'active' : ''}" data-lounge-pick="protag">
           <div class="lcc-frame">
-            <img src="${protagSrc}" alt="老闆娘阿暖">
+            <img src="${protagSrc}" alt="老闆娘林知暖">
           </div>
-          <span class="lcc-name">阿暖</span>
+          <span class="lcc-name">林知暖</span>
         </button>
       `;
 
@@ -406,9 +406,9 @@
 
       if (this.loungeGuestId === 'protag') {
         const sum = State.getStoryCollectionSummary();
-        if (seatImg) { seatImg.src = protagSrc; seatImg.classList.remove('is-sil'); }
+        if (seatWrap) seatWrap.classList.add('hidden');
         if (lockTag) lockTag.classList.add('hidden');
-        if (speakerEl) speakerEl.textContent = '老闆娘・阿暖';
+        if (speakerEl) speakerEl.textContent = '老闆娘・林知暖';
         if (quoteEl) quoteEl.textContent = greetingMap.protag;
         if (pillsEl) { pillsEl.classList.add('hidden'); pillsEl.innerHTML = ''; }
         if (actionsEl) {
@@ -431,6 +431,7 @@
       const v = Data.getCustomer(this.loungeGuestId);
       const st = State.getVipStoryStatus(this.loungeGuestId);
       const unlockedGuest = st.dayUnlocked && st.prereqMet;
+      if (seatWrap) seatWrap.classList.remove('hidden');
       if (seatImg) {
         seatImg.src = v.sprite;
         seatImg.classList.toggle('is-sil', !unlockedGuest);
@@ -2431,7 +2432,7 @@
       const nameIn = el.querySelector('#input-sign-name');
       const tagIn = el.querySelector('#input-sign-tag');
       const refreshSign = () => {
-        save.signboard.name = nameIn.value.trim() || '阿暖深夜快炒';
+        save.signboard.name = nameIn.value.trim() || '暖心快炒店';
         save.signboard.tagline = tagIn.value.trim() || '一盞暖燈・一鍋好味';
         State.persist();
         if (this.callbacks.onSignboardChange) this.callbacks.onSignboardChange();

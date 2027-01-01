@@ -1866,7 +1866,7 @@
         cost: 9800,
         lines: [
           { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '下學期結束老夫就要退休了。我決定帶著這個零錢鐵盒走進吳兄的老中藥行，跟他笑著說：「這回輪到我天天坐你櫃檯前喝茶囉！」' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'effort', text: '那晚上一定還要一起來阿暖快炒，我替兩位留一桌最亮的暖燈！' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'effort', text: '那晚上一定還要一起來暖心快炒店，我替兩位留一桌最亮的暖燈！' },
           { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '喔呵呵呵！一言為定，這個「榮譽試吃官」位置老夫坐定了！', choices: [
             { label: '「歡迎校長隨時回來敘舊！」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '好！其實吳兄心裡也藏了不少老故事呢，老闆改天有空可以問問他喔！✨（已解鎖【吳伯伯視角】全部 3 章！）' }] }
           ]}
