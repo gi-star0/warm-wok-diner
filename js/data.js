@@ -1533,7 +1533,7 @@
       bannerTitle: '⭐ 分岔夢想與豬腳飯',
       bannerTag: '林校長與吳伯伯的青春重逢！',
       unlockRecipes: ['story_pork_knuckle_rice'],
-      unlockVips: ['wubo', 'kevin'],
+      unlockVips: ['principal', 'wubo'],
       storyGuests: [
         { customerId: 'principal', recipeId: 'story_pork_knuckle_rice', arriveLine: '吳兄，今晚咱們又像學生時代一樣等月底豬腳飯囉！' },
         { customerId: 'wubo', recipeId: 'story_pork_knuckle_rice', arriveLine: '哈哈！老闆，就拜託你幫老哥倆重溫青春的滷香啦！' }
@@ -1586,11 +1586,11 @@
           {
             label: '「下次帶學生或街坊朋友一起來熱鬧熱鬧！」',
             replyLines: [
-              { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '一定一定！對了，隔壁旅遊主播凱文也吵著要來拍呢，從明天起熟客們搞不好會一次連點兩道菜喔！' }
+              { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '一定一定！從明天起熟客們搞不好會一次連點兩道菜，老闆準備好接招囉！' }
             ]
           }
         ]},
-        { speaker: '🎉 第 20 天故事夜圓滿落幕', sprite: './assets/char_vip_kevin.png', text: '獲得 +200 EXP、NT$ 1,600、💎 +5！永久收錄特別菜譜【懷舊豬腳飯】，解鎖【吳伯伯】與【凱文】，明天起熟客可能連點兩道菜！' }
+        { speaker: '🎉 第 20 天故事夜圓滿落幕', sprite: './assets/char_vip_principal.png', text: '獲得 +200 EXP、NT$ 1,600、💎 +5！永久收錄特別菜譜【懷舊豬腳飯】，解鎖【林校長】與【吳伯伯】，明天起熟客可能連點兩道菜！' }
       ]
     },
     30: {
@@ -1753,12 +1753,12 @@
     { level: 30, coin: 3000, gem: 5, label: 'NT$ 3,000 ＋ 💎 5（解鎖終極技能！）' }
   ];
 
-  // ===== 特別顧客故事模式・連結第 10 / 20 / 30 天與連續雙視角解鎖規則（林校長與總統路線暫不開放） =====
+  // ===== 特別顧客故事模式・連結第 10 / 20 / 30 天與三組連續雙視角（6 位 VIP × 3 章 = 18 章） =====
   const VIP_STORY_META = {
     star:      { unlockAfterDay: 10, prerequisiteVip: null,        order: 1, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '承接第 10 天・先完成安安線解鎖老師視角' },
     teacher:   { unlockAfterDay: 10, prerequisiteVip: 'star',      order: 2, groupLabel: '🏮 第 10 天後續・巷口歌聲與鹹湯圓', arcTag: '老師視角・需先完成安安路線全部 3 章' },
-    wubo:      { unlockAfterDay: 20, prerequisiteVip: null,        order: 3, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '承接第 20 天・老街中藥行掌櫃的秘藏心事' },
-    kevin:     { unlockAfterDay: 20, prerequisiteVip: null,        order: 4, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '第 20 天支線・深夜熱炒秘境紀錄' },
+    principal: { unlockAfterDay: 20, prerequisiteVip: null,        order: 3, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '承接第 20 天・先完成校長線解鎖吳伯伯視角' },
+    wubo:      { unlockAfterDay: 20, prerequisiteVip: 'principal', order: 4, groupLabel: '🏮 第 20 天後續・分岔夢想與豬腳飯', arcTag: '吳伯伯視角・需先完成林校長路線全部 3 章' },
     xiaoqing:  { unlockAfterDay: 30, prerequisiteVip: null,        order: 5, groupLabel: '🌕 第 30 天後續・滿月老站與月見炒麵', arcTag: '承接第 30 天・先完成小晴線解鎖健太視角' },
     kenta:     { unlockAfterDay: 30, prerequisiteVip: 'xiaoqing',  order: 6, groupLabel: '🌕 第 30 天後續・滿月老站與月見炒麵', arcTag: '健太視角・需先完成小晴路線全部 3 章' }
   };
@@ -1839,12 +1839,46 @@
         ]
       }
     ],
+    principal: [
+      {
+        title: '第 20 夜後的舊鐵盒',
+        cost: 1600,
+        lines: [
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '老闆，第 20 天跟吳兄吃完懷舊豬腳飯後，我昨晚睡不著，竟然真的把書房最深處那個零錢鐵盒翻出來了。' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'happy', text: '哇，就是兩位學生時代一起存錢買月底豬腳飯的鐵盒嗎？' },
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '對呀…裡面還留著一張舊紙條，寫著「以後誰先發達都要請對方加菜」。其實這幾十年我一直偷偷擔心，當年我選擇考教職離開老街，會不會讓吳兄覺得我拋下了彼此的約定…', choices: [
+            { label: '「我看那晚吳伯伯看校長的眼神，滿滿都是驕傲喔！」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '真的嗎？那老哥倆的默契，大概就像這鐵盒一樣久經歲月都沒生鏽呢。' }] }
+          ]}
+        ]
+      },
+      {
+        title: '操場邊的粉筆灰記憶',
+        cost: 4400,
+        lines: [
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '年輕時當訓導主任板著一張臉，每晚巡完空蕩蕩的走廊，其實都會懷念學生宿舍裡跟吳兄一邊算數學、一邊等月底加菜的吵鬧夜晚。' },
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '那時候總覺得要考上好學校、走更遠的路才算成功，後來才明白，能把一份心意守一輩子的人，其實才最了不起。', choices: [
+            { label: '「不管是教書還是守老店，你們兩位都把青春照顧得好好。」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '是呀！老闆這句話比任何獎狀都讓人踏實。' }] }
+          ]}
+        ]
+      },
+      {
+        title: '最後一次晚自習鐘聲',
+        cost: 9800,
+        lines: [
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '下學期結束老夫就要退休了。我決定帶著這個零錢鐵盒走進吳兄的老中藥行，跟他笑著說：「這回輪到我天天坐你櫃檯前喝茶囉！」' },
+          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, expr: 'effort', text: '那晚上一定還要一起來阿暖快炒，我替兩位留一桌最亮的暖燈！' },
+          { speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '喔呵呵呵！一言為定，這個「榮譽試吃官」位置老夫坐定了！', choices: [
+            { label: '「歡迎校長隨時回來敘舊！」', replyLines: [{ speaker: '林校長', sprite: './assets/char_vip_principal.png', text: '好！其實吳兄心裡也藏了不少老故事呢，老闆改天有空可以問問他喔！✨（已解鎖【吳伯伯視角】全部 3 章！）' }] }
+          ]}
+        ]
+      }
+    ],
     wubo: [
       {
         title: '百子櫃裡的剪報秘密',
         cost: 1600,
         lines: [
-          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '小掌櫃，第 20 天跟老林吃完懷舊豬腳飯後，老夫今天也想偷偷告訴妳一件事——我那個百年百子櫃最上排的抽屜裡，塞的不是人參，而是我剪下來收藏了三十年的報紙。' },
+          { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '小掌櫃，林校長剛剛來找過妳吧？呵呵…其實老夫今天也要偷偷告訴妳一件事——我那個百年百子櫃最上排的抽屜裡，塞的不是人參，而是我剪下來收藏了三十年的報紙。' },
           { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '咦？是什麼報紙讓吳伯伯寶貝得藏在百子櫃最裡面？' },
           { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '全是老林得「師鐸獎」、當上校長、帶學生比賽奪冠的新聞剪報啦！他還怕我嫌他跑遠了，其實他走的每一步，老哥我都在老街替他拍手呢。', choices: [
             { label: '「原來吳伯伯默默把校長的每個榮耀都收好了！」', replyLines: [{ speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '男子漢嘛，這種話當面講多不好意思，配一碗老闆的熱炒講就剛剛好哈哈！' }] }
@@ -1868,39 +1902,6 @@
           { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '這是老夫親筆抄了半輩子的四季香料手帖，裡頭記著哪種風吹過來該用多暖的火候、多香的老薑。' },
           { speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '等老林退休搬回老街喝茶，我們倆就一起在妳這間暖燈吧台前，見證更多青春夢在這盤鍋氣裡重逢吧！', choices: [
             { label: '「我一定好好珍惜，把這份暖香繼續炒下去！」', replyLines: [{ speaker: '吳伯伯', sprite: './assets/char_vip_wubo.png', text: '好、好！第 20 天的豬腳飯約定，老哥倆永遠記在心上囉！' }] }
-          ]}
-        ]
-      }
-    ],
-    kevin: [
-      {
-        title: '鏡頭外的熱騰騰第一口',
-        cost: 1700,
-        lines: [
-          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '老實跟老闆說喔，第 20 天聽完吳伯伯推薦衝過來，原本打算拍完照再吃…結果鍋氣一衝上來，我直接忍不住先嗑一口啦！' },
-          { speaker: '我（店長）', sprite: 'PROTAGONIST', isProtag: true, text: '哈哈，現炒的鍋氣本來就要趁熱吃才最過癮！' },
-          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '這就是為什麼我把這集標題直接打成《沒套濾鏡也閃閃發光：巷口深夜鍋氣》！', choices: [
-            { label: '「謝謝凱文！記得先吃飽再慢慢剪片喔！」', replyLines: [{ speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: 'Yes boss！粉絲在留言區都瘋狂敲碗要地址了啦哈哈！' }] }
-          ]}
-        ]
-      },
-      {
-        title: '走遍城市後最想念的光',
-        cost: 4900,
-        lines: [
-          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '這幾年為了拍 Vlog 跑了十幾個國家，住過豪華飯店、吃過米其林，但每次回台灣最想念的卻是一盞橘紅燈籠和滋啦作響的大鐵鍋。' },
-          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '因為這裡不會催你點餐、也不會嫌你話多，就像回家一樣舒服。', choices: [
-            { label: '「走得再遠，累了就回來坐吧台吧。」', replyLines: [{ speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '吼～老闆你講得我差點在鏡頭前破防啦！' }] }
-          ]}
-        ]
-      },
-      {
-        title: '百萬訂閱的隱藏番外篇',
-        cost: 10800,
-        lines: [
-          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '耶！頻道突破百萬訂閱啦！公司問我特別企劃想去哪裡奢華旅行，我說：「不用，我要回阿暖深夜快炒拍一集真實的故事！」' },
-          { speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '這次我不拍特寫菜色，我想拍你翻鍋的背影、小幫手的笑容，還有每位客人吃第一口的眼神！', choices: [
-            { label: '「這一定是整頻道最溫暖的一集！」', replyLines: [{ speaker: '凱文', sprite: './assets/char_vip_kevin.png', text: '沒錯！謝謝老闆，永遠守護著大家心裡的深夜避風港！' }] }
           ]}
         ]
       }

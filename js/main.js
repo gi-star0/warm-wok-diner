@@ -524,7 +524,7 @@
             devModal.classList.add('hidden');
             this._showScreen('afterhours');
             this.afterHours.openRoom(false);
-            this.afterHours.openModal('story_mode');
+            this.afterHours.openStoryLounge();
           } else if (act === 'intro') {
             devModal.classList.add('hidden');
             this.playIntroCutscene(() => {
@@ -1685,11 +1685,9 @@
     _getCoachPortraitSrc(exprOpt) {
       const p = window.WokDiner.State.save.protagonist || {};
       const cust = window.WokDiner.Data.PROTAGONIST_CUSTOMIZATION || {};
-      const desiredExpr = (exprOpt && ['happy', 'effort', 'sad'].includes(exprOpt))
-        ? exprOpt
-        : (p.expression && ['happy', 'effort', 'sad'].includes(p.expression) ? p.expression : null);
-      if (desiredExpr && exprOpt !== 'classic') {
-        const ex = (cust.expressions || []).find((x) => x.id === desiredExpr);
+      // 難過、加油努力、開心三種表情僅在「故事劇情對話」明確傳入時顯示
+      if (exprOpt && ['happy', 'effort', 'sad'].includes(exprOpt)) {
+        const ex = (cust.expressions || []).find((x) => x.id === exprOpt);
         if (ex && ex.sprite) return ex.sprite;
       }
       if (p.top && p.top.startsWith('set_')) {
@@ -1727,18 +1725,7 @@
       }
 
       const portrait = document.getElementById('coach-portrait');
-      let coachExpr = null;
-      if (this.coachCelebrateUntil > 0) {
-        coachExpr = 'happy';
-      } else if (this.wok.activeOrder && this.wok.stepIndex >= 4) {
-        const psCheck = this.wok.getProgressState();
-        if (psCheck && psCheck.overcooked) coachExpr = 'sad';
-        else if (psCheck && psCheck.inPerfect) coachExpr = 'happy';
-        else coachExpr = 'effort';
-      } else if (this.wok.activeOrder) {
-        coachExpr = 'effort';
-      }
-      const src = this._getCoachPortraitSrc(coachExpr);
+      const src = this._getCoachPortraitSrc();
       if (portrait && portrait.getAttribute('src') !== src) portrait.src = src;
 
       const stepEl = document.getElementById('coach-step-badge');
