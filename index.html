@@ -338,14 +338,7 @@
           <button id="btn-room-pinball" class="room-pinball-btn hidden" aria-label="古早味夜市彈珠台">
             <span class="rp-icon">🔴</span>
             <span class="rp-text">夜市彈珠台</span>
-            <span class="rp-sub">解鎖新菜!</span>
-          </button>
-
-          <!-- 每 30 天限定：顧客心事煩惱聊天 -->
-          <button id="btn-room-worry" class="room-worry-btn hidden" aria-label="顧客煩惱聊天">
-            <span class="rw-icon">💬</span>
-            <span class="rw-text">心事小聊</span>
-            <span class="rw-sub">領靈感碎片!</span>
+            <span class="rw-sub rp-sub">解鎖新菜!</span>
           </button>
 
           <!-- 中上懸掛暖木說明牌 -->
@@ -440,6 +433,10 @@
           <div>
             <div class="ah-kicker" id="mirror-kicker">開灶前先照照鏡子</div>
             <h2 id="mirror-title">打造你的快炒主理人</h2>
+          </div>
+          <div class="cozy-currency-pill coin sm" title="目前金幣" style="margin-left:auto;margin-right:6px;">
+            <img src="./assets/ui_coin.png" alt="金幣">
+            <span id="mirror-cash">0</span>
           </div>
           <div id="mirror-role-tabs" class="mirror-role-tabs hidden">
             <button class="role-pill active" data-mrole="protagonist">主理人</button>
@@ -654,7 +651,6 @@
               <div class="ah-card-title"><span>⚡ 即時觸發功能</span></div>
               <div class="dev-btn-grid">
                 <button type="button" class="btn-buy" data-dev-act="pinball">開夜市彈珠台</button>
-                <button type="button" class="btn-buy" data-dev-act="worry">開煩惱聊天</button>
                 <button type="button" class="btn-buy" data-dev-act="cycleskin">切換內場皮膚</button>
                 <button type="button" class="btn-buy" data-dev-act="cycledining">切換外場風格</button>
                 <button type="button" class="btn-buy" data-dev-act="unlockvips">解鎖全部 VIP</button>
@@ -664,29 +660,6 @@
               </div>
             </div>
             <p class="dev-status-line" id="dev-status-line">快捷鍵：Ctrl + Shift + D</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- 每 30 天特殊顧客「深夜煩惱聊天」對話窗 -->
-      <div id="worry-modal" class="ah-modal hidden" role="dialog" aria-modal="true" aria-label="顧客煩惱聊天">
-        <div class="ah-modal-card worry-card">
-          <header class="ah-modal-header">
-            <h3 id="worry-title">💬 深夜心事小聊</h3>
-            <button id="btn-worry-close" class="btn-modal-close" aria-label="關閉聊天">✕</button>
-          </header>
-          <div class="worry-body">
-            <div class="worry-portrait-row">
-              <img id="worry-portrait" src="" alt="顧客">
-              <div>
-                <div id="worry-name" class="worry-name">健太</div>
-                <div id="worry-subtitle" class="worry-subtitle">日本旅台建築師</div>
-              </div>
-            </div>
-            <div id="worry-dialogue" class="worry-dialogue"></div>
-            <div id="worry-choices" class="worry-choices"></div>
-            <div id="worry-reward-bar" class="worry-reward-bar hidden"></div>
-            <button id="btn-worry-done" type="button" class="btn-warm-primary hidden">收下靈感碎片・回休息室</button>
           </div>
         </div>
       </div>
@@ -785,9 +758,11 @@
           </div>
         </header>
 
-        <!-- 沙發人物舞台：林知暖固定坐於左側奶油單人沙發，切換客人時坐於中央沙發 -->
+        <!-- 沙發人物舞台：林知暖以靜態立繪坐於左側沙發，客人由右側走入坐於右側沙發（全人物統一等大比例） -->
         <div class="lounge-sofa-stage">
-          <img id="lounge-host-seated" class="lounge-host-seated" src="./assets/char_protag_seated.webp" alt="老闆娘林知暖">
+          <div id="lounge-host-wrap" class="lounge-host-wrap" aria-label="老闆娘林知暖">
+            <canvas id="lounge-host-canvas" width="380" height="456"></canvas>
+          </div>
           <div id="lounge-seat-wrap" class="lounge-seat-wrap hidden">
             <img id="lounge-seated-img" class="lounge-seated-img" src="./assets/char_vip_principal.png" alt="坐在沙發上的客人">
             <div id="lounge-lock-tag" class="lounge-lock-tag hidden">🔒 尚未解鎖</div>
