@@ -7408,6 +7408,444 @@ body.game-fullscreen #game-shell {
   font-weight: 700;
 }
 
+/* ===== 左側「等級技能」按鈕（把底部正中間大位留給「故事」） ===== */
+.room-pass-rail-btn {
+  position: absolute;
+  left: 10px;
+  top: 244px;
+  z-index: 26;
+  width: 62px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.52));
+}
+.room-pass-rail-btn img {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  transition: transform 0.16s ease;
+}
+.room-pass-rail-btn:active img { transform: scale(0.94); }
+.room-pass-rail-btn .rp-rail-text {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff4dd;
+  background: rgba(58, 32, 15, 0.88);
+  border: 1px solid rgba(212, 163, 94, 0.65);
+  border-radius: 99px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+/* ===== 休息室底部快捷列：正中間放大突顯「故事」按鈕 ===== */
+.room-dock.room-dock-story-center {
+  grid-template-columns: 1fr 1fr 1.32fr 1fr 1fr;
+  align-items: end;
+  padding: 0 4px 8px;
+}
+.dock-btn.dock-btn-center-story {
+  padding-bottom: 1px;
+  z-index: 3;
+}
+.dock-story-crest {
+  width: 74px;
+  height: 74px;
+  margin-top: -36px;
+  border-radius: 22px;
+  background: radial-gradient(circle at 32% 24%, #b91c1c 0%, #7f1d1d 68%, #450a0a 100%);
+  border: 3px solid #fde68a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.58), 0 0 0 3px rgba(92, 48, 22, 0.92), inset 0 2px 5px rgba(255, 232, 170, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.dock-btn-center-story:hover .dock-story-crest,
+.dock-btn-center-story:active .dock-story-crest {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(120, 53, 15, 0.95), 0 0 16px rgba(251, 191, 36, 0.55);
+}
+.dock-story-svg {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.42));
+}
+.dock-story-count {
+  font-size: 10px;
+  font-weight: 900;
+  color: #fef08a;
+  background: rgba(0, 0, 0, 0.36);
+  padding: 0 6px;
+  border-radius: 999px;
+  line-height: 1.35;
+}
+.dock-btn-center-story .dock-story-label {
+  font-family: "Noto Serif TC", serif;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fef3c7;
+  text-shadow: 0 1px 4px #2b1407, 0 0 8px rgba(251, 191, 36, 0.5);
+  margin-top: 2px;
+}
+
+/* ===== 深夜會客室・故事交流場景（暖木羊皮紙＋可拉開右側抽屜＋沙發入座） ===== */
+.story-lounge-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 64;
+  overflow: hidden;
+  background: #1c1008;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.story-lounge-overlay.hidden {
+  display: none;
+}
+.lounge-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+}
+.lounge-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(28, 15, 6, 0.52) 0%, rgba(28, 15, 6, 0.06) 24%, rgba(28, 15, 6, 0.08) 60%, rgba(24, 12, 5, 0.72) 100%);
+  pointer-events: none;
+}
+
+.lounge-topbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 6px;
+}
+.lounge-back-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.8px solid #d9a460;
+  background: linear-gradient(180deg, rgba(96, 56, 26, 0.94), rgba(52, 28, 12, 0.96));
+  color: #fff3da;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.lounge-title-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #8b562e 0%, #583116 100%);
+  border: 2px solid #e2b470;
+  color: #fff7e2;
+  font-family: "Noto Serif TC", serif;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 232, 185, 0.35);
+  white-space: nowrap;
+}
+.lounge-bow { font-size: 12px; }
+
+/* 沙發入座舞台（精準對準背景奶油單人沙發、自然收於木茶几後方） */
+.lounge-sofa-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.lounge-seat-wrap {
+  position: absolute;
+  left: 48%;
+  bottom: 31%;
+  width: 196px;
+  height: 252px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.lounge-seat-wrap.lounge-seat-pop {
+  animation: loungeSeatIn 0.32s cubic-bezier(0.22, 0.9, 0.3, 1.15);
+}
+@keyframes loungeSeatIn {
+  0% { opacity: 0.25; transform: translateX(-50%) translateY(14px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+.lounge-seated-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 6px 12px rgba(18, 9, 4, 0.46));
+  mask-image: linear-gradient(180deg, #000 76%, rgba(0, 0, 0, 0.85) 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 76%, rgba(0, 0, 0, 0.85) 90%, transparent 100%);
+}
+.lounge-seated-img.is-sil {
+  filter: brightness(0) saturate(0) opacity(0.76) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+}
+.lounge-lock-tag {
+  position: absolute;
+  bottom: 42%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(24, 14, 8, 0.88);
+  border: 1.5px solid #e2b470;
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.lounge-lock-tag.hidden { display: none; }
+
+/* 可拉開收合的右側登場人物抽屜 */
+.lounge-drawer {
+  position: absolute;
+  top: 66px;
+  right: 0;
+  bottom: 186px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  transform: translateX(0);
+  transition: transform 0.28s cubic-bezier(0.25, 0.85, 0.35, 1);
+}
+.lounge-drawer.is-collapsed {
+  transform: translateX(96px);
+}
+.lounge-drawer-handle {
+  width: 24px;
+  height: 58px;
+  border-radius: 11px 0 0 11px;
+  border: 2px solid #d9a460;
+  border-right: none;
+  background: linear-gradient(180deg, #7d4a25 0%, #4d2911 100%);
+  color: #fef3c7;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: -3px 3px 10px rgba(0, 0, 0, 0.45);
+}
+.lounge-drawer-panel {
+  width: 96px;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(114, 68, 36, 0.96) 0%, rgba(69, 38, 17, 0.97) 100%);
+  border: 2.5px solid #d9a460;
+  border-right: none;
+  border-radius: 16px 0 0 16px;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -6px 4px 18px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 226, 172, 0.3);
+}
+.lounge-drawer-head {
+  text-align: center;
+  font-family: "Noto Serif TC", serif;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #fff2d6;
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  border-bottom: 1.5px dashed rgba(245, 200, 128, 0.45);
+}
+.lounge-cast-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: none;
+}
+.lounge-cast-list::-webkit-scrollbar { display: none; }
+.lounge-cast-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 3px 5px;
+  border-radius: 11px;
+  border: 2px solid #9d693c;
+  background: linear-gradient(180deg, #faf0dd 0%, #ead6b3 100%);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.lounge-cast-card.active {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.7), 0 3px 10px rgba(0, 0, 0, 0.35);
+  transform: scale(1.03);
+}
+.lcc-frame {
+  position: relative;
+  width: 62px;
+  height: 58px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e5cfa8;
+  border: 1.5px solid #8a562c;
+}
+.lcc-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+}
+.lounge-cast-card.is-locked .lcc-frame img {
+  filter: brightness(0) opacity(0.55);
+}
+.lcc-lock-ov {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(28, 18, 10, 0.45);
+  color: #fde68a;
+  line-height: 1.1;
+}
+.lcc-lock-ov b { font-size: 13px; }
+.lcc-lock-ov small { font-size: 8.5px; font-weight: 800; margin-top: 1px; }
+.lcc-name {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #3d2210;
+  white-space: nowrap;
+}
+.lcc-cnt {
+  font-style: normal;
+  font-size: 9px;
+  color: #b45309;
+}
+
+/* 底部羊皮紙暖木對話框 */
+.lounge-dialog-wrap {
+  position: relative;
+  z-index: 14;
+  padding: 0 10px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.lounge-dialog-card {
+  position: relative;
+  background: linear-gradient(180deg, #fff6e6 0%, #f1dfb9 100%);
+  border: 3px solid #7a4822;
+  border-radius: 15px;
+  padding: 16px 12px 11px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62), 0 0 0 2px #d9a460 inset;
+}
+.lounge-speaker-plate {
+  position: absolute;
+  top: -14px;
+  left: 12px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a66939 0%, #683b18 100%);
+  border: 2px solid #f0c987;
+  color: #fff8e7;
+  font-family: "Noto Serif TC", serif;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+}
+.lounge-quote-text {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #3d2210;
+  font-weight: 600;
+  min-height: 36px;
+  white-space: pre-line;
+}
+.lounge-chapter-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.lounge-chapter-pills.hidden { display: none; }
+.lounge-ch-pill {
+  padding: 5px 4px;
+  border-radius: 999px;
+  border: 1.5px solid #a87544;
+  background: rgba(255, 252, 244, 0.9);
+  color: #523018;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lounge-ch-pill.active {
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  border-color: #78350f;
+  color: #fffef2;
+}
+.lounge-ch-pill.is-done:not(.active) {
+  border-color: #16a34a;
+  color: #166534;
+}
+.lounge-action-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lounge-btn-primary {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 2px solid #78350f;
+  background: linear-gradient(180deg, #c2410c 0%, #9a3412 100%);
+  color: #fff7ed;
+  font-family: "Noto Serif TC", serif;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(124, 45, 18, 0.4), inset 0 1px 0 rgba(255, 224, 178, 0.35);
+}
+.lounge-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: grayscale(0.35);
+}
+.lounge-btn-sub {
+  flex-shrink: 0;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 2px solid #8c5a2b;
+  background: linear-gradient(180deg, #f5e6c8 0%, #dbc091 100%);
+  color: #3f2410;
+  font-family: "Noto Serif TC", serif;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+#lounge-memoir-modal {
+  z-index: 66;
+}
+
 .receipt-row.total.vfx-total-pop {
   color: #b45309;
   animation: vfxPillPop 0.55s ease;
