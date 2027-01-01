@@ -7846,6 +7846,90 @@ body.game-fullscreen #game-shell {
   z-index: 66;
 }
 
+/* ===== 休息室底部 6 格快捷列（還原「等級技能」，正中間放大手繪書本「故事」鈕） ===== */
+.room-dock.room-dock-6 {
+  grid-template-columns: 1fr 1fr 1.24fr 1fr 1fr 1fr;
+  align-items: end;
+  padding: 0 3px 8px;
+}
+.room-dock.room-dock-6 .dock-btn img {
+  width: 44px;
+  height: 44px;
+  margin-top: -14px;
+}
+.room-dock.room-dock-6 .dock-btn span {
+  font-size: 9.5px;
+}
+.room-dock.room-dock-6 .dock-btn.dock-btn-center-story {
+  padding-bottom: 0;
+  z-index: 4;
+}
+.room-dock.room-dock-6 .dock-btn.dock-btn-center-story .dock-story-book-img {
+  width: 68px;
+  height: 68px;
+  margin-top: -32px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(18, 9, 4, 0.72));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.room-dock.room-dock-6 .dock-btn.dock-btn-center-story:hover .dock-story-book-img,
+.room-dock.room-dock-6 .dock-btn.dock-btn-center-story:active .dock-story-book-img {
+  transform: translateY(-4px) scale(1.07);
+  filter: drop-shadow(0 8px 14px rgba(18, 9, 4, 0.8)) drop-shadow(0 0 10px rgba(251, 191, 36, 0.5));
+}
+.room-dock.room-dock-6 .dock-story-count {
+  position: absolute;
+  top: -30px;
+  right: 4px;
+  font-size: 9px;
+  font-weight: 900;
+  color: #fef08a;
+  background: rgba(127, 29, 29, 0.94);
+  border: 1.4px solid #fde68a;
+  padding: 0 5px;
+  border-radius: 999px;
+  line-height: 1.35;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.room-dock.room-dock-6 .dock-btn.dock-btn-center-story .dock-story-label {
+  font-family: "Noto Serif TC", serif;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fef3c7;
+  text-shadow: 0 1px 4px #2b1407, 0 0 8px rgba(251, 191, 36, 0.45);
+}
+
+/* 林知暖常駐坐於左側奶油單人沙發（已水平翻轉朝向右側茶几與客人） */
+.lounge-host-seated {
+  position: absolute;
+  left: 24.5%;
+  bottom: 29.5%;
+  width: 192px;
+  height: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 6px 12px rgba(18, 9, 4, 0.45));
+  mask-image: linear-gradient(180deg, #000 78%, rgba(0, 0, 0, 0.85) 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, rgba(0, 0, 0, 0.85) 92%, transparent 100%);
+}
+.lounge-seat-wrap.hidden { display: none; }
+/* 客人入座於右側奶油沙發（自然收於茶几後方，與左側林知暖面對面聊茶） */
+.lounge-seat-wrap {
+  position: absolute;
+  left: 57%;
+  bottom: 31%;
+  width: 176px;
+  height: 230px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 4;
+}
+
 .receipt-row.total.vfx-total-pop {
   color: #b45309;
   animation: vfxPillPop 0.55s ease;
